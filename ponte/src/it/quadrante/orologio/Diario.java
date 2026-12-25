@@ -31,7 +31,7 @@ import it.quadrante.ponte.Notifiche;
 public final class Diario {
 
     private static final int MASSIMO = 60_000;
-    private static final int RIGHE_APP = 160, RIGHE_OROLOGIO = 170;
+    private static final int RIGHE_APP = 160, RIGHE_OROLOGIO = 220;
 
     private Diario() { }
 
@@ -82,7 +82,7 @@ public final class Diario {
         riga(b, "Bluetooth", bm == null || bm.getAdapter() == null ? "assente" : bm.getAdapter().isEnabled() ? "acceso" : "spento");
         riga(b, "Orologio", s.getString("mac", "").isEmpty() ? "non scelto" : s.getString("nome", "senza nome"));
         riga(b, "Modo", (ServizioOrologio.insieme(c) ? "convivenza" : "esclusivo") + ", attivo=" + ServizioOrologio.attivo(c)
-                + ", ceduto=" + ServizioOrologio.ceduto(c) + ", stile=" + Notifiche.stile(c));
+                + ", ceduto=" + ServizioOrologio.ceduto(c) + ", pausa=" + (ServizioOrologio.pausa(c) > 0) + ", stile=" + Notifiche.stile(c));
         riga(b, "Dati AAPS", "glicemia e IOB " + fa(a.ricevutoStato, adesso) + ", boli " + fa(a.ricevutoBoli, adesso));
         riga(b, "Ultimo invio al polso", fa(s.getLong("inviata", 0), adesso));
         riga(b, "Stato", ServizioOrologio.stato);
@@ -99,7 +99,8 @@ public final class Diario {
     static String condensa(String s) {
         StringBuilder b = new StringBuilder();
         for (String r : s.split("\n")) {
-            if (r.contains("INIT_SKIPPED") || r.contains("DEVICE_STATS") || r.contains("ISO_REPLY_SHAPE")) continue;
+            if (r.contains("INIT_SKIPPED") || r.contains("DEVICE_STATS") || r.contains("ISO_REPLY_SHAPE")
+                    || r.contains("INIT_REPLY") || r.contains("INIT_AUX") || r.contains("DEVICE_INFO") || r.contains("DEVICE_MODEL")) continue;
             r = r.replaceAll("TRAFFIC_AGGREGATE .*?count=(\\d+).*?tx28_06_total_bytes=(\\d+).*", "FILE pezzi=$1 byte=$2")
                     .replaceAll(" (source=connect_api|expected_epoch_required=false|diagnostic_profile=\\S+|envelope_checked=\\S+"
                             + "|dispatch=unhandled|rebind_attempt=0|sdp_uuid=\\S+|reference=\\S+|encrypted=true)", "")

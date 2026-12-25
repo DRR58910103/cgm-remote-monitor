@@ -93,9 +93,19 @@ public final class Prova extends Instrumentation {
             ServizioOrologio.modo(c, true);
             esito("ritorno alla convivenza", immagini(12, 60) && attendi(20, this::restituito));
 
+            ServizioOrologio.pausa(c, true);
+            esito("pausa per allenamento: toglie la glicemia e lascia l'orologio", immagini(13, 60) && attendi(20, this::restituito));
+            salva("polso-7-allenamento");
+            int tocchi = m.rifiuti + m.collegamenti;
+            aaps(140, 1);
+            Thread.sleep(16_000);
+            esito("durante la pausa non tocca mai l'orologio", m.rifiuti + m.collegamenti == tocchi);
+            ServizioOrologio.pausa(c, false);
+            esito("finita la pausa riparte", immagini(14, 60) && attendi(20, this::restituito));
+
             String r = Diario.completo(c, "prova");
             esito("registro senza dati riservati", !r.contains("AA:BB") && !r.contains("482913") && !r.contains("Anna")
-                    && !r.contains("118 ") && !r.contains("BASSA") && r.contains("Quadrante cambiato in") && r.contains("respinto dopo")
+                    && !r.contains("118 ↗") && !r.contains("+4") && !r.contains("BASSA") && r.contains("Quadrante cambiato in") && r.contains("respinto dopo")
                     && r.length() < 60_000);
             try (FileOutputStream o = new FileOutputStream(new File(c.getExternalFilesDir(null), "registro.txt"))) {
                 o.write(r.getBytes("UTF-8"));

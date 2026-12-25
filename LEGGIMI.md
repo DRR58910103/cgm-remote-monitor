@@ -13,21 +13,22 @@ decidere le dosi.
 
 ## Uso
 
-1. Installa `Ponte-Quadrante.apk` e concedi i permessi; su Xiaomi o Poco attiva Avvio automatico.
-2. In AAPS 4.x, Configurazione, Sincronizzazione: attiva *App companion esterne* e *xDrip+*; nella scheda
-   xDrip+ lancia *Sincronizzazione completa*.
-3. Nell'app scegli l'orologio, termina Huawei Health, tocca *Prova il quadrante*. Sull'orologio scegli Galleria.
-4. Se la prova è arrivata, *Attiva il quadrante dal vivo*.
+Installa `Ponte-Quadrante.apk` e aprila: guida un passo alla volta e va avanti da sola quando si accorge che è fatto.
 
 ## Insieme a Huawei Health
 
-L'orologio parla con un'app alla volta. Ci sono due modi di dividerlo:
+L'orologio accetta un solo collegamento. Ci sono due modi di dividerlo:
 
-- **Turni** (predefinito): *Passa a Huawei Health* toglie la glicemia dal quadrante, libera l'orologio e apre
-  Huawei Health. Chiudendola dalle app recenti, il quadrante riparte alla lettura successiva. Nel frattempo gli avvisi
-  passano da Huawei Health; quando è l'app a tenere l'orologio, può inoltrare lei le notifiche del telefono.
-- **Convivenza** (sperimentale): Huawei Health resta collegata e l'app entra in Bluetooth LE solo per inviare. Si attiva
-  se *Prova insieme a Huawei Health* riesce sull'orologio che si ha.
+- **Convivenza** (predefinita): a ogni lettura l'app prende l'orologio per pochi secondi, cambia il quadrante e lo lascia;
+  Huawei Health si ricollega da sola. Ognuna delle due rinnova l'abbinamento quando tocca a lei.
+- **Turni**: l'app tiene l'orologio e lo cede quando si apre Huawei Health. Nel frattempo può portargli le notifiche.
+
+*Pausa per allenamento* ferma gli aggiornamenti per un'ora. Prima di aggiornare il firmware dell'orologio va toccato *Sospendi*.
+
+## Se qualcosa non va
+
+*Copia il registro* o *Invia il registro*: riporta stato del telefono, azioni dell'app e risposte dell'orologio, senza
+glicemie, dosi, testi delle notifiche, indirizzi o chiavi.
 
 ## Prove
 

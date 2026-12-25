@@ -61,7 +61,7 @@ public final class PaginaPrincipale extends Activity {
     private Passo mostrato;
     private VistaQuadrante polso, vista;
     private TextView titolo, testo, stato, dettagli;
-    private Button primo, secondo, stile, adesso, vivo, codice, altro;
+    private Button primo, secondo, stile, adesso, allenamento, vivo, codice, altro;
     private Button modo, turno, uso, inoltro, orologio, batteria, cadenza, avvisi, agenda;
     private LinearLayout pannello, opzioni;
 
@@ -90,6 +90,7 @@ public final class PaginaPrincipale extends Activity {
         pannello = colonna();
         l.addView(pannello);
         adesso = pulsante(pannello, "Aggiorna l'orologio adesso", () -> ServizioOrologio.prova(this));
+        allenamento = pulsante(pannello, "", () -> ServizioOrologio.pausa(this, ServizioOrologio.pausa(this) == 0));
         vivo = pulsante(pannello, "", () -> ServizioOrologio.attiva(this, !ServizioOrologio.attivo(this)));
 
         scritta(l, 17, m).setText("Qualcosa non va?");
@@ -257,7 +258,7 @@ public final class PaginaPrincipale extends Activity {
                 due = "No, resta scollegato";
                 break;
             default:
-                t = !ServizioOrologio.attivo(this) ? "Quadrante sospeso" : ServizioOrologio.problema.isEmpty() ? "Tutto a posto" : "C'è un problema";
+                t = !ServizioOrologio.attivo(this) ? "Quadrante sospeso" : ServizioOrologio.pausa(this) > 0 ? "In pausa" : ServizioOrologio.problema.isEmpty() ? "Tutto a posto" : "C'è un problema";
                 break;
         }
         titolo.setText(p == Passo.FINITO ? t : "Passo " + (p.ordinal() + 1) + " di " + Passo.FINITO.ordinal() + ". " + t);
@@ -578,6 +579,9 @@ public final class PaginaPrincipale extends Activity {
                 + "Ultimo quadrante mandato: " + quando(inviata, adesso));
         codice.setVisibility(ServizioOrologio.chiedeCodice ? View.VISIBLE : View.GONE);
         this.adesso.setEnabled(!ServizioOrologio.alLavoro);
+        long pausa = ServizioOrologio.pausa(this);
+        allenamento.setVisibility(attivo ? View.VISIBLE : View.GONE);
+        allenamento.setText(pausa > 0 ? "Riprendi ora" : "Pausa per allenamento (1 ora)");
         vivo.setText(attivo ? "Sospendi" : "Riprendi gli aggiornamenti");
         altro.setText(opzioni.getVisibility() == View.VISIBLE ? "Nascondi le altre opzioni" : "Altre opzioni");
 

@@ -45,7 +45,8 @@ import it.quadrante.ponte.PaginaPrincipale;
 public final class ServizioOrologio extends Service implements WatchConnection.Listener {
 
     private static final String DATO = "dato", PROVA = "prova", FERMA = "ferma", CODICE = "codice", MODO = "modo",
-            CEDI = "cedi", RIPRENDI = "riprendi", NOTIFICA = "notifica";
+            CEDI = "cedi", RIPRENDI = "riprendi", NOTIFICA = "notifica", PAUSA = "pausa", FINE_PAUSA = "finePausa";
+    private static final long DURATA_PAUSA = 60 * Archivio.MINUTO;
     private static final String CANALE = "vivo", CANALE_AVVISI = "vivo-avvisi";
     /** Attesa dopo un collegamento non riuscito, in secondi. */
     private static final int[] ATTESE = {15, 30, 60, 120, 300};
@@ -121,6 +122,17 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
         scelte(c).edit().putBoolean("convivenza", insieme).remove("ceduto").apply();
         Diario.scrivi(c, "Modo scelto: " + (insieme ? "convivenza" : "esclusivo"));
         if (attivo(c)) avvia(c, MODO, null);
+    }
+
+    /** Ora a cui finisce la pausa chiesta dall'utente, 0 se non è in pausa. */
+    public static long pausa(Context c) {
+        long fino = scelte(c).getLong("pausa", 0);
+        return fino > System.currentTimeMillis() ? fino : 0;
+    }
+
+    /** Per gli allenamenti: per un'ora l'app non tocca l'orologio, poi riprende da sola. */
+    public static void pausa(Context c, boolean si) {
+        avvia(c, si ? PAUSA : FINE_PAUSA, null);
     }
 
     public static void cedi(Context c) {
@@ -257,6 +269,16 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
             case CEDI:
                 cedi();
                 break;
+            case PAUSA:
+                scelte(this).edit().putLong("pausa", System.currentTimeMillis() + DURATA_PAUSA).apply();
+                Diario.scrivi(this, "Pausa di un'ora");
+                avanza();
+                break;
+            case FINE_PAUSA:
+                scelte(this).edit().remove("pausa").apply();
+                Diario.scrivi(this, "Pausa finita");
+                avanza();
+                break;
             case RIPRENDI:
                 scelte(this).edit().remove("ceduto").apply();
                 falliti = 0;
@@ -286,8 +308,15 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
         long adesso = System.currentTimeMillis();
         Dati d = Deposito.apri(this).istantanea(adesso);
         int stile = Notifiche.stile(this);
-        String firma = Quadro.firma(d, stile, adesso, !insieme(this));
+        long fino = prova ? 0 : pausa(this);
+        String orario = fino == 0 ? null : DateFormat.format("HH:mm", fino).toString();
+        String firma = fino > 0 ? "pausa " + fino : Quadro.firma(d, stile, adesso, !insieme(this));
         boolean invariato = !prova && firma.equals(inviata);
+        if (invariato && fino > 0) {
+            mostra("In pausa fino alle " + orario);
+            programma(fino, adesso);
+            return;
+        }
         if (!filo.ready()) {
             if (invariato && insieme(this)) {
                 programmaScadenza(d, adesso);
@@ -306,7 +335,7 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
             return;
         }
         mostra("Invio del quadrante…");
-        foto.invia(new Quadro(this, stile, d, adesso, null), (riuscito, messaggio) -> {
+        foto.invia(new Quadro(this, stile, d, adesso, fino > 0 ? "in pausa fino alle " + orario : null), (riuscito, messaggio) -> {
             if (riuscito) inviato(firma, d);
             else nonInviato(messaggio);
         });
@@ -351,7 +380,8 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
             spegni(stato);
         } else if (insieme(this)) {
             filo.disconnect(); // l'orologio torna a Huawei Health
-            programmaScadenza(d, adesso);
+            if (firma.startsWith("pausa")) avanza();
+            else programmaScadenza(d, adesso);
         } else {
             avanza();
         }
@@ -391,10 +421,13 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
 
     /** Alla scadenza della lettura l'immagine al polso va barrata anche se non arrivano altri dati. */
     private void programmaScadenza(Dati d, long adesso) {
+        programma(d.bgTempo + Stile.SCADENZA + 1_000, adesso);
+    }
+
+    private void programma(long quando, long adesso) {
         PendingIntent p = PendingIntent.getForegroundService(this, 3,
                 new Intent(this, ServizioOrologio.class).setAction(DATO), PendingIntent.FLAG_IMMUTABLE);
         AlarmManager a = getSystemService(AlarmManager.class);
-        long quando = d.bgTempo + Stile.SCADENZA + 1_000;
         if (quando <= adesso) a.cancel(p);
         // La sveglia precisa è concessa alle app senza restrizioni batteria.
         else if (a.canScheduleExactAlarms()) a.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, quando, p);
@@ -596,6 +629,9 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
                 .setContentText(testo)
                 .setContentIntent(apri())
                 .setOngoing(true)
+                .addAction(!attivo(this) ? null : new Notification.Action.Builder(null, pausa(this) > 0 ? "Riprendi ora" : "Pausa 1 ora",
+                        PendingIntent.getForegroundService(this, pausa(this) > 0 ? 5 : 4, new Intent(this, ServizioOrologio.class)
+                                .setAction(pausa(this) > 0 ? FINE_PAUSA : PAUSA), PendingIntent.FLAG_IMMUTABLE)).build())
                 .addAction(esclusivo(this) ? azione("Passa a Huawei Health", CEDI)
                         : ceduto(this) ? azione("Riprendi il quadrante", RIPRENDI) : null)
                 .build();
