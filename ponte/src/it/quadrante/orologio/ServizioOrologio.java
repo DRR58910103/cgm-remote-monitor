@@ -242,11 +242,14 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
             case INSIEME:
                 scelte(this).edit().remove("insieme").remove("ceduto").apply();
                 filo.disconnect();
-                provaInsieme = prova = true;
-                collegando = false;
-                falliti = inviiFalliti = 0;
-                inviata = problema = "";
-                filo.post(this::avanza); // dopo la chiusura del collegamento esclusivo, già in coda
+                filo.post(() -> { // dopo la chiusura del collegamento esclusivo, già in coda
+                    provaInsieme = prova = true;
+                    collegando = false;
+                    falliti = inviiFalliti = 0;
+                    inviata = problema = "";
+                    mostra("Prova di convivenza…");
+                    avanza();
+                });
                 break;
             case CEDI:
                 cedi();
@@ -356,8 +359,8 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
 
     private void nonInviato(String messaggio) {
         if (provaInsieme) {
-            falliti = 9;
-            fallito("CONVIVENZA_INVIO " + messaggio);
+            // Se è caduto il collegamento, ci pensa l'avviso di collegamento fallito.
+            if (filo.ready()) fallito("CONVIVENZA_INVIO " + messaggio);
             return;
         }
         problema = messaggio;
