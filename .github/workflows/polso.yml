@@ -16,7 +16,7 @@ jobs:
         with: { node-version: 16 }
       - uses: actions/cache@v4
         id: sdk
-        with: { path: ~/ohos/9, key: ohos-sdk-9-linux-1 }
+        with: { path: ~/ohos/9, key: ohos-sdk-9-linux-2 }
       - name: SDK OpenHarmony 9
         if: steps.sdk.outputs.cache-hit != 'true'
         run: |
@@ -25,6 +25,8 @@ jobs:
           tar xzf sdk.tgz && rm sdk.tgz && find . -name '*.zip' | grep -i linux
           for z in js toolchains; do unzip -q "$(find . -path '*linux*' -name "$z-*.zip" | head -1)" -d ~/ohos/9; done
           ls ~/ohos/9 ~/ohos/9/js ~/ohos/9/toolchains
+          cd ~/ohos/9/js/build-tools/ace-loader && npm install --no-audit --no-fund --legacy-peer-deps 2>&1 | tail -5
+          ls node_modules/webpack/bin
       - name: Compila senza firma
         run: |
           set -o pipefail
