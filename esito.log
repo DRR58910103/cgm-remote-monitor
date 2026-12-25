@@ -1,0 +1,65 @@
+9c8787bc00cd6c82cdd8bce87135f9073fd05c6f Mon Nov 30 23:26:50 2026 +0100
+Aggiunto.
+ plugins/sync/src/androidMain/AndroidManifest.xml                   | 5 +++++
+ .../kotlin/app/aaps/plugins/sync/di/SyncMemberInjectors.kt         | 7 +++++++
+ 2 files changed, 12 insertions(+)
+> Task :plugins:sync:parseAndroidMainLocalResources
+
+> Task :plugins:sync:generateSyncStrings
+generateSyncStrings: 26 partial and 2 empty locales - see /tmp/aaps/plugins/sync/build/reports/syncStrings/translations.txt
+
+> Task :plugins:sync:generateAndroidMainRFile
+> Task :core:nssdk:compileKotlinJvm
+> Task :core:nssdk:compileJvmMainJava NO-SOURCE
+> Task :core:nssdk:jvmMainClasses
+> Task :core:nssdk:jvmJar
+> Task :core:keys:compileAndroidMain
+> Task :core:keys:bundleAndroidMainClassesToCompileJar
+> Task :core:interfaces:compileAndroidMain
+> Task :core:interfaces:bundleAndroidMainClassesToCompileJar
+> Task :shared:impl:compileAndroidMain
+> Task :shared:impl:bundleAndroidMainClassesToCompileJar
+> Task :core:objects:compileAndroidMain
+> Task :core:objects:bundleAndroidMainClassesToCompileJar
+> Task :core:ui:compileAndroidMain
+> Task :core:ui:bundleAndroidMainClassesToCompileJar
+
+> Task :plugins:sync:compileAndroidMain
+Problem found: Kotlin compiler: MEMBERS_INJECT_WARNING (id: MEMBERS_INJECT_WARNING, in kotlin > compiler:warning)
+  Kotlin compiler warning
+    Non-null injected member property in constructor-injected class should usually be moved to the inject constructor. If this has a default value, use Metro's default values support.
+    Location: /tmp/aaps/plugins/sync/src/androidMain/kotlin/app/aaps/plugins/sync/wear/wearintegration/DataHandlerMobile.kt:182
+Problem found: Kotlin compiler: MEMBERS_INJECT_WARNING (id: MEMBERS_INJECT_WARNING, in kotlin > compiler:warning)
+  Kotlin compiler warning
+    Non-null injected member property in constructor-injected class should usually be moved to the inject constructor. If this has a default value, use Metro's default values support.
+    Location: /tmp/aaps/plugins/sync/src/androidMain/kotlin/app/aaps/plugins/sync/wear/wearintegration/DataHandlerMobile.kt:183
+Problem found: Kotlin compiler: MEMBERS_INJECT_WARNING (id: MEMBERS_INJECT_WARNING, in kotlin > compiler:warning)
+  Kotlin compiler warning
+    Non-null injected member property in constructor-injected class should usually be moved to the inject constructor. If this has a default value, use Metro's default values support.
+    Location: /tmp/aaps/plugins/sync/src/androidMain/kotlin/app/aaps/plugins/sync/wear/wearintegration/DataHandlerMobile.kt:184
+Problem found: Kotlin compiler: MEMBERS_INJECT_WARNING (id: MEMBERS_INJECT_WARNING, in kotlin > compiler:warning)
+  Kotlin compiler warning
+    Non-null injected member property in constructor-injected class should usually be moved to the inject constructor. If this has a default value, use Metro's default values support.
+    Location: /tmp/aaps/plugins/sync/src/androidMain/kotlin/app/aaps/plugins/sync/wear/wearintegration/DataHandlerMobile.kt:185
+Problem found: Kotlin compiler: MEMBERS_INJECT_WARNING (id: MEMBERS_INJECT_WARNING, in kotlin > compiler:warning)
+  Kotlin compiler warning
+    Non-null injected member property in constructor-injected class should usually be moved to the inject constructor. If this has a default value, use Metro's default values support.
+    Location: /tmp/aaps/plugins/sync/src/androidMain/kotlin/app/aaps/plugins/sync/wear/wearintegration/DataHandlerMobile.kt:186
+Problem found: Kotlin compiler: MEMBERS_INJECT_WARNING (id: MEMBERS_INJECT_WARNING, in kotlin > compiler:warning)
+  Kotlin compiler warning
+    Non-null injected member property in constructor-injected class should usually be moved to the inject constructor. If this has a default value, use Metro's default values support.
+    Location: /tmp/aaps/plugins/sync/src/androidMain/kotlin/app/aaps/plugins/sync/wear/wearintegration/DataHandlerMobile.kt:187
+Problem found: Kotlin compiler: MEMBERS_INJECT_WARNING (id: MEMBERS_INJECT_WARNING, in kotlin > compiler:warning)
+  Kotlin compiler warning
+    Non-null injected member property in constructor-injected class should usually be moved to the inject constructor. If this has a default value, use Metro's default values support.
+    Location: /tmp/aaps/plugins/sync/src/androidMain/kotlin/app/aaps/plugins/sync/wear/wearintegration/DataHandlerMobile.kt:188
+Problem found: Kotlin compiler: MEMBERS_INJECT_WARNING (id: MEMBERS_INJECT_WARNING, in kotlin > compiler:warning)
+  Kotlin compiler warning
+    Non-null injected member property in constructor-injected class should usually be moved to the inject constructor. If this has a default value, use Metro's default values support.
+    Location: /tmp/aaps/plugins/sync/src/androidMain/kotlin/app/aaps/plugins/sync/wear/wearintegration/DataHandlerMobile.kt:189
+
+[Incubating] Problems report is available at: file:///tmp/aaps/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 4m 51s
+67 actionable tasks: 67 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.2/userguide/configuration_cache_enabling.html
