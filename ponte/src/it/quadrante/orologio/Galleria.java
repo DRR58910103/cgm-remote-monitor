@@ -20,7 +20,7 @@ public final class Galleria {
 
     /** Consenso, o nuovo tentativo dopo che nessun modo aveva funzionato. */
     public static void consenti(Context c) {
-        scelte(c).edit().putBoolean("pulisci", true).putInt("modo", InvioFoto.ELENCO).apply();
+        scelte(c).edit().putBoolean("pulisci", true).putInt("modo9", InvioFoto.SINGOLO).apply();
     }
 
     /** L'app ha provato in tutti i modi e l'orologio tiene le foto: vanno tolte da Huawei Health. */
@@ -29,11 +29,11 @@ public final class Galleria {
     }
 
     static int modo(Context c) {
-        return scelte(c).getInt("modo", InvioFoto.ELENCO);
+        return scelte(c).getInt("modo9", InvioFoto.SINGOLO);
     }
 
     static void ricorda(Context c, InvioFoto f) {
-        SharedPreferences.Editor e = scelte(c).edit().putInt("modo", f.modo());
+        SharedPreferences.Editor e = scelte(c).edit().putInt("modo9", f.modo());
         if (f.inGalleria >= 0) e.putInt("foto", f.inGalleria);
         e.apply();
     }

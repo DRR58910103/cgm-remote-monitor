@@ -191,7 +191,7 @@ public final class PaginaPrincipale extends Activity {
             cambiato();
         });
         passi = k.interruttore(s, "Passi in grande", () -> {
-            Notifiche.scelte(this).edit().putBoolean("passiOrologio", !Notifiche.aspetto(this).passiOrologio).apply();
+            Notifiche.scelte(this).edit().putBoolean("passiOrologio", !Notifiche.scelte(this).getBoolean("passiOrologio", false)).apply();
             cambiato();
         });
         galleria = k.riga(s, "Foto nella Galleria dell'orologio", "", this::galleria);
@@ -657,7 +657,7 @@ public final class PaginaPrincipale extends Activity {
         } else {
             b.setMessage(n == 0 ? "Lo saprò al prossimo aggiornamento del quadrante."
                     : n == 1 ? "C'è solo il quadrante attuale: toccando l'orologio non cambia."
-                    : "Ci sono ancora " + n + " foto: al prossimo aggiornamento provo un altro modo di toglierle.")
+                    : "Ci sono ancora " + n + " foto: ci riprovo al prossimo aggiornamento.")
                     .setPositiveButton("Chiudi", null).show();
         }
     }
@@ -828,7 +828,7 @@ public final class PaginaPrincipale extends Activity {
             scrivi(colori[i].nome, fascia(i));
             k.pallino(colori[i], g.colori[i]);
         }
-        passi.acceso(!Notifiche.aspetto(this).passiOrologio);
+        passi.acceso(!Notifiche.scelte(this).getBoolean("passiOrologio", false));
 
         convivenza.acceso(insieme);
         turno.mostra(attivo && !insieme);

@@ -134,32 +134,40 @@ public final class Prova extends Instrumentation {
             ServizioOrologio.prova(c);
             esito("cambiato stile resta una foto sola", immagini(17, 60) && attendi(20, this::restituito) && m.galleria.size() == 1);
             salva("polso-8-stile");
-            m.toglie = 4;
+            m.sostituisce = 2;
             ServizioOrologio.prova(c);
-            esito("orologio che non lascia togliere: il quadrante arriva e l'app lo dice", immagini(18, 60) && attendi(20, this::restituito)
-                    && m.galleria.size() == 2 && Galleria.aMano(c) && ServizioOrologio.problema.isEmpty());
-            m.toglie = 1;
+            esito("orologio che non lascia togliere: il quadrante arriva e l'app lo dice", immagini(20, 60) && attendi(20, this::restituito)
+                    && m.galleria.size() > 2 && m.posizione == 0 && m.stile == 0 && Galleria.aMano(c) && ServizioOrologio.problema.isEmpty());
+            m.sostituisce = 1;
             Galleria.consenti(c);
             ServizioOrologio.prova(c);
-            esito("riprovando ne trova un altro", immagini(19, 60) && attendi(20, this::restituito) && m.galleria.size() == 1 && !Galleria.aMano(c));
+            esito("riprovando ne trova un altro", immagini(23, 60) && attendi(20, this::restituito) && m.galleria.size() == 2
+                    && Galleria.quante(c) == 1 && m.posizione == 0 && m.stile == 0 && !Galleria.aMano(c));
+            // Lo stato in cui la 8.1 ha lasciato il GT 3 Pro vero: ora invisibile.
+            m.sostituisce = 0;
+            m.posizione = 50;
+            m.stile = m.datoSotto = 49;
+            Galleria.consenti(c);
+            ServizioOrologio.prova(c);
+            esito("impostazioni rovinate rimesse a posto", immagini(24, 60) && attendi(20, this::restituito) && m.posizione == 0 && m.stile == 0 && m.galleria.size() == 1);
             Notifiche.scelte(c).edit().putInt("stile", 0).commit();
 
             Notifiche.scelte(c).edit().putInt("pagina", 1).putInt("soglia0", 80).putInt("soglia1", 150).putInt("colore1", 0xFF64C8FF).commit();
             ServizioOrologio.prova(c);
             Dati.Altro x = Deposito.apri(c).istantanea(System.currentTimeMillis()).altro;
-            esito("pagina dei grafici con soglie e colori scelti", immagini(20, 60) && attendi(20, this::restituito));
+            esito("pagina dei grafici con soglie e colori scelti", immagini(25, 60) && attendi(20, this::restituito));
             salva("polso-9-grafici");
             esito("passi, target e basale: " + x.passi + ", " + x.target + ", " + x.percento + "%", x.passi == 5581 && x.target == 140 && x.percento == 120
                     && x.carboidrati.length > 0 && m.datoSotto == 8);
             m.senzaPassi = true;
             Notifiche.scelte(c).edit().putInt("pagina", 0).remove("soglia0").remove("soglia1").remove("colore1").commit();
             ServizioOrologio.prova(c);
-            esito("orologio che non dice i passi: il quadrante arriva lo stesso", immagini(21, 60) && attendi(20, this::restituito));
+            esito("orologio che non dice i passi: il quadrante arriva lo stesso", immagini(26, 60) && attendi(20, this::restituito));
             m.senzaPassi = false;
             int chiesti = m.passiChiesti;
             Notifiche.scelte(c).edit().putBoolean("passiOrologio", true).commit();
             ServizioOrologio.prova(c);
-            esito("passi scritti dall'orologio", immagini(22, 60) && attendi(20, this::restituito) && m.passiChiesti == chiesti && m.datoSotto == 0);
+            esito("passi scritti dall'orologio", immagini(27, 60) && attendi(20, this::restituito) && m.passiChiesti == chiesti && m.datoSotto == 1);
             Notifiche.scelte(c).edit().remove("passiOrologio").commit();
 
             String r = Diario.completo(c, "prova");

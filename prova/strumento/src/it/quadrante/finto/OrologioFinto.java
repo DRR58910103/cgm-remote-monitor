@@ -55,12 +55,16 @@ public final class OrologioFinto implements LinkChannel {
         public final List<String> galleria = Collections.synchronizedList(new ArrayList<>(Collections.singletonList("vecchia.png")));
         public volatile OrologioFinto attuale;
         /**
-         * Che cosa gli fa togliere le foto fuori elenco: 0 un elenco senza foto nuove, 1 solo una per volta, 2 lo stesso
-         * elenco ma applicato con 27/03, 3 solo l'elenco vuoto, 4 niente. Non si sa quale sia il GT 3 Pro vero.
+         * Quando la foto nuova sostituisce le altre, 0: con il dato sotto l'ora diverso da zero; 1: solo con posizione e
+         * stile diversi da zero; 2: mai. Dal registro si sa che con tutti a zero si aggiunge e con tutti diversi sostituisce.
          */
-        public volatile int toglie;
+        public volatile int sostituisce;
+        /** Impostazioni del quadrante Galleria: fuori misura l'ora sparisce, come è successo con la 8.1. */
+        public volatile int posizione, stile;
+        /** Difetti possibili: cade il collegamento durante lo sgombero. */
+        public volatile boolean cadeSgomberando;
         /** Quante volte gli hanno chiesto i passi, se non risponde e che dato scrive sotto l'ora (8: niente). */
-        public volatile int passiChiesti, datoSotto = 8;
+        public volatile int passiChiesti, datoSotto;
         public volatile boolean senzaPassi;
         /** Difetti possibili: sparisce anche la foto giusta; il comando di togliere resta senza risposta; cade il collegamento. */
         public volatile boolean toglieTutto, muto, cadePulendo;
@@ -84,7 +88,6 @@ public final class OrologioFinto implements LinkChannel {
     private byte[] file, impronta;
     private int ricevuti, fineFinestra, sequenza;
     private boolean secondaCopia;
-    private List<String> daApplicare;
 
     public OrologioFinto(Memoria m, long epoca, boolean ble, Listener l) {
         this.m = m;
@@ -338,7 +341,7 @@ public final class OrologioFinto implements LinkChannel {
                         tlv(0x0F, "#FFFFFF".getBytes()), tlv(0x10, "#000000".getBytes()), tlv(0x29, 1));
                 elenco = unisci(elenco, tlv(0x85, foto));
             }
-            byte[] r = unisci(tlv(1, 20), tlv(3, m.tipoImmagine), tlv(0x84, elenco), tlv(8, 1), tlv(9, 6), tlv(0x0A, m.datoSotto));
+            byte[] r = unisci(tlv(1, 20), tlv(3, m.tipoImmagine), tlv(0x84, elenco), tlv(8, m.posizione), tlv(9, m.stile), tlv(0x0A, m.datoSotto));
             rispondi(0x27, c, m.opzione < 0 ? r : unisci(r, tlv(0x0B, m.opzione)));
         } else if (c == 0x09) {
             List<String> chieste = new ArrayList<>();
@@ -347,42 +350,34 @@ public final class OrologioFinto implements LinkChannel {
                 List<TlvView.Part> una = TlvView.decode(q.value);
                 if (valore(una, 4)[0] != chieste.size()) m.anomalie.add("ordine delle foto");
                 if (valore(una, 0x0A)[0] != 1) m.anomalie.add("ora non in alto");
-                if (valore(una, 0x0C)[0] != 3 && !m.toglieTutto) m.anomalie.add("stile dell'ora cambiato");
+                if (valore(una, 0x0C)[0] != 3) m.anomalie.add("stile dell'ora cambiato");
                 chieste.add(new String(valore(una, 5), StandardCharsets.UTF_8));
             }
             if (valore(f, 1)[0] != chieste.size()) m.anomalie.add("numero delle foto");
-            if (valore(f, 7)[0] == 6) m.anomalie.add("foto senza ora");
+            m.posizione = valore(f, 6)[0];
+            m.stile = valore(f, 7)[0];
             m.datoSotto = valore(f, 9)[0];
+            if (m.stile == 6) m.anomalie.add("foto senza ora");
             List<String> nuove = new ArrayList<>(chieste);
             nuove.removeAll(m.galleria);
-            if (nuove.isEmpty()) {
-                if (m.muto) return;
-                if (m.cadePulendo) {
-                    m.cadePulendo = false;
-                    cade();
-                    return;
-                }
-                if (m.toglieTutto) m.galleria.clear();
-                else if (m.toglie == 2) daApplicare = chieste;
-                else if (m.toglie == 0 && !chieste.isEmpty() || m.toglie == 1 && chieste.size() == m.galleria.size() - 1 || m.toglie == 3 && chieste.isEmpty())
-                    m.galleria.retainAll(chieste);
+            if (nuove.size() != 1 || chieste.size() != 1) {
+                m.anomalie.add("nome di foto già presente: sul GT 3 Pro rovina le impostazioni");
+                m.posizione = 50;
+                m.stile = m.datoSotto = 49;
                 rispondi(0x27, c, unisci(ok(), tlv(8, 0)));
                 return;
             }
+            if (m.cadeSgomberando && m.posizione == 1 && m.stile == 1) {
+                m.cadeSgomberando = false;
+                cade();
+                return;
+            }
             nome = nuove.get(0);
-            if (nuove.size() > 1) m.anomalie.add("più foto nuove");
             if (!nome.matches("[0-9]{17}\\.png")) m.anomalie.add("nome foto " + nome);
             secondaCopia = false;
             if (m.chiedePrima) chiedi(0);
             rispondi(0x27, c, unisci(ok(), tlv(8, 1)));
             if (!m.chiedePrima) chiedi(0);
-        } else if (c == 0x03) {
-            if (!"101452649".equals(new String(valore(f, 1))) || valore(f, 3)[0] != 1) m.anomalie.add("quadrante applicato sbagliato");
-            if (daApplicare != null) m.galleria.retainAll(daApplicare);
-            daApplicare = null;
-            rispondi(0x27, c, tlv(0x7F, quattro(0)));
-        } else if (c == 0x05) {
-            if (!Arrays.equals(valore(f, 0x7F), quattro(100000))) m.anomalie.add("conferma 27/05");
         } else {
             m.anomalie.add("comando imprevisto 27/" + c);
         }
@@ -455,7 +450,8 @@ public final class OrologioFinto implements LinkChannel {
         }
         if (!Arrays.equals(MessageDigest.getInstance("SHA-256").digest(file), impronta)) m.anomalie.add("impronta diversa");
         m.immagini.add(file);
-        if (!m.galleria.contains(nome)) m.galleria.add(nome);
+        if (m.sostituisce == 0 && m.datoSotto != 0 || m.sostituisce == 1 && m.posizione != 0 && m.stile != 0) m.galleria.clear();
+        m.galleria.add(nome);
         if (m.galleria.size() > 20) m.galleria.remove(0);
         rispondi(0x28, 7, unisci(tlv(1, 9), tlv(2, 1)));
         // Il GT 3 Pro vero annuncia due volte il cambio di quadrante.

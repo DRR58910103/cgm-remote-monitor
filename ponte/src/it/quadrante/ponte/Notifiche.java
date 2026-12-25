@@ -14,6 +14,7 @@ import it.quadrante.comune.Dati;
 import it.quadrante.comune.Messaggio;
 import it.quadrante.comune.Soglie;
 import it.quadrante.comune.Stile;
+import it.quadrante.orologio.Galleria;
 import it.quadrante.orologio.ServizioOrologio;
 
 /** Notifiche che Huawei Health inoltra all'orologio. Sul telefono sono silenziose. */
@@ -34,7 +35,7 @@ public final class Notifiche {
     /** Tutto quello che decide l'immagine, tranne i dati. */
     public static Aspetto aspetto(Context c) {
         SharedPreferences s = scelte(c);
-        return new Aspetto(stile(c), s.getInt("pagina", Stile.GRAFICI), ore(c), soglie(c), s.getBoolean("passiOrologio", false));
+        return new Aspetto(stile(c), s.getInt("pagina", Stile.GRAFICI), ore(c), soglie(c), s.getBoolean("passiOrologio", false) || !Galleria.pulisci(c)); // toglierli può sostituire le foto: serve il consenso
     }
 
     public static Soglie soglie(Context c) {

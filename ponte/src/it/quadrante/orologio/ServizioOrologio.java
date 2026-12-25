@@ -461,6 +461,7 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
     }
 
     private void nonInviato(String messaggio) {
+        Galleria.ricorda(this, foto);
         Diario.scrivi(this, "Quadrante non cambiato dopo " + secondi() + ": " + messaggio);
         if (messaggio.startsWith("Spazio") || messaggio.startsWith("Troppi")) {
             // Insistere riempirebbe la memoria dell'orologio.
