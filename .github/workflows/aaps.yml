@@ -24,10 +24,7 @@ jobs:
           set -o pipefail
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost || true
           cd /tmp/aaps && chmod +x gradlew
-          ./gradlew :plugins:sync:tasks --all -q 2>/dev/null | grep -i "^compile.*kotlin\|^compile.*Main" | head -20 | tee -a $GITHUB_WORKSPACE/esito.log || true
-          T=$(./gradlew :plugins:sync:tasks --all -q 2>/dev/null | grep -oE "^compile(Full)?(Release|Android)?(Main|Release)?(Kotlin)?(Android|AndroidMain)?\b" | grep -i android | head -1)
-          echo "attività: ${T:-compileAndroidMain}" | tee -a $GITHUB_WORKSPACE/esito.log
-          ./gradlew ":plugins:sync:${T:-compileAndroidMain}" --no-daemon 2>&1 | tail -60 | tee -a $GITHUB_WORKSPACE/esito.log
+          ./gradlew :plugins:sync:compileAndroidMain --no-daemon 2>&1 | grep -v "^w:" | tail -60 | tee -a $GITHUB_WORKSPACE/esito.log
       - name: Pubblica l'esito
         if: always()
         run: |
