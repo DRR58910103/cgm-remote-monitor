@@ -23,6 +23,7 @@ jobs:
       - name: Prova su emulatore
         run: |
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
           I="system-images;android-35;google_apis;x86_64"
           yes | sdkmanager --install "$I" emulator platform-tools > /dev/null || true  # "yes" termina con errore a tubo chiuso
           echo no | avdmanager create avd -n t -k "$I" -d pixel_6 > /dev/null
