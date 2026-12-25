@@ -89,9 +89,9 @@ public final class Diario {
         riga(b, "Batteria orologio", (Consumo.carica(c) < 0 ? "ignota" : Consumo.carica(c) + "%") + ", consumo " + Consumo.testo(c)
                 + ", invii oggi " + Consumo.invii(c) + ", ieri " + Consumo.inviiIeri(c));
         riga(b, "Galleria", (Galleria.quante(c) == 0 ? "ignota" : Galleria.quante(c) + " foto") + ", pulizia=" + Galleria.pulisci(c) + ", modo=" + Galleria.modo(c));
-        Dati.Altro x = a.istantanea(adesso).altro;
-        riga(b, "Altri dati", "target=" + (Double.isNaN(x.target) ? "assente" : x.targetA > adesso ? "temporaneo" : "del profilo") + ", basale="
-                + (Double.isNaN(x.basale) ? "assente" : x.percento >= 0 ? "temporanea" : "del profilo") + ", passi=" + (x.passi >= 0) + ", carboidrati=" + (x.carboidrati.length > 0));
+        Dati.Altro t = a.istantanea(adesso).altro;
+        riga(b, "Altri dati", "target=" + (Double.isNaN(t.target) ? "assente" : t.targetA > adesso ? "temporaneo" : "del profilo") + ", basale="
+                + (Double.isNaN(t.basale) ? "assente" : t.percento >= 0 ? "temporanea" : "del profilo") + ", passi=" + (t.passi >= 0) + ", carboidrati=" + (t.carboidrati.length > 0));
         riga(b, "Dati AAPS", "glicemia e IOB " + fa(a.ricevutoStato, adesso) + ", boli " + fa(a.ricevutoBoli, adesso));
         riga(b, "Ultimo invio al polso", fa(s.getLong("inviata", 0), adesso));
         riga(b, "Stato", ServizioOrologio.stato);
