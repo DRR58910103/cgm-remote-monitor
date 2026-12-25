@@ -10,6 +10,7 @@ import android.os.Looper
 import android.os.Message
 import android.os.Messenger
 import android.os.RemoteException
+import android.os.SystemClock
 import app.aaps.core.interfaces.db.PersistenceLayer
 import app.aaps.core.interfaces.di.injectMetroMembers
 import app.aaps.core.interfaces.logging.AAPSLogger
@@ -59,6 +60,9 @@ class PonteQuadranteService : Service() {
     private var attesa: Job? = null
     private var errore: String? = null
 
+    /** Until then a late answer to a request already given up could be taken for the answer to a new one. */
+    private var sospesoFino = 0L
+
     private val messenger = Messenger(object : Handler(Looper.getMainLooper()) {
         override fun handleMessage(msg: Message) {
             if (!conosciuto(msg.sendingUid)) {
@@ -97,6 +101,10 @@ class PonteQuadranteService : Service() {
             esito(r, false, "Un'altra richiesta è in corso")
             return
         }
+        if (SystemClock.elapsedRealtime() < sospesoFino) {
+            esito(r, false, "AAPS non ha risposto alla richiesta di prima: riprova fra un minuto")
+            return
+        }
         val comando: EventData = when (r.cosa) {
             CHIEDI_TARGET -> {
                 if (r.bersaglio !in 80.0..200.0 || r.minuti !in 5..480) {
@@ -122,6 +130,7 @@ class PonteQuadranteService : Service() {
             delay(ATTESA_RISPOSTA)
             if (inCorso === r) {
                 inCorso = null
+                sospesoFino = SystemClock.elapsedRealtime() + VALIDITA
                 esito(r, false, "AAPS non ha risposto. Non è stato cambiato niente.")
             }
         }
