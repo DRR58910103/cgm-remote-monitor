@@ -29,12 +29,15 @@ echo "--- Fine della guida e pannello ---"
 apri; foto guida-8-galleria; vede "Passo 8 di 9"; esito $? "la guida riprende dal passo giusto"
 tocca "Sì, lo vedo"; sleep 3; foto guida-9-health; vede "Passo 9 di 9"; esito $? "dopo la conferma attiva da sola il quadrante"
 tocca "Sì, è collegato"; sleep 3; foto pannello; vede "Tutto a posto"; esito $? "finita la guida compare il pannello"
-cerca "Secondo quadrante"; Y=$(pagina | grep -F 'text="Espressivo"' | head -1 | sed -E 's/.*bounds="\[[0-9]+,([0-9]+)\].*/\1/')
+cerca "Foto nella Galleria"; Y=$(pagina | grep -F 'text="Espressivo"' | head -1 | sed -E 's/.*bounds="\[[0-9]+,([0-9]+)\].*/\1/')
 for s in Espressivo Bento Matrice Ibrido Anelli Orbita Onda Modulare Infografico Minimale Strumento Colonne Neon Notte; do
   for k in 1 2 3; do X=$(pagina | grep -F "text=\"$s\"" | head -1 | sed -E 's/.*bounds="\[([0-9]+),[0-9]+\]\[([0-9]+),[0-9]+\]".*/\2/'); [ -n "$X" ] && [ "$X" -lt 1000 ] && break; adb shell input swipe 850 $((Y-90)) 450 $((Y-90)) 400; sleep 1; done
   tocca "$s\""; sleep 1; [ "$(pagina | grep -cF "text=\"$s\"")" = 2 ]; esito $? "stile $s"; case $s in Ibrido|Neon|Strumento) foto stile-$s;; esac
 done
-sleep 3; apri; cerca "Secondo quadrante"; tocca "Secondo quadrante"; sleep 1; tocca "Vetro"; sleep 2; foto secondo; vede 'text="nessuno"'; [ $? = 1 ]; esito $? "scelta del secondo quadrante"
+sleep 3; apri; cerca "Foto nella Galleria"; foto galleria-1; tocca "Foto nella Galleria"; sleep 1; vede "solo il quadrante attuale"; esito $? "la pagina dice che c'è una foto sola"; tocca "Chiudi" || tocca "CHIUDI"; sleep 1
+adb shell am instrument -w -e galleria 20 it.quadrante.finto/.Prova >/dev/null; apri; foto galleria-20; vede "ci sono 20 foto"; esito $? "con venti foto chiede da sola se toglierle"
+tocca "Lascia solo questo" || tocca "LASCIA SOLO QUESTO"; sleep 2; ! vede "Vuoi che l"; esito $? "consenso dato"; apri; ! vede "Vuoi che l"; esito $? "non lo chiede più"
+adb shell am instrument -w -e galleria 1 it.quadrante.finto/.Prova >/dev/null; apri
 cerca "Ritmo"; tocca "Risparmio"; sleep 1; foto ritmo; vede "Ogni 10 minuti, ma"; esito $? "scelta del ritmo"; tocca "Equilibrato"
 cerca "Consumo"; foto batteria; vede "78%"; esito $? "batteria dell'orologio nella pagina"
 cerca "Guida alle funzioni"; tocca "Guida alle funzioni"; sleep 2; foto spiegazioni; vede "Numero e freccia"; esito $? "spiegazione delle funzioni"; tocca "Chiudi"; sleep 1

@@ -23,7 +23,7 @@ final class StileBento extends Stile {
     void corpo(Canvas c) {
         c.save();
         c.clipPath(tondo);
-        riempi(stato(0xFFBFE5C6, 0xFFFF7D78, 0xFFFFD84F, 0xFFCFAEFF, 0xFF41454D));
+        riempi(stato(0xFFBFE5C6, 0xFFFF7D78, 0xFFFFD84F, 0xFF41454D));
         riquadro(c, 0, 0, 466, 154, 14);
         riempi(GRAFITE);
         riquadro(c, 0, 160, 466, 271, 16);
@@ -40,7 +40,7 @@ final class StileBento extends Stile {
         adatta(c, riga(), C, 142, 23, 370, a, scritto);
         adatta(c, validita(), C, 183, 19, 400, b, BIANCO);
         Piano q = Piano.dritto(20, 446, 192, 238), s = Piano.dritto(20, 446, 243, 266);
-        glicemie(c, q, 0xFF8FE3A0, 4.5f, GRAFITE);
+        glicemie(c, q, IN_SOGLIA, 4.5f, GRAFITE);
         smb(c, s, 0xFFFF9B5E, 5);
         boli(c, s, .5f, 18, BIANCO, GRAFITE);
         lato(c, 84, "IOB", iobTesto, "", 0xFFB9D7FA, BIANCO);

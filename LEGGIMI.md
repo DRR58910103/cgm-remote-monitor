@@ -4,8 +4,9 @@ Mostra sul quadrante dell'orologio glicemia, freccia, delta, IOB e SMB con i lor
 Percorso: BYODA, AAPS, Ponte Quadrante, Bluetooth, orologio. L'app non ha il permesso di rete.
 
 Il GT 3 Pro non esegue app Android e i suoi quadranti leggono solo dati di sistema. L'app disegna quindi il
-quadrante sul telefono e, a ogni lettura, sostituisce la foto del quadrante **Galleria**; l'ora la scrive
-l'orologio. Il protocollo non è documentato da Huawei e usarlo esclude Huawei Health finché l'app è collegata.
+quadrante sul telefono e, a ogni lettura, manda una foto nuova al quadrante **Galleria**; l'ora la scrive
+l'orologio. L'orologio tiene anche le foto precedenti, fino a 20, e le mostra toccandolo: con il consenso di chi la
+usa, l'app le toglie dopo ogni invio e rilegge l'elenco per controllare. Il protocollo non è documentato da Huawei e usarlo esclude Huawei Health finché l'app è collegata.
 
 L'immagine non può scadere da sola se il telefono si allontana: riporta sempre l'ora della lettura e
 "vale fino alle", da confrontare con l'ora. Non sostituisce gli allarmi di AAPS e BYODA e non va usata per
@@ -44,6 +45,8 @@ L'app è distribuita con licenza AGPL-3.0 (`LICENZA.txt`).
 
 - Quadrante Galleria: comandi e formato dell'immagine da
   [HuaSideload](https://github.com/burak4arslan/huawei-watch-sideload-ios), AGPL-3.0, provato dall'autore su GT 3 SE.
+- Elenco e cancellazione delle foto: descrizione del protocollo in [joyofit](https://github.com/dzulfikar08/joyofit),
+  AGPL-3.0, provata dal suo autore su un Watch Fit 4 Pro.
 - `collegamento/`: collegamento Bluetooth da [WristMirror](https://github.com/Escosis/WristMirror),
   Apache-2.0 (`collegamento/LICENZA-WristMirror.txt`), con modifiche segnalate da "Ponte Quadrante" nel codice.
 - Caratteri in `comune/assets`: SIL Open Font License.

@@ -45,6 +45,7 @@ import it.quadrante.comune.Stili;
 import it.quadrante.comune.VistaQuadrante;
 import it.quadrante.orologio.Consumo;
 import it.quadrante.orologio.Diario;
+import it.quadrante.orologio.Galleria;
 import it.quadrante.orologio.ServizioOrologio;
 
 /**
@@ -70,10 +71,10 @@ public final class PaginaPrincipale extends Activity {
     private final VistaQuadrante[] miniature = new VistaQuadrante[Stili.QUANTI];
     private final TextView[] nomi = new TextView[Stili.QUANTI];
     private String disegnato = "";
-    private boolean mostraSecondo;
+    private boolean chiestoGalleria;
     private View punto, anteprima, pannello;
     private TextView titolo, testo, stato, primo, secondo, codice, nomeStile, notaRitmo;
-    private Mattoni.Riga altroStile, adesso, vivo, allenamento, carica, consumo, invii, glicemia, boli;
+    private Mattoni.Riga galleria, adesso, vivo, allenamento, carica, consumo, invii, glicemia, boli;
     private Mattoni.Riga convivenza, turno, uso, avvisi, cadenza, ultimoAvviso, agenda, orologio, batteria;
 
     @Override
@@ -141,7 +142,6 @@ public final class PaginaPrincipale extends Activity {
         LinearLayout l = k.colonna(), s = k.scheda(l, "Quadrante");
         pagina.addView(l);
         polso = new VistaQuadrante(this, Notifiche.stile(this));
-        polso.setOnClickListener(v -> alterna());
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(k.px(264), k.px(264));
         p.gravity = Gravity.CENTER_HORIZONTAL;
         p.topMargin = k.px(20);
@@ -173,14 +173,14 @@ public final class PaginaPrincipale extends Activity {
         striscia.setHorizontalScrollBarEnabled(false);
         striscia.addView(fila);
         s.addView(striscia);
-        altroStile = k.riga(s, "Secondo quadrante", "", this::scegliSecondo);
         k.riga(s, "Ore del grafico", null, null);
         int[] ore = {1, 3, 6};
         k.segmenti(s, new String[]{"1 ora", "3 ore", "6 ore"}, Arrays.binarySearch(ore, Notifiche.ore(this)), i -> {
             Notifiche.scelte(this).edit().putInt("ore", ore[i]).apply();
             cambiato();
         });
-        k.nota(l, "Il secondo quadrante è in prova: lo alterni toccando lo schermo dell'orologio.");
+        galleria = k.riga(s, "Foto nella Galleria dell'orologio", "", this::galleria);
+        k.nota(l, "Il quadrante si cambia solo da qui. Toccando l'orologio non cambia, se nella Galleria c'è una foto sola.");
         return l;
     }
 
@@ -562,36 +562,35 @@ public final class PaginaPrincipale extends Activity {
 
     private void cambiaStile(int quale) {
         Notifiche.scelte(this).edit().putInt("stile", quale).apply();
-        if (Notifiche.secondo(this) == quale) Notifiche.scelte(this).edit().remove("secondo").apply();
-        mostraSecondo = false;
         cambiato();
     }
 
-    private void scegliSecondo() {
-        String[] voci = new String[Stili.QUANTI];
-        voci[0] = "Nessuno";
-        int[] quali = new int[voci.length];
-        quali[0] = -1;
-        for (int i = 0, n = 1; i < Stili.QUANTI; i++) {
-            if (i == Notifiche.stile(this)) continue;
-            quali[n] = i;
-            voci[n++] = miniature[i].nomeStile();
+    /** Finché nella Galleria ci sono più foto, un tocco sull'orologio mostra glicemie vecchie. */
+    private void galleria() {
+        int n = Galleria.quante(this);
+        AlertDialog.Builder b = new AlertDialog.Builder(this).setTitle("Galleria dell'orologio");
+        if (Galleria.aMano(this)) {
+            b.setMessage("L'orologio non lascia togliere le foto all'app. Toglile da Huawei Health: Dispositivi, il tuo orologio, quadranti, "
+                    + "Galleria. Tocca la croce su ogni foto tranne l'ultima, poi salva.\n\nFino ad allora non toccare il quadrante "
+                    + "e controlla sempre \"vale fino alle\".")
+                    .setPositiveButton("Riprova", (x, y) -> pulisci()).setNegativeButton("Chiudi", null).show();
+        } else if (n > 1 && !Galleria.pulisci(this)) {
+            b.setMessage("Sull'orologio ci sono " + n + " foto. Toccandolo ricompaiono i quadranti vecchi, con glicemie non più valide.\n\n"
+                    + "Vuoi che l'app lasci solo il quadrante attuale, adesso e a ogni aggiornamento? Si cancellano anche eventuali foto tue "
+                    + "messe nella Galleria da Huawei Health.")
+                    .setPositiveButton("Lascia solo questo", (x, y) -> pulisci()).setNegativeButton("Non ora", null).show();
+        } else {
+            b.setMessage(n == 0 ? "Lo saprò al prossimo aggiornamento del quadrante."
+                    : n == 1 ? "C'è solo il quadrante attuale: toccando l'orologio non cambia."
+                    : "Ci sono ancora " + n + " foto: al prossimo aggiornamento provo un altro modo di toglierle.")
+                    .setPositiveButton("Chiudi", null).show();
         }
-        new AlertDialog.Builder(this).setTitle("Secondo quadrante").setItems(voci, (x, i) -> {
-            Notifiche.scelte(this).edit().putInt("secondo", quali[i]).remove("modoFoto").apply();
-            mostraSecondo = false;
-            cambiato();
-        }).show();
     }
 
-    /** Tocco sull'anteprima: mostra l'altro quadrante, come farà l'orologio. */
-    private void alterna() {
-        if (Notifiche.secondo(this) < 0) return;
-        mostraSecondo = !mostraSecondo;
-        polso.animate().alpha(0).scaleX(.94f).scaleY(.94f).setDuration(120).withEndAction(() -> {
-            aggiorna();
-            polso.animate().alpha(1).scaleX(1).scaleY(1).setDuration(180).start();
-        }).start();
+    private void pulisci() {
+        Galleria.consenti(this);
+        ServizioOrologio.prova(this);
+        aggiorna();
     }
 
     private void cambiato() {
@@ -754,6 +753,12 @@ public final class PaginaPrincipale extends Activity {
         orologio.valore(nome.isEmpty() ? "scegli" : nome);
         orologio.vista.setEnabled(ServizioOrologio.consentito(this) && !attivo);
         batteria.mostra(!batteriaLibera());
+        int foto = Galleria.quante(this);
+        galleria.valore(foto == 0 ? "ancora ignoto" : Galleria.aMano(this) ? foto + ", da togliere a mano" : String.valueOf(foto));
+        if (p == Passo.FINITO && foto > 1 && !chiestoGalleria && (!Galleria.pulisci(this) || Galleria.aMano(this))) {
+            chiestoGalleria = true;
+            galleria();
+        }
         h.postDelayed(aggiorna, 1_000);
     }
 
@@ -765,12 +770,12 @@ public final class PaginaPrincipale extends Activity {
     /** Ridisegna anteprima e miniature solo quando cambia qualcosa: sono sedici quadranti interi. */
     private void disegna(Dati d, long adesso) {
         if (anteprima.getVisibility() != View.VISIBLE) return;
-        int stile = Notifiche.stile(this), altro = Notifiche.secondo(this), ore = Notifiche.ore(this);
-        String firma = stile + "/" + altro + "/" + mostraSecondo + "/" + ore + "/" + adesso / Archivio.MINUTO + "/" + d.bgTempo + "/"
+        int stile = Notifiche.stile(this), ore = Notifiche.ore(this);
+        String firma = stile + "/" + ore + "/" + adesso / Archivio.MINUTO + "/" + d.bgTempo + "/"
                 + d.boli.length + "/" + d.previste.length;
         if (firma.equals(disegnato)) return;
         disegnato = firma;
-        polso.stile(mostraSecondo && altro >= 0 ? altro : stile);
+        polso.stile(stile);
         polso.mostra(d, ore);
         nomeStile.setText(polso.nomeStile());
         for (int i = 0; i < Stili.QUANTI; i++) {
@@ -779,7 +784,6 @@ public final class PaginaPrincipale extends Activity {
             nomi[i].setTypeface(i == stile ? k.medio : k.normale);
             ((View) miniature[i].getParent()).setBackground(i == stile ? Mattoni.tondo(k.blu, k.px(40)) : null);
         }
-        altroStile.valore(altro < 0 ? "nessuno" : miniature[altro].nomeStile());
     }
 
     private static String quando(long t, long adesso) {

@@ -6,7 +6,7 @@ import android.graphics.Paint;
 /** Cruscotto: la lancetta segna la glicemia su una scala da 40 a 300, il triangolo la previsione. */
 final class StileStrumento extends Stile {
 
-    private static final int VERDE = 0xFF4CD27A, TENUE = 0xFFA7ACB8, BLU = 0xFF6BB8FF, ARANCIO = 0xFFFF9C52;
+    private static final int VERDE = IN_SOGLIA, TENUE = 0xFFA7ACB8, BLU = 0xFF6BB8FF, ARANCIO = 0xFFFF9C52;
     private static final Piano SCALA = Piano.anello(-138, 138, 150, 232);
 
     StileStrumento(Caratteri f) {
@@ -27,7 +27,7 @@ final class StileStrumento extends Stile {
         arco(c, 223, -138, -138 + 276 * posto(BASSA), ROSSO, 15, false);
         arco(c, 223, -138 + 276 * posto(BASSA), -138 + 276 * posto(ALTA), VERDE, 15, false);
         arco(c, 223, -138 + 276 * posto(ALTA), -138 + 276 * posto(MOLTO_ALTA), GIALLO, 15, false);
-        arco(c, 223, -138 + 276 * posto(MOLTO_ALTA), 138, VIOLA, 15, false);
+        arco(c, 223, -138 + 276 * posto(MOLTO_ALTA), 138, ROSSO, 15, false);
         for (int v = 40; v <= 300; v += 20) {
             traccia(0xFFD6D9E0, v % 100 == 0 ? 4 : 2, false);
             asta(c, SCALA, posto(v), v % 100 == 0 ? .68f : .76f, .8f);

@@ -5,7 +5,7 @@ import android.graphics.Canvas;
 /** Ispirato ai quadranti modulari di Apple: numeri tondi, grafico largo in una scheda scura. */
 final class StileVetro extends Stile {
 
-    private static final int SCHEDA = 0xFF1C1C1E, TENUE = 0xFFAEAEB6, VERDE = 0xFF30D158, BLU = 0xFF64B5FF, ARANCIO = 0xFFFF9F0A;
+    private static final int SCHEDA = 0xFF1C1C1E, TENUE = 0xFFAEAEB6, VERDE = IN_SOGLIA, BLU = 0xFF64B5FF, ARANCIO = 0xFFFF9F0A;
 
     StileVetro(Caratteri f) {
         super(f, "nunito-600", "nunito-800");

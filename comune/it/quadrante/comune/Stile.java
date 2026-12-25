@@ -45,9 +45,9 @@ public abstract class Stile {
     /** Centri degli spazi liberi ai lati dell'ora, e base della riga più in basso. */
     static final float SINISTRA = 88, DESTRA = 378, SOTTO = 438;
     static final int NERO = 0xFF000000, BIANCO = 0xFFFFFFFF;
-    static final int GIALLO = 0xFFFFD60A, ROSSO = 0xFFFF453A, VIOLA = 0xFFC79BFF;
+    static final int GIALLO = 0xFFFFD60A, ROSSO = 0xFFFF453A, IN_SOGLIA = 0xFF30D158;
     /** Righe a 70, 140 e 180: tinte pallide e smorzate, si vedono senza competere con la linea. */
-    static final int[] PALLIDI = {0xFF94686A, 0xFF8F885F, 0xFF7F6C9C};
+    static final int[] PALLIDI = {0xFF94686A, 0xFF8F885F, 0xFF94686A};
     static final double[] SOGLIE = {BASSA, ALTA, MOLTO_ALTA};
 
     final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -140,7 +140,7 @@ public abstract class Stile {
         if (assente) return avviso != null ? avviso : "nessun dato";
         String quando = fOra.format(new Date(d.bgTempo));
         if (vecchio) return "scaduta, era delle " + quando;
-        String s = bassa ? "BASSA  " : "";
+        String s = bassa ? "BASSA  " : moltoAlta ? "ALTA  " : ""; // lo stesso rosso: lo dice la parola
         if (!Double.isNaN(d.delta)) s += Formati.variazione(d.delta, d.mmol) + "   ";
         return s + "ore " + quando;
     }
@@ -156,20 +156,20 @@ public abstract class Stile {
         return Double.isNaN(prevista) ? "" : "prev. " + Formati.valore(prevista, d.mmol) + " alle " + fOra.format(new Date(d.bgTempo + ANTICIPO));
     }
 
-    final int stato(int normale, int rosso, int ambra, int viola, int grigio) {
-        return vecchio ? grigio : bassa ? rosso : moltoAlta ? viola : alta ? ambra : normale;
+    final int stato(int normale, int rosso, int ambra, int grigio) {
+        return vecchio ? grigio : bassa || moltoAlta ? rosso : alta ? ambra : normale;
     }
 
     /** Colore del numero: lo stesso della linea in quel punto. */
     final int colore(int normale) {
-        return stato(normale, ROSSO, GIALLO, VIOLA, 0xFF98989F);
+        return stato(normale, ROSSO, GIALLO, 0xFF98989F);
     }
 
     /** Se vero le linee escono scure: serve a disegnarne l'alone. */
     boolean alone;
 
     final int zona(double mgdl, int normale) {
-        int k = mgdl < BASSA ? ROSSO : mgdl > MOLTO_ALTA ? VIOLA : mgdl > ALTA ? GIALLO : normale;
+        int k = mgdl < BASSA || mgdl > MOLTO_ALTA ? ROSSO : mgdl > ALTA ? GIALLO : normale;
         return alone ? NERO | (k >> 16 & 255) / 3 << 16 | (k >> 8 & 255) / 3 << 8 | (k & 255) / 3 : k;
     }
 
@@ -246,7 +246,7 @@ public abstract class Stile {
     }
 
     /**
-     * Linea della glicemia sulle righe delle soglie: gialla sopra 140, viola sopra 180, rossa sotto 70, del colore dello stile in mezzo. Il colore cambia nel punto
+     * Linea della glicemia sulle righe delle soglie: verde fra 70 e 140, gialla fino a 180, rossa sotto 70 e sopra 180. Il colore cambia nel punto
      * esatto in cui attraversa la soglia. Seguono, a puntini, i 20 minuti previsti da AAPS.
      */
     final void glicemie(Canvas c, Piano q, int normale, float spessore, int sfondo) {

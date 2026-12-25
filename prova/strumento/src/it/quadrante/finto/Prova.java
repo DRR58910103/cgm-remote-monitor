@@ -15,6 +15,7 @@ import io.github.escosis.hwtfaceswap.transport.WatchConnection;
 import it.quadrante.comune.Ritmo;
 import it.quadrante.orologio.Consumo;
 import it.quadrante.orologio.Diario;
+import it.quadrante.orologio.Galleria;
 import it.quadrante.orologio.ServizioOrologio;
 import it.quadrante.ponte.Notifiche;
 
@@ -25,16 +26,25 @@ public final class Prova extends Instrumentation {
     private final StringBuilder esiti = new StringBuilder();
     private Context c;
     private int falliti;
+    private String soloGalleria;
 
     @Override
     public void onCreate(Bundle b) {
         super.onCreate(b);
+        soloGalleria = b == null ? null : b.getString("galleria");
         start();
     }
 
     @Override
     public void onStart() {
         c = getTargetContext();
+        if (soloGalleria != null) {
+            // Prepara lo stato in cui si trova chi aggiorna dalla 8.0, per provare la pagina.
+            int n = Integer.parseInt(soloGalleria);
+            c.getSharedPreferences("galleria", 0).edit().putInt("foto", n).putBoolean("pulisci", n == 1).putInt("modo", 0).commit();
+            finish(Activity.RESULT_OK, new Bundle());
+            return;
+        }
         try {
             WatchConnection.canaleFinto = (epoca, ble, l) -> new OrologioFinto(m, epoca, ble, l);
             ServizioOrologio.scelte(c).edit().putString("mac", "AA:BB:CC:DD:EE:FF").putString("nome", "HUAWEI WATCH GT 3 Pro").apply();
@@ -112,17 +122,25 @@ public final class Prova extends Instrumentation {
             esito("ma una soglia attraversata sì", immagini(15, 60) && attendi(20, this::restituito));
             Consumo.ritmo(c, Ritmo.OGNI_LETTURA);
 
-            Notifiche.scelte(c).edit().putInt("stile", 0).putInt("secondo", 4).commit();
+            esito("si accorge delle foto accumulate: " + Galleria.quante(c), Galleria.quante(c) == m.galleria.size() && m.galleria.size() > 10
+                    && !Galleria.pulisci(c));
+            Galleria.consenti(c);
             ServizioOrologio.prova(c);
-            esito("due quadranti da alternare", immagini(17, 60) && m.foto == 2 && attendi(20, this::restituito));
-            salva("polso-8-secondo");
-            m.piuFoto = 2;
+            esito("dopo il consenso resta una foto sola", immagini(16, 60) && attendi(20, this::restituito) && m.galleria.size() == 1
+                    && Galleria.quante(c) == 1);
+            Notifiche.scelte(c).edit().putInt("stile", 4).commit();
             ServizioOrologio.prova(c);
-            esito("orologio che ne prende uno solo: ci riprova", immagini(18, 60) && attendi(20, this::restituito) && Notifiche.secondo(c) == 4);
+            esito("cambiato stile resta una foto sola", immagini(17, 60) && attendi(20, this::restituito) && m.galleria.size() == 1);
+            salva("polso-8-stile");
+            m.toglie = 4;
             ServizioOrologio.prova(c);
-            esito("poi torna a uno", immagini(19, 60) && attendi(20, () -> restituito() && Notifiche.secondo(c) < 0));
+            esito("orologio che non lascia togliere: il quadrante arriva e l'app lo dice", immagini(18, 60) && attendi(20, this::restituito)
+                    && m.galleria.size() == 2 && Galleria.aMano(c) && ServizioOrologio.problema.isEmpty());
+            m.toglie = 1;
+            Galleria.consenti(c);
             ServizioOrologio.prova(c);
-            esito("e funziona come prima", immagini(20, 60) && attendi(20, this::restituito));
+            esito("riprovando ne trova un altro", immagini(19, 60) && attendi(20, this::restituito) && m.galleria.size() == 1 && !Galleria.aMano(c));
+            Notifiche.scelte(c).edit().putInt("stile", 0).commit();
 
             String r = Diario.completo(c, "prova");
             esito("registro senza dati riservati", !r.contains("AA:BB") && !r.contains("482913")

@@ -172,9 +172,9 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
         }
     }
 
-    /** Stile, secondo stile e ore del grafico: se cambiano l'immagine va rifatta. */
+    /** Stile e ore del grafico: se cambiano l'immagine va rifatta. */
     static String aspetto(Context c) {
-        return Notifiche.stile(c) + "/" + Notifiche.secondo(c) + "/" + Notifiche.ore(c);
+        return Notifiche.stile(c) + "/" + Notifiche.ore(c);
     }
 
     // ---- ciclo di vita ----
@@ -358,12 +358,8 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
         }
         mostra("Invio del quadrante…");
         String pausa = fino > 0 ? "in pausa fino alle " + orario : null;
-        int secondo = Notifiche.secondo(this), ore = Notifiche.ore(this), modoFoto = Notifiche.scelte(this).getInt("modoFoto", 0);
-        Quadro primo = new Quadro(this, Notifiche.stile(this), d, adesso, ore, pausa);
-        InvioFoto.Immagine[] i = secondo < 0 ? new InvioFoto.Immagine[]{primo}
-                : new InvioFoto.Immagine[]{primo, new Quadro(this, secondo, d, adesso, ore, pausa)};
-        foto.invia(i, modoFoto == 1, (riuscito, messaggio) -> {
-            if (i.length > 1) impara(modoFoto, foto.prese() == i.length, riuscito || filo.ready());
+        Quadro q = new Quadro(this, Notifiche.stile(this), d, adesso, Notifiche.ore(this), pausa);
+        foto.invia(q, Galleria.pulisci(this), Galleria.modo(this), (riuscito, messaggio) -> {
             if (!riuscito) {
                 nonInviato(messaggio);
                 return;
@@ -372,18 +368,6 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
             aspettoPolso = aspetto;
             inviato(firma, d);
         });
-    }
-
-    /** Come annunciare due foto non è documentato: si prova nei due modi possibili, poi si torna a una. */
-    private void impara(int modoFoto, boolean entrambe, boolean risposta) {
-        if (entrambe || !risposta) return;
-        Diario.scrivi(this, "Secondo quadrante: modo " + modoFoto + " non riuscito, foto prese " + foto.prese());
-        if (modoFoto == 0) {
-            Notifiche.scelte(this).edit().putInt("modoFoto", 1).apply();
-        } else {
-            Notifiche.scelte(this).edit().remove("modoFoto").remove("secondo").apply();
-            avvisa("L'orologio ha accettato un solo quadrante: ho tolto il secondo");
-        }
     }
 
     private void collega() {
@@ -420,7 +404,8 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
         long adesso = System.currentTimeMillis();
         scelte(this).edit().putLong("inviata", adesso).apply();
         Consumo.invio(this);
-        Diario.scrivi(this, "Quadrante cambiato in " + secondi() + " | Galleria " + foto.descrizione + " | conferma " + foto.conferma);
+        Galleria.ricorda(this, foto);
+        Diario.scrivi(this, "Quadrante cambiato in " + secondi() + " | Galleria " + foto.descrizione + ", " + foto.galleria + " | conferma " + foto.conferma);
         mostra("Quadrante aggiornato alle " + DateFormat.format("HH:mm", adesso));
         if (!attivo(this)) {
             spegni(stato);
@@ -507,8 +492,11 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
         cedendo = true;
         inizio = SystemClock.elapsedRealtime();
         long adesso = System.currentTimeMillis();
-        foto.invia(new InvioFoto.Immagine[]{new Quadro(this, Notifiche.stile(this), Dati.vuoti(adesso), adesso, 3, "quadrante in pausa")}, false,
-                (r, t) -> lasciato());
+        foto.invia(new Quadro(this, Notifiche.stile(this), Dati.vuoti(adesso), adesso, 3, "quadrante in pausa"),
+                Galleria.pulisci(this), Galleria.modo(this), (r, t) -> {
+                    if (r) Galleria.ricorda(this, foto);
+                    lasciato();
+                });
     }
 
     private void lasciato() {

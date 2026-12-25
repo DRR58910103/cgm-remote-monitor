@@ -5,7 +5,7 @@ import android.graphics.Canvas;
 /** Prima il grafico, poi il numero accanto all'ora: come i quadranti a moduli, ma con il grafico in testa. */
 final class StileModulare extends Stile {
 
-    private static final int VERDE = 0xFF30D158, BLU = 0xFF0A9BFF, ARANCIO = 0xFFFF9F0A, TENUE = 0xFFA1A1A8, MODULO = 0xFF18181A;
+    private static final int VERDE = IN_SOGLIA, BLU = 0xFF0A9BFF, ARANCIO = 0xFFFF9F0A, TENUE = 0xFFA1A1A8, MODULO = 0xFF18181A;
 
     StileModulare(Caratteri f) {
         super(f, "manrope-500", "manrope-800");

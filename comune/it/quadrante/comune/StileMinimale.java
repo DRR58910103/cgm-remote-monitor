@@ -18,7 +18,7 @@ final class StileMinimale extends Stile {
 
     @Override
     void corpo(Canvas c) {
-        glicemie(c, Piano.dritto(132, 334, 30, 64), CHIARO, 4, NERO);
+        glicemie(c, Piano.dritto(132, 334, 30, 64), IN_SOGLIA, 4, NERO);
         glicemia(c, C, 190, 162, 400, colore(BIANCO));
         adatta(c, riga(), C, 226, 27, 420, a, vecchio ? GIALLO : BIANCO);
         adatta(c, validita(), C, 257, 24, 420, a, TENUE);

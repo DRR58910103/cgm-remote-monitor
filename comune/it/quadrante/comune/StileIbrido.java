@@ -24,7 +24,7 @@ final class StileIbrido extends Stile {
         insulina(c, dentro, BLU, 0xFF22405C, 3.5f, NERO);
         smb(c, dentro, RAME, 6);
         boli(c, dentro, .5f, 19, BIANCO, NERO);
-        glicemie(c, fuori, AVORIO, 5, NERO);
+        glicemie(c, fuori, IN_SOGLIA, 5, NERO);
 
         glicemia(c, C, 174, 96, 246, colore(AVORIO));
         adatta(c, riga(), C, 204, 23, 268, a, vecchio ? GIALLO : AVORIO);

@@ -5,7 +5,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -52,11 +51,16 @@ public final class OrologioFinto implements LinkChannel {
         public volatile boolean collegato;
         public volatile int rifiuti;
         public final List<String> notifiche = Collections.synchronizedList(new ArrayList<>());
-        public volatile String fotoAttuale = "vecchia.png";
+        /** Come il GT 3 Pro vero: una foto nuova si aggiunge alle altre, fino a 20. */
+        public final List<String> galleria = Collections.synchronizedList(new ArrayList<>(Collections.singletonList("vecchia.png")));
         public volatile OrologioFinto attuale;
-        /** Più foto: 0 le prende tutte, 1 solo se il primo campo dice quante sono, 2 mai. */
-        public volatile int piuFoto;
-        public volatile int foto = 1;
+        /**
+         * Che cosa gli fa togliere le foto fuori elenco: 0 un elenco senza foto nuove, 1 solo una per volta, 2 lo stesso
+         * elenco ma applicato con 27/03, 3 solo l'elenco vuoto, 4 niente. Non si sa quale sia il GT 3 Pro vero.
+         */
+        public volatile int toglie;
+        /** Difetti possibili: sparisce anche la foto giusta; il comando di togliere resta senza risposta; cade il collegamento. */
+        public volatile boolean toglieTutto, muto, cadePulendo;
     }
 
     private final Memoria m;
@@ -77,7 +81,7 @@ public final class OrologioFinto implements LinkChannel {
     private byte[] file, impronta;
     private int ricevuti, fineFinestra, sequenza;
     private boolean secondaCopia;
-    private final ArrayDeque<String> inCoda = new ArrayDeque<>();
+    private List<String> daApplicare;
 
     public OrologioFinto(Memoria m, long epoca, boolean ble, Listener l) {
         this.m = m;
@@ -319,29 +323,59 @@ public final class OrologioFinto implements LinkChannel {
 
     private void quadranti(int c, List<TlvView.Part> f) throws Exception {
         if (c == 0x08) {
-            byte[] foto = unisci(tlv(6, 0), tlv(7, m.fotoAttuale.getBytes()), tlv(0x0C, 2), tlv(0x0D, 0), tlv(0x0E, 3),
-                    tlv(0x0F, "#FFFFFF".getBytes()), tlv(0x10, "#000000".getBytes()), tlv(0x29, 1));
-            byte[] r = unisci(tlv(1, 20), tlv(3, m.tipoImmagine), tlv(0x84, tlv(0x85, foto)), tlv(8, 1), tlv(9, 6), tlv(0x0A, 8));
+            byte[] elenco = new byte[0];
+            List<String> g = new ArrayList<>(m.galleria);
+            for (int i = 0; i < g.size(); i++) {
+                byte[] foto = unisci(tlv(6, i), tlv(7, g.get(i).getBytes()));
+                if (i == 0) foto = unisci(foto, tlv(0x0C, 2), tlv(0x0D, 0), tlv(0x0E, 3),
+                        tlv(0x0F, "#FFFFFF".getBytes()), tlv(0x10, "#000000".getBytes()), tlv(0x29, 1));
+                elenco = unisci(elenco, tlv(0x85, foto));
+            }
+            byte[] r = unisci(tlv(1, 20), tlv(3, m.tipoImmagine), tlv(0x84, elenco), tlv(8, 1), tlv(9, 6), tlv(0x0A, 8));
             rispondi(0x27, c, m.opzione < 0 ? r : unisci(r, tlv(0x0B, m.opzione)));
         } else if (c == 0x09) {
-            inCoda.clear();
-            List<TlvView.Part> elenco = TlvView.decode(valore(f, 0x82)), foto = TlvView.decode(valore(elenco, 0x83));
-            for (TlvView.Part q : elenco) {
-                if (inCoda.size() == 1 && (m.piuFoto == 2 || m.piuFoto == 1 && valore(f, 1)[0] != elenco.size())) break;
+            List<String> chieste = new ArrayList<>();
+            byte[] elenco = valore(f, 0x82);
+            for (TlvView.Part q : elenco == null ? new ArrayList<TlvView.Part>() : TlvView.decode(elenco)) {
                 List<TlvView.Part> una = TlvView.decode(q.value);
-                if (valore(una, 4)[0] != inCoda.size()) m.anomalie.add("ordine delle foto");
-                inCoda.add(new String(valore(una, 5), StandardCharsets.UTF_8));
+                if (valore(una, 4)[0] != chieste.size()) m.anomalie.add("ordine delle foto");
+                if (valore(una, 0x0A)[0] != 1) m.anomalie.add("ora non in alto");
+                if (valore(una, 0x0C)[0] != 3 && !m.toglieTutto) m.anomalie.add("stile dell'ora cambiato");
+                chieste.add(new String(valore(una, 5), StandardCharsets.UTF_8));
             }
-            m.foto = inCoda.size();
-            nome = inCoda.poll();
-            if (!nome.matches("[0-9]{17}\\.png")) m.anomalie.add("nome foto " + nome);
-            if (valore(foto, 0x0A)[0] != 1) m.anomalie.add("ora non in alto");
+            if (valore(f, 1)[0] != chieste.size()) m.anomalie.add("numero delle foto");
             if (valore(f, 7)[0] == 6) m.anomalie.add("foto senza ora");
-            if (valore(f, 9)[0] != 8 || valore(foto, 0x0C)[0] != 3) m.anomalie.add("impostazioni dell'utente cambiate");
+            if (valore(f, 9)[0] != 8) m.anomalie.add("impostazioni dell'utente cambiate");
+            List<String> nuove = new ArrayList<>(chieste);
+            nuove.removeAll(m.galleria);
+            if (nuove.isEmpty()) {
+                if (m.muto) return;
+                if (m.cadePulendo) {
+                    m.cadePulendo = false;
+                    cade();
+                    return;
+                }
+                if (m.toglieTutto) m.galleria.clear();
+                else if (m.toglie == 2) daApplicare = chieste;
+                else if (m.toglie == 0 && !chieste.isEmpty() || m.toglie == 1 && chieste.size() == m.galleria.size() - 1 || m.toglie == 3 && chieste.isEmpty())
+                    m.galleria.retainAll(chieste);
+                rispondi(0x27, c, unisci(ok(), tlv(8, 0)));
+                return;
+            }
+            nome = nuove.get(0);
+            if (nuove.size() > 1) m.anomalie.add("più foto nuove");
+            if (!nome.matches("[0-9]{17}\\.png")) m.anomalie.add("nome foto " + nome);
             secondaCopia = false;
             if (m.chiedePrima) chiedi(0);
-            rispondi(0x27, c, ok());
+            rispondi(0x27, c, unisci(ok(), tlv(8, 1)));
             if (!m.chiedePrima) chiedi(0);
+        } else if (c == 0x03) {
+            if (!"101452649".equals(new String(valore(f, 1))) || valore(f, 3)[0] != 1) m.anomalie.add("quadrante applicato sbagliato");
+            if (daApplicare != null) m.galleria.retainAll(daApplicare);
+            daApplicare = null;
+            rispondi(0x27, c, tlv(0x7F, quattro(0)));
+        } else if (c == 0x05) {
+            if (!Arrays.equals(valore(f, 0x7F), quattro(100000))) m.anomalie.add("conferma 27/05");
         } else {
             m.anomalie.add("comando imprevisto 27/" + c);
         }
@@ -380,10 +414,6 @@ public final class OrologioFinto implements LinkChannel {
                 if (!secondaCopia && m.chiedePng) {
                     secondaCopia = true;
                     chiedi(1);
-                } else if (!inCoda.isEmpty()) {
-                    nome = inCoda.poll();
-                    secondaCopia = false;
-                    chiedi(0);
                 }
                 break;
             default:
@@ -418,10 +448,11 @@ public final class OrologioFinto implements LinkChannel {
         }
         if (!Arrays.equals(MessageDigest.getInstance("SHA-256").digest(file), impronta)) m.anomalie.add("impronta diversa");
         m.immagini.add(file);
-        m.fotoAttuale = nome;
+        if (!m.galleria.contains(nome)) m.galleria.add(nome);
+        if (m.galleria.size() > 20) m.galleria.remove(0);
         rispondi(0x28, 7, unisci(tlv(1, 9), tlv(2, 1)));
         // Il GT 3 Pro vero annuncia due volte il cambio di quadrante.
-        for (int i = 0; m.annuncia && i < 2; i++) rispondi(0x27, 5, unisci(tlv(1, nome.getBytes()), tlv(3, 1)));
+        for (int i = 0; m.annuncia && i < 2; i++) rispondi(0x27, 5, unisci(tlv(1, "101452649".getBytes()), tlv(2, "2.1.9004".getBytes()), tlv(3, 4), tlv(4, 0)));
     }
 
     private void rispondi(int s, int c, byte[] corpo) throws IOException {

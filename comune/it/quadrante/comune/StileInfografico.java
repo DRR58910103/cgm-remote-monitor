@@ -5,7 +5,7 @@ import android.graphics.Canvas;
 /** Quattro strumenti ad arco sul bordo: glicemia, previsione, IOB e SMB; al centro numero e grafico. */
 final class StileInfografico extends Stile {
 
-    private static final int VERDE = 0xFF6BE675, CARTA = 0xFFCFE6FF, BLU = 0xFF4FC3FF, ARANCIO = 0xFFFF9F43, TENUE = 0xFFB4B7BF;
+    private static final int VERDE = IN_SOGLIA, CARTA = 0xFFCFE6FF, BLU = 0xFF4FC3FF, ARANCIO = 0xFFFF9F43, TENUE = 0xFFB4B7BF;
 
     StileInfografico(Caratteri f) {
         super(f, "nunito-600", "nunito-800");
@@ -44,7 +44,7 @@ final class StileInfografico extends Stile {
         arco(c, 222, da, da + 30 * g, ROSSO, 12, false);
         arco(c, 222, da + 30 * g, da + 100 * g, VERDE, 12, false);
         arco(c, 222, da + 100 * g, da + 140 * g, GIALLO, 12, false);
-        arco(c, 222, da + 140 * g, a, VIOLA, 12, false);
+        arco(c, 222, da + 140 * g, a, ROSSO, 12, false);
         if (Double.isNaN(v)) return;
         Piano q = Piano.anello(da, a, 222, 222);
         q.punto((float) Math.max(0, Math.min(1, (v - 40) / 260)), 0);

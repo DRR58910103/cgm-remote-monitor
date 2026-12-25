@@ -87,6 +87,7 @@ public final class Diario {
                 + ", ritmo=" + Ritmo.NOMI[Consumo.ritmo(c)]);
         riga(b, "Batteria orologio", (Consumo.carica(c) < 0 ? "ignota" : Consumo.carica(c) + "%") + ", consumo " + Consumo.testo(c)
                 + ", invii oggi " + Consumo.invii(c) + ", ieri " + Consumo.inviiIeri(c));
+        riga(b, "Galleria", (Galleria.quante(c) == 0 ? "ignota" : Galleria.quante(c) + " foto") + ", pulizia=" + Galleria.pulisci(c) + ", modo=" + Galleria.modo(c));
         riga(b, "Dati AAPS", "glicemia e IOB " + fa(a.ricevutoStato, adesso) + ", boli " + fa(a.ricevutoBoli, adesso));
         riga(b, "Ultimo invio al polso", fa(s.getLong("inviata", 0), adesso));
         riga(b, "Stato", ServizioOrologio.stato);

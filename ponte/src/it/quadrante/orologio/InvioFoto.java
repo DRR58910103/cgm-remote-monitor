@@ -7,7 +7,8 @@ import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.text.SimpleDateFormat;
 import java.util.ArrayDeque;
-import java.util.Arrays;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
@@ -20,7 +21,10 @@ import io.github.escosis.hwtfaceswap.protocol.TlvView;
  *
  * Sequenza: lettura impostazioni (27/08), annuncio della nuova foto (27/09), richiesta del file da
  * parte dell'orologio (28/01), poi caricamento guidato dall'orologio (28/02…07).
- * Comandi e formato dell'immagine ricavati da HuaSideload (AGPL-3.0), provato dal suo autore su GT 3 SE.
+ * Il GT 3 Pro aggiunge la foto a quelle che ha già, fino a 20, e toccandolo mostra le altre: glicemie vecchie.
+ * Perciò dopo ogni invio si tolgono, e si rilegge l'elenco per sapere se è riuscito.
+ * Comandi e formato dell'immagine ricavati da HuaSideload (AGPL-3.0), provato dal suo autore su GT 3 SE;
+ * elenco, cancellazione e applicazione da joyofit (AGPL-3.0), che descrive Huawei Health con un Watch Fit 4 Pro.
  * Va usato da un solo thread. Non dipende da Android, così è verificabile con un orologio simulato.
  */
 public final class InvioFoto {
@@ -45,8 +49,12 @@ public final class InvioFoto {
     }
 
     private static final int QUADRANTI = 0x27, FILE = 0x28, OK = 100000, SCONOSCIUTO = 140006;
+    private static final String FATTO = "Quadrante aggiornato";
     private static final int TIPO_FOTO = 3;
-    private static final long PAZIENZA = 45_000;
+    private static final long PAZIENZA = 45_000, PAZIENZA_PULIZIA = 4_000;
+
+    /** Modi di togliere le foto vecchie, dal più semplice: quale valga su questo orologio non è documentato, si prova. */
+    public static final int ELENCO = 0, UNA_ALLA_VOLTA = 1, COME_HEALTH = 2, SVUOTA = 3, NESSUNO = 4;
 
     /** Motivo già scritto per chi legge. */
     private static final class Rifiuto extends IOException {
@@ -55,17 +63,23 @@ public final class InvioFoto {
         }
     }
 
-    private enum Fase { FERMO, LEGGO, ANNUNCIO, ATTESA, CARICO }
+    private enum Fase { FERMO, LEGGO, ANNUNCIO, ATTESA, CARICO, SVUOTO, TOLGO, APPLICO, CONTO }
 
     private final Filo filo;
     private Fase fase = Fase.FERMO;
-    private Immagine[] immagini = new Immagine[0];
-    private String[] nomi = new String[0];
-    private boolean[] arrivate = new boolean[0];
+    private Immagine immagine;
+    private String nome = "";
     private Esito esito;
-    private boolean contate;
-    private int corrente;
     private int turno;
+
+    // Pulizia della Galleria
+    private List<String> elenco = new ArrayList<>();
+    private boolean pulisci, consegnata, pulendo, rimandata;
+    private int modo, prima;
+    /** Foto rimaste nella Galleria dopo l'ultimo invio, -1 se l'orologio non l'ha detto. */
+    public int inGalleria = -1;
+    /** Che cosa è successo alla Galleria, per la diagnosi. */
+    public String galleria = "";
 
     // Impostazioni lette dall'orologio, da restituire uguali
     private int posizione = 1, stileOra, valore, tipoImmagine = 2, formato = -1;
@@ -92,42 +106,56 @@ public final class InvioFoto {
         return fase != Fase.FERMO;
     }
 
-    /** Quante delle foto annunciate l'orologio ha davvero preso. */
-    public int prese() {
-        int n = 0;
-        for (boolean a : arrivate) if (a) n++;
-        return n;
+    /** Modo di pulire da usare la prossima volta: quello riuscito, o il successivo se non ha funzionato. */
+    public int modo() {
+        return modo;
     }
 
     /**
-     * Più immagini diventano più foto della Galleria, che si alternano toccando il quadrante.
-     *
-     * @param contate se nel primo campo dell'annuncio va il numero di foto; Huawei non lo documenta, si prova
+     * @param pulisci se lasciare nella Galleria soltanto questa immagine
+     * @param modo    da quale modo cominciare
      */
-    public void invia(Immagine[] i, boolean contate, Esito e) {
+    public void invia(Immagine i, boolean pulisci, int modo, Esito e) {
         if (occupato()) {
             e.fatto(false, "Invio precedente ancora in corso");
             return;
         }
-        immagini = i;
-        nomi = new String[i.length];
-        arrivate = new boolean[i.length];
-        this.contate = contate;
+        immagine = i;
         esito = e;
+        this.pulisci = pulisci;
+        this.modo = modo;
+        inGalleria = -1;
+        galleria = "";
+        prima = 0;
         richieste.clear();
         file = null;
-        caricata = false;
+        caricata = consegnata = pulendo = rimandata = false;
         conferma = "";
-        passa(Fase.LEGGO);
         try {
-            filo.controllo(QUADRANTI, 0x08, unisci(tlv(1), tlv(2), tlv(3), tlv(4), tlv(8), tlv(9)));
+            leggi(Fase.LEGGO);
         } catch (IOException x) {
             chiudi(false, "Collegamento perso: " + Core.code(x));
         }
     }
 
+    private void leggi(Fase f) throws IOException {
+        passa(f);
+        filo.controllo(QUADRANTI, 0x08, unisci(tlv(1), tlv(2), tlv(3), tlv(4), tlv(8), tlv(9)));
+    }
+
     public void interrotto(String motivo) {
-        if (occupato()) chiudi(false, motivo);
+        if (occupato()) rinuncia(motivo);
+    }
+
+    /** L'immagine già consegnata resta un invio riuscito, anche se la pulizia non è arrivata in fondo. */
+    private void rinuncia(String motivo) {
+        if (!consegnata) {
+            chiudi(false, motivo);
+            return;
+        }
+        galleria += ", interrotta";
+        if (pulendo) modo = Math.min(modo + 1, NESSUNO);
+        chiudi(true, FATTO);
     }
 
     /** Messaggi già decifrati dei servizi 27 e 28. */
@@ -140,16 +168,20 @@ public final class InvioFoto {
             if (!occupato()) return;
             List<TlvView.Part> c = TlvView.decode(corpo);
             if (servizio == QUADRANTI && comando == 0x08 && fase == Fase.LEGGO) impostazioni(c);
+            else if (servizio == QUADRANTI && comando == 0x08 && fase == Fase.CONTO) conta(c);
+            else if (servizio == QUADRANTI && comando == 0x09 && fase == Fase.SVUOTO) annuncia();
+            else if (servizio == QUADRANTI && comando == 0x09 && fase == Fase.TOLGO) tolte(c);
+            else if (servizio == QUADRANTI && comando == 0x03 && fase == Fase.APPLICO) leggi(Fase.CONTO);
             else if (servizio == QUADRANTI && comando == 0x09 && fase == Fase.ANNUNCIO) {
                 if (errore(c) != OK) throw new Rifiuto("L'orologio ha rifiutato la nuova immagine (" + errore(c) + ")");
                 passa(Fase.ATTESA);
             } else if (servizio == QUADRANTI && comando == 0x05 && caricata) {
                 // L'orologio annuncia di aver cambiato la foto: non serve aspettare oltre.
                 conferma = Core.hex(corpo);
-                if (prese() == immagini.length) concludi(400);
+                concludi(400);
             } else if (servizio == FILE && fase == Fase.CARICO) caricamento(comando, c);
         } catch (IOException x) {
-            chiudi(false, x instanceof Rifiuto ? x.getMessage()
+            rinuncia(x instanceof Rifiuto ? x.getMessage()
                     : x instanceof Core.Fault ? "Risposta non prevista: " + Core.code(x) : "Collegamento interrotto");
         }
     }
@@ -161,10 +193,10 @@ public final class InvioFoto {
         valore = numero(c, 0x0A, 0);
         tipoImmagine = numero(c, 3, 2);
         formato = numero(c, 0x0B, -1);
-        TlvView.Part elenco = TlvView.first(c, 0x84);
-        TlvView.Part prima = elenco == null ? null : TlvView.first(TlvView.decode(elenco.value), 0x85);
-        if (prima != null) {
-            List<TlvView.Part> f = TlvView.decode(prima.value);
+        TlvView.Part lista = TlvView.first(c, 0x84);
+        TlvView.Part una = lista == null ? null : TlvView.first(TlvView.decode(lista.value), 0x85);
+        if (una != null) {
+            List<TlvView.Part> f = TlvView.decode(una.value);
             coloreStile = numero(f, 0x0E, 0);
             misuraOra = numero(f, 0x29, 0);
             coloreOra = valore(f, 0x0F);
@@ -174,18 +206,104 @@ public final class InvioFoto {
         if (stileOra == 6) stileOra = 0;
         descrizione = "tipo=" + tipoImmagine + " formato=" + formato + " posizione=" + posizione + " stile=" + stileOra
                 + " valore=" + valore + " massimo=" + numero(c, 1, 0);
+        elenco = foto(c);
+        galleria = elenco.size() + " foto";
+        if (elenco.size() > 1) galleria += " (da " + senzaPng(Collections.min(elenco)) + " a " + senzaPng(Collections.max(elenco)) + ")";
+        if (pulisci && modo == SVUOTA && !elenco.isEmpty()) {
+            passa(Fase.SVUOTO);
+            salva(new ArrayList<>());
+        } else {
+            annuncia();
+        }
+    }
+
+    private void annuncia() throws IOException {
+        nome = new SimpleDateFormat("yyyyMMddHHmmssSSS", Locale.ROOT).format(new Date()) + ".png";
+        consegnata = false;
+        passa(Fase.ANNUNCIO);
+        salva(Collections.singletonList(nome));
+    }
+
+    /** Manda all'orologio l'elenco delle foto della Galleria con le impostazioni lette da lui. */
+    private void salva(List<String> nomi) throws IOException {
         byte[] foto = new byte[0];
-        long ora = System.currentTimeMillis();
-        for (int i = 0; i < nomi.length; i++) {
-            nomi[i] = new SimpleDateFormat("yyyyMMddHHmmssSSS", Locale.ROOT).format(new Date(ora + i)) + ".png";
-            foto = unisci(foto, tlv(0x83, unisci(tlv(4, i), tlv(5, nomi[i].getBytes(StandardCharsets.UTF_8)),
+        for (int i = 0; i < nomi.size(); i++) {
+            foto = unisci(foto, tlv(0x83, unisci(tlv(4, i), tlv(5, nomi.get(i).getBytes(StandardCharsets.UTF_8)),
                     tlv(0x0A, 1), // sul GT 3 Pro mette data, ora e dato in basso: vedi Stile.SOPRA_ORA
                     tlv(0x0B, 0), tlv(0x0C, coloreStile), tlv(0x0D, coloreOra), tlv(0x0E, coloreSfondo),
                     tlv(0x29, misuraOra), tlv(0x15, 0), tlv(0x16, 0), tlv(0x17, 0), tlv(0x1C, 0))));
         }
-        passa(Fase.ANNUNCIO);
-        filo.controllo(QUADRANTI, 0x09, unisci(tlv(1, contate ? nomi.length : 1), tlv(0x82, foto), tlv(6, posizione),
+        filo.controllo(QUADRANTI, 0x09, unisci(tlv(1, nomi.size()), nomi.isEmpty() ? foto : tlv(0x82, foto), tlv(6, posizione),
                 tlv(7, stileOra), tlv(9, valore), tlv(0x0F, 0), tlv(0x10, 0), tlv(0x1C, 0)));
+    }
+
+    private static List<String> foto(List<TlvView.Part> c) throws IOException {
+        List<String> l = new ArrayList<>();
+        TlvView.Part e = TlvView.first(c, 0x84);
+        if (e == null) return l;
+        for (TlvView.Part f : TlvView.decode(e.value))
+            if (f.tag == 0x85) l.add(new String(valore(TlvView.decode(f.value), 7), StandardCharsets.UTF_8));
+        return l;
+    }
+
+    private static String senzaPng(String s) {
+        return s.replaceAll("[^0-9A-Za-z_-].*", "");
+    }
+
+    // ---- pulizia della Galleria ----
+
+    /** L'orologio ha detto quali foto ha adesso: se ce n'è una sola si è finito, altrimenti si prova a togliere le altre. */
+    private void conta(List<TlvView.Part> c) throws IOException {
+        elenco = foto(c);
+        int n = elenco.size();
+        galleria += (pulendo ? ", modo " + modo + ": " : ", poi ") + n;
+        inGalleria = n;
+        if (pulendo && !elenco.contains(nome) && !rimandata) {
+            // È sparita anche la foto giusta: la si rimanda subito.
+            rimandata = true;
+            if (modo != SVUOTA || n > 0) modo = n == 0 ? SVUOTA : modo + 1;
+            pulendo = false;
+            annuncia();
+            return;
+        }
+        if (n <= 1 || !pulisci) {
+            chiudi(true, FATTO);
+            return;
+        }
+        if (pulendo && n >= prima) modo++;
+        if (modo >= NESSUNO) {
+            modo = NESSUNO;
+            chiudi(true, FATTO);
+            return;
+        }
+        prima = n;
+        pulendo = true;
+        List<String> restano = new ArrayList<>();
+        if (modo == UNA_ALLA_VOLTA) {
+            // Come Huawei Health quando si tocca la croce su una foto: l'elenco intero meno la più vecchia.
+            restano.addAll(elenco);
+            restano.remove(nome);
+            restano.remove(Collections.min(restano));
+            restano.add(nome);
+        } else if (modo != SVUOTA) {
+            restano.add(nome);
+        }
+        passa(Fase.TOLGO);
+        salva(restano);
+    }
+
+    private void tolte(List<TlvView.Part> c) throws IOException {
+        if (errore(c) == OK && numero(c, 8, 0) > 0) {
+            passa(Fase.ATTESA); // rivuole il file
+        } else if (modo == COME_HEALTH && !conferma.isEmpty()) {
+            List<TlvView.Part> q = TlvView.decode(Core.unhex(conferma));
+            byte[] chi = unisci(tlv(1, valore(q, 1)), tlv(2, valore(q, 2)));
+            filo.controllo(QUADRANTI, 0x05, unisci(chi, tlv(0x7F, quattro(OK))));
+            passa(Fase.APPLICO);
+            filo.controllo(QUADRANTI, 0x03, unisci(chi, tlv(3, 1)));
+        } else {
+            leggi(Fase.CONTO);
+        }
     }
 
     /** L'orologio chiede un file per nome: può farlo anche prima di confermare l'annuncio. */
@@ -193,8 +311,7 @@ public final class InvioFoto {
         List<TlvView.Part> c = TlvView.decode(corpo);
         String chiesto = new String(valore(c, 1), StandardCharsets.UTF_8);
         int tipo = numero(c, 2, TIPO_FOTO);
-        int quale = Arrays.asList(nomi).indexOf(chiesto);
-        if (!occupato() || quale < 0) {
+        if (!occupato() || !chiesto.equals(nome)) {
             filo.controllo(FILE, 0x01, unisci(tlv(1, valore(c, 1)), tlv(2, tipo), tlv(0x7F, quattro(SCONOSCIUTO))));
             return;
         }
@@ -207,9 +324,8 @@ public final class InvioFoto {
         if (TlvView.first(c, 5) != null) r = unisci(r, tlv(5, valore(c, 5)));
         filo.controllo(FILE, 0x01, unisci(r, tlv(0x7F, quattro(OK))));
 
-        caricata = false;
-        corrente = quale;
-        file = risorsa == 1 || tipoImmagine != 2 ? immagini[quale].png() : immagini[quale].bin(formato);
+        caricata = consegnata = false;
+        file = risorsa == 1 || tipoImmagine != 2 ? immagine.png() : immagine.bin(formato);
         unita = 0;
         idFile = 0;
         cifrato = true;
@@ -239,9 +355,9 @@ public final class InvioFoto {
             case 0x07:
                 filo.controllo(FILE, 0x07, unisci(tlv(0x7F, quattro(OK)), tlv(1, idFile)));
                 passa(Fase.ATTESA);
-                caricata = arrivate[corrente] = true;
+                caricata = true;
                 // Può chiedere subito anche la seconda copia (PNG): si aspetta un attimo.
-                if (richieste.isEmpty()) concludi(prese() < immagini.length ? 5_000 : 2_500);
+                if (richieste.isEmpty()) concludi(2_500);
                 else richiestaFile(richieste.poll());
                 break;
             case 0x08:
@@ -254,7 +370,13 @@ public final class InvioFoto {
     private void concludi(long fra) {
         int mio = turno;
         filo.dopo(() -> {
-            if (turno == mio && fase == Fase.ATTESA) chiudi(true, "Quadrante aggiornato");
+            if (turno != mio || fase != Fase.ATTESA) return;
+            consegnata = true;
+            try {
+                leggi(Fase.CONTO);
+            } catch (IOException x) {
+                rinuncia("");
+            }
         }, fra);
     }
 
@@ -277,9 +399,9 @@ public final class InvioFoto {
         fase = f;
         int mio = ++turno;
         filo.dopo(() -> {
-            if (turno == mio && fase == f) chiudi(false, f == Fase.ATTESA ? "L'orologio non ha chiesto l'immagine"
+            if (turno == mio && fase == f) rinuncia(f == Fase.ATTESA ? "L'orologio non ha chiesto l'immagine"
                     : "L'orologio non risponde");
-        }, PAZIENZA);
+        }, consegnata || f == Fase.SVUOTO ? PAZIENZA_PULIZIA : PAZIENZA);
     }
 
     private void chiudi(boolean riuscito, String messaggio) {

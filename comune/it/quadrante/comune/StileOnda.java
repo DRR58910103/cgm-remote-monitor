@@ -6,7 +6,7 @@ import android.graphics.Path;
 /** La glicemia è un'onda piena da bordo a bordo, colorata nei tratti fuori soglia. */
 final class StileOnda extends Stile {
 
-    private static final int MARE = 0xFF1FA6A0, SABBIA = 0xFFFFC27A, TENUE = 0xFF9FC6C6;
+    private static final int SABBIA = 0xFFFFC27A, TENUE = 0xFF9FC6C6;
     private final Path tondo = new Path();
 
     StileOnda(Caratteri f) {
@@ -41,11 +41,11 @@ final class StileOnda extends Stile {
                 via.lineTo(q.x + .5f, q.y);
                 via.close();
                 alone = true; // la stessa tinta della linea, più scura
-                riempi(zona((u.u + w.u) / 2, MARE));
+                riempi(zona((u.u + w.u) / 2, IN_SOGLIA));
                 alone = false;
                 c.drawPath(via, p);
             }
-        glicemie(c, q, MARE, 5, NERO);
+        glicemie(c, q, IN_SOGLIA, 5, NERO);
         smb(c, Piano.dritto(0, 466, 236, 272), SABBIA, 5);
         insulina(c, Piano.dritto(0, 466, 200, 270), BIANCO, 0, 2.5f, NERO);
         c.restore();

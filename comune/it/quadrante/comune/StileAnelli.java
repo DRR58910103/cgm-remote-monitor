@@ -5,7 +5,7 @@ import android.graphics.Canvas;
 /** Tre anelli: tempo passato nelle soglie, IOB rispetto al massimo della finestra, SMB rispetto al massimo. */
 final class StileAnelli extends Stile {
 
-    private static final int VERDE = 0xFFA4F43C, CIANO = 0xFF3BDDE8, ROSA = 0xFFFF3F7F, TENUE = 0xFFB5B5BD;
+    private static final int VERDE = IN_SOGLIA, CIANO = 0xFF3BDDE8, ROSA = 0xFFFF3F7F, TENUE = 0xFFB5B5BD;
 
     StileAnelli(Caratteri f) {
         super(f, "nunito-600", "nunito-800");
@@ -29,10 +29,11 @@ final class StileAnelli extends Stile {
         float tutte = Math.max(1, basse + dentro + alte + moltoAlte), g = 360 * dentro / tutte;
         arco(c, 225, 0, 360, 0xFF1D2B0C, 13, false);
         arco(c, 225, 0, g, VERDE, 13, false);
-        float g1 = g + 360 * alte / tutte, g2 = g1 + 360 * moltoAlte / tutte;
-        arco(c, 225, g, g1, GIALLO, 13, false);
-        arco(c, 225, g1, g2, VIOLA, 13, false);
-        arco(c, 225, g2, g2 + 360 * basse / tutte, ROSSO, 13, false);
+        // Basse e molto alte sono entrambe rosse: in mezzo ci sono le gialle, o almeno un distacco.
+        float g1 = g + 360 * basse / tutte, g2 = g1 + 360 * alte / tutte;
+        arco(c, 225, g, g1, ROSSO, 13, false);
+        arco(c, 225, g1, g2, GIALLO, 13, false);
+        if (moltoAlte > 0) arco(c, 225, basse > 0 && alte == 0 ? g2 + 2 : g2, 360, ROSSO, 13, false);
         double iob = d.iob.length == 0 ? 0 : d.iob[d.iob.length - 1].u, ultimo = 0;
         for (Dati.Bolo b : d.boli) if (b.smb && dentro(b.t)) ultimo = b.u;
         arco(c, 209, 0, 360, 0xFF0B2A2D, 13, false);

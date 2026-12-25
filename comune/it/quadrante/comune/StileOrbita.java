@@ -5,7 +5,7 @@ import android.graphics.Canvas;
 /** Un raggio per lettura, lungo quanto la glicemia; i raggi vuoti sono la previsione, i puntini gli SMB. */
 final class StileOrbita extends Stile {
 
-    private static final int VERDE = 0xFF5BE7B0, BLU = 0xFF7FA6FF, ORO = 0xFFFFB454, TENUE = 0xFF9FA7BD;
+    private static final int VERDE = IN_SOGLIA, BLU = 0xFF7FA6FF, ORO = 0xFFFFB454, TENUE = 0xFF9FA7BD;
 
     StileOrbita(Caratteri f) {
         super(f, "manrope-500", "manrope-800");

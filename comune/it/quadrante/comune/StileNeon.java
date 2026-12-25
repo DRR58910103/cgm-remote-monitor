@@ -31,9 +31,9 @@ final class StileNeon extends Stile {
         adatta(c, riga(), C, 149, 23, 340, a, vecchio ? GIALLO : CIANO);
         Piano q = Piano.dritto(32, 434, 164, 226), s = Piano.dritto(32, 434, 232, 270);
         alone = true;
-        glicemie(c, q, CIANO, 13, NERO);
+        glicemie(c, q, IN_SOGLIA, 13, NERO);
         alone = false;
-        glicemie(c, q, CIANO, 4.5f, NERO);
+        glicemie(c, q, IN_SOGLIA, 4.5f, NERO);
         smb(c, s, MAGENTA, 4);
         insulina(c, s, TENUE, 0, 3, NERO);
         boli(c, s, .5f, 18, BIANCO, NERO);

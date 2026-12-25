@@ -2,10 +2,10 @@ package it.quadrante.comune;
 
 import android.graphics.Canvas;
 
-/** Una colonna per lettura, dalla soglia dei 70: sotto scende in rosso, sopra i 140 continua in giallo e sopra i 180 in viola. */
+/** Una colonna per lettura, dalla soglia dei 70: sotto scende in rosso, sopra i 140 continua in giallo e sopra i 180 in rosso. */
 final class StileColonne extends Stile {
 
-    private static final int VERDE = 0xFF35C46A, BLU = 0xFF7CC7FF, LAMPONE = 0xFFFF6FA3, TENUE = 0xFFA6A9B0;
+    private static final int VERDE = IN_SOGLIA, BLU = 0xFF7CC7FF, LAMPONE = 0xFFFF6FA3, TENUE = 0xFFA6A9B0;
 
     StileColonne(Caratteri f) {
         super(f, "bricolage-500", "bricolage-800");
@@ -50,7 +50,7 @@ final class StileColonne extends Stile {
         traccia(GIALLO, largo, false);
         asta(c, q, t, quantaGlicemia(ALTA), Math.min(v, quantaGlicemia(MOLTO_ALTA)));
         if (u.u <= MOLTO_ALTA) return;
-        traccia(VIOLA, largo, false);
+        traccia(ROSSO, largo, false);
         asta(c, q, t, quantaGlicemia(MOLTO_ALTA), v);
     }
 }
