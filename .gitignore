@@ -1,0 +1,6 @@
+app/build/
+firma/
+WatchApps/
+*.p12
+*.p7b
+*.cer

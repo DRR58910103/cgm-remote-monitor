@@ -1,0 +1,17 @@
+.pagina { width: 466px; height: 466px; flex-direction: column; justify-content: center; align-items: center; background-color: #000000; }
+.ora { width: 300px; height: 34px; font-size: 24px; color: #9A9AA0; text-align: center; }
+.numero { width: 400px; height: 96px; font-size: 38px; text-align: center; }
+.riga { width: 420px; height: 38px; font-size: 26px; color: #FFFFFF; text-align: center; }
+.stato { width: 400px; height: 34px; font-size: 22px; color: #9A9AA0; text-align: center; }
+.titolo { width: 340px; height: 46px; font-size: 30px; color: #FFFFFF; text-align: center; }
+.detto { width: 380px; height: 170px; font-size: 26px; color: #FFFFFF; text-align: center; }
+.fila { width: 400px; height: 84px; flex-direction: row; justify-content: center; align-items: center; }
+.tondo { width: 76px; height: 76px; border-radius: 38px; background-color: #3A3A3C; justify-content: center; align-items: center; }
+.segno { width: 60px; height: 48px; font-size: 38px; color: #FFFFFF; text-align: center; }
+.valore { width: 220px; height: 48px; font-size: 38px; color: #FFFFFF; text-align: center; }
+.tasto { width: 320px; height: 66px; border-radius: 33px; justify-content: center; align-items: center; margin-top: 8px; }
+.verde { background-color: #1E7A38; }
+.blu { background-color: #1F5FBF; }
+.grigio { background-color: #3A3A3C; }
+.vuoto { background-color: #000000; height: 48px; }
+.nome { width: 300px; height: 40px; font-size: 26px; color: #FFFFFF; text-align: center; }

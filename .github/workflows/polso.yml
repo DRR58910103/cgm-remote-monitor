@@ -1,0 +1,41 @@
+name: App per l'orologio
+on:
+  push:
+    branches: [polso]
+permissions:
+  contents: write
+jobs:
+  bin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 16 }
+      - uses: actions/cache@v4
+        id: sdk
+        with: { path: ~/ohos/9, key: ohos-sdk-9-linux-1 }
+      - name: SDK OpenHarmony 9
+        if: steps.sdk.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/ohos/9 /tmp/s && cd /tmp/s
+          curl -fL --retry 3 -o sdk.tgz https://repo.huaweicloud.com/openharmony/os/3.2-Release/ohos-sdk-windows_linux-public.tar.gz
+          tar xzf sdk.tgz && rm sdk.tgz && find . -name '*.zip' | grep -i linux
+          for z in js toolchains; do unzip -q "$(find . -path '*linux*' -name "$z-*.zip" | head -1)" -d ~/ohos/9; done
+          ls ~/ohos/9 ~/ohos/9/js ~/ohos/9/toolchains
+      - name: Compila senza firma
+        run: |
+          set -o pipefail
+          sudo apt-get install -y rsync > /dev/null
+          chmod +x ~/ohos/9/toolchains/restool || true
+          OHOS_SDK=~/ohos/9 HUASIDELOAD_SKIP_SIGN=1 HUASIDELOAD_PHONE_PACKAGE=it.quadrante.ponte bash strumenti/build-watch-app.sh app release 2>&1 | tee esito.log
+      - name: Pubblica l'esito
+        if: always()
+        run: |
+          mkdir -p /tmp/e && cp esito.log app/build/compile.log app/build/out/unsigned.bin /tmp/e/ || true
+          ls -R ~/ohos/9 | head -80 > /tmp/e/sdk.txt || true
+          cd /tmp/e && git init -q -b polso-esito && git add .
+          git -c user.name=costruttore -c user.email=costruttore@localhost commit -qm "Costruzione ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" polso-esito

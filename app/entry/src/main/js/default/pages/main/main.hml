@@ -1,0 +1,32 @@
+<div class="pagina">
+    <div class="pagina" show="{{vista == 0}}">
+        <text class="ora">{{lettura}}</text>
+        <text class="numero" style="color: {{colore}};">{{bg}}</text>
+        <text class="riga">{{sotto}}</text>
+        <text class="stato">{{stato}}</text>
+        <div class="tasto verde" onclick="apriTarget"><text class="nome">Target temporaneo</text></div>
+        <div class="tasto blu" onclick="apriCalcolo"><text class="nome">Calcolatore</text></div>
+    </div>
+    <div class="pagina" show="{{vista == 1}}">
+        <text class="titolo">{{titolo}}</text>
+        <div class="fila">
+            <div class="tondo" onclick="menoUno"><text class="segno">-</text></div>
+            <text class="valore">{{testoUno}}</text>
+            <div class="tondo" onclick="piuUno"><text class="segno">+</text></div>
+        </div>
+        <div class="fila" show="{{conDurata}}">
+            <div class="tondo" onclick="menoDue"><text class="segno">-</text></div>
+            <text class="valore">{{testoDue}}</text>
+            <div class="tondo" onclick="piuDue"><text class="segno">+</text></div>
+        </div>
+        <div class="tasto verde" onclick="chiedi"><text class="nome">{{azione}}</text></div>
+        <div class="tasto grigio" show="{{conDurata}}" onclick="chiediFine"><text class="nome">Annulla il target</text></div>
+        <div class="tasto vuoto" onclick="torna"><text class="nome">Indietro</text></div>
+    </div>
+    <div class="pagina" show="{{vista == 2}}">
+        <text class="titolo">{{titolo}}</text>
+        <text class="detto">{{detto}}</text>
+        <div class="tasto verde" show="{{daConfermare}}" onclick="conferma"><text class="nome">Conferma</text></div>
+        <div class="tasto grigio" onclick="torna"><text class="nome">{{chiudi}}</text></div>
+    </div>
+</div>
