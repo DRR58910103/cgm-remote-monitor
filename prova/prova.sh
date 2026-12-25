@@ -6,6 +6,8 @@ notifica() { adb shell dumpsys notification --noredact | tr -d '\r' | awk "/Noti
 manda() { adb shell am start -W -n $F/.Trasmetti --ei bg "$1" >/dev/null; sleep 6; }
 adb install -r apk/Ponte-Quadrante.apk; esito $? "installazione"
 adb install -r apk/Finto-Aaps.apk >/dev/null; esito $? "installazione finto AAPS"
+adb install -r apk/Finta-Health.apk >/dev/null; esito $? "installazione finta Huawei Health"
+adb shell appops set $P GET_USAGE_STATS allow
 adb install -r apk/Orologio-finto.apk >/dev/null; esito $? "installazione orologio simulato"
 adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 adb shell pm grant $P android.permission.BLUETOOTH_CONNECT
@@ -15,7 +17,7 @@ adb shell cmd notification allow_listener $P/it.quadrante.orologio.InoltroNotifi
 echo "--- Quadrante dal vivo contro un orologio simulato ---"
 adb logcat -c; adb shell am instrument -w it.quadrante.finto/.Prova | tr -d '\r' > /tmp/strumento; grep -vE "^INSTRUMENTATION_CODE" /tmp/strumento | sed 's/^INSTRUMENTATION_RESULT: stream=//'
 grep -q "prove fallite: 0" /tmp/strumento; esito $? "percorso completo fino all'orologio simulato"
-adb logcat -d | tr -d '\r' > $R/log-orologio-tutto.txt; grep -E "PonteQuadrante|AndroidRuntime|FATAL" $R/log-orologio-tutto.txt | tail -60 | cut -c1-220; rm $R/log-orologio-tutto.txt
+adb logcat -d | tr -d '\r' > $R/log-orologio-tutto.txt; grep -E "PonteQuadrante|FATAL|InoltroNotifiche" $R/log-orologio-tutto.txt | tail -60 | cut -c1-220; rm $R/log-orologio-tutto.txt
 adb pull /sdcard/Android/data/$P/files/. $R/ >/dev/null; ls $R
 adb shell cmd notification disallow_listener $P/it.quadrante.orologio.InoltroNotifiche; adb shell pm clear $P >/dev/null; adb shell pm grant $P android.permission.POST_NOTIFICATIONS; adb shell pm grant $P android.permission.BLUETOOTH_CONNECT
 echo "--- Notifiche e schermate ---"

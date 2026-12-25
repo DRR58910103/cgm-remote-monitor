@@ -62,6 +62,7 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
     private WatchConnection filo;
     private SafeLog registro;
     private InvioFoto foto;
+    private Guardia guardia;
     private PowerManager.WakeLock sveglia;
     private boolean prova, collegando, inAttesa, provaInsieme, cedendo;
     private int falliti, inviiFalliti, chiaviRifiutate, turno, numeroNotifica;
@@ -114,6 +115,11 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
     public static void soloTurni(Context c) {
         scelte(c).edit().remove("insieme").apply();
         dato(c);
+    }
+
+    /** Vero se l'app può accorgersi da sola che Huawei Health è stata aperta. */
+    public static boolean turniAutomatici(Context c) {
+        return Guardia.concessa(c);
     }
 
     public static void provaInsieme(Context c) {
@@ -182,6 +188,13 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
         });
         sveglia = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ponte:orologio");
         sveglia.setReferenceCounted(false);
+        guardia = new Guardia(this, () -> filo.execute(() -> {
+            if (!esclusivo(this) || cedendo) return;
+            Log.i(TAG, "Huawei Health aperta dall'utente");
+            cedi();
+        }));
+        guardia.avvia();
+        InoltroNotifiche.assicura(this);
     }
 
     @Override
@@ -209,6 +222,7 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
 
     @Override
     public void onDestroy() {
+        guardia.ferma();
         filo.termina();
         if (sveglia.isHeld()) sveglia.release();
         super.onDestroy();
@@ -261,7 +275,8 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
                 filo.rebind(mac(), provaInsieme || insieme(this));
                 break;
             default:
-                if (ceduto(this) && System.currentTimeMillis() - scelte(this).getLong("ceduto", 0) < respiro) return;
+                if (ceduto(this) && (guardia.davanti
+                        || System.currentTimeMillis() - scelte(this).getLong("ceduto", 0) < respiro)) return;
                 if (cedendo) return;
                 if (!filo.ready() && !insieme(this)) {
                     avanza();

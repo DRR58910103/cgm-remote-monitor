@@ -43,7 +43,7 @@ public final class PaginaPrincipale extends Activity {
     private final Runnable aggiorna = this::aggiorna;
     private VistaQuadrante polso, vista;
     private TextView passo1, passo2, passo3, passo4;
-    private Button permessi, batteria, aaps, orologio, prova, vivo, turno, insieme, inoltro, codice, riabbina, cadenza, attive;
+    private Button permessi, batteria, aaps, orologio, prova, vivo, turno, automatici, insieme, inoltro, codice, riabbina, cadenza, attive;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -76,6 +76,7 @@ public final class PaginaPrincipale extends Activity {
             if (ServizioOrologio.ceduto(this)) ServizioOrologio.riprendi(this);
             else passaAHuaweiHealth();
         });
+        automatici = pulsante(l, "Rendi i turni automatici", this::chiediTurni);
         insieme = pulsante(l, "", this::provaInsieme);
         inoltro = pulsante(l, "Porta sull'orologio le notifiche del telefono", this::chiediInoltro);
         polso = new VistaQuadrante(this);
@@ -272,6 +273,16 @@ public final class PaginaPrincipale extends Activity {
                 .setNegativeButton("Annulla", null).show();
     }
 
+    private void chiediTurni() {
+        new AlertDialog.Builder(this).setTitle("Turni automatici")
+                .setMessage("Concedi a Ponte Quadrante l'accesso ai dati di utilizzo: quando apri Huawei Health l'orologio passa a lei da solo.\n\n"
+                        + "Per farlo tornare al quadrante da solo, in Impostazioni, App, Huawei Health imposta Risparmio batteria su "
+                        + "\"Limita app in background\" e togli Avvio automatico: così si chiude quando non la usi.\n\n"
+                        + "Se l'interruttore è bloccato: Impostazioni, App, Ponte Quadrante, menu con i tre puntini, Consenti impostazioni con limitazioni.")
+                .setPositiveButton("Continua", (x, y) -> startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)))
+                .setNegativeButton("Annulla", null).show();
+    }
+
     private void chiediInoltro() {
         new AlertDialog.Builder(this).setTitle("Notifiche sull'orologio")
                 .setMessage("Mentre Huawei Health è scollegata, l'app passa all'orologio le notifiche del telefono. Android chiede di "
@@ -327,8 +338,9 @@ public final class PaginaPrincipale extends Activity {
         String mac = ServizioOrologio.scelte(this).getString("mac", ""), problema = ServizioOrologio.problema;
         boolean attivo = ServizioOrologio.attivo(this);
         passo3.setText("3. Quadrante sull'orologio\n"
-                + (attivo && !ServizioOrologio.insieme(this) ? "Orologio a turni: \"Passa a Huawei Health\" lo libera per la sincronizzazione. "
-                + "Quando chiudi Huawei Health dalle app recenti, il quadrante riparte alla lettura successiva.\n"
+                + (attivo && !ServizioOrologio.insieme(this) ? "Orologio a turni: " + (ServizioOrologio.turniAutomatici(this) ? "quando apri Huawei Health passa a lei da solo. "
+                : "\"Passa a Huawei Health\" lo libera per la sincronizzazione. ")
+                + "Quando Huawei Health viene chiusa, il quadrante riparte alla lettura successiva.\n"
                 : attivo ? "Huawei Health resta collegata; l'app entra solo per inviare il quadrante.\n"
                 : "Scegli l'orologio, chiudi Huawei Health (Termina), poi fai la prova. "
                 + "Sull'orologio tieni premuto il quadrante e scegli Galleria.\n")
@@ -347,6 +359,7 @@ public final class PaginaPrincipale extends Activity {
         boolean conviventi = ServizioOrologio.insieme(this), ceduto = ServizioOrologio.ceduto(this);
         turno.setVisibility(attivo && !conviventi ? View.VISIBLE : View.GONE);
         turno.setText(ceduto ? "Riprendi il quadrante" : "Passa a Huawei Health");
+        automatici.setVisibility(attivo && !conviventi && !ServizioOrologio.turniAutomatici(this) ? View.VISIBLE : View.GONE);
         insieme.setVisibility(vivo.isEnabled() ? View.VISIBLE : View.GONE);
         insieme.setText(conviventi ? "Convivenza attiva: torna ai turni" : "Prova insieme a Huawei Health");
         inoltro.setVisibility(attivo && !conviventi && !InoltroNotifiche.concesso(this) ? View.VISIBLE : View.GONE);

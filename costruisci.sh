@@ -39,6 +39,7 @@ costruisci() { # cartella, versione minima di Android, nome dell'APK, [cartelle 
 costruisci ponte 31 Ponte-Quadrante.apk
 if [ "${1:-}" = prova ]; then
   costruisci prova/finto-aaps 31 Finto-Aaps.apk "prova/finto-aaps/src/info"
+  costruisci prova/finta-health 31 Finta-Health.apk "prova/finta-health/src/com"
   costruisci prova/strumento 31 Orologio-finto.apk "prova/strumento/src/it" "$PWD/costruzione/ponte/classi"
 fi
 rm -f apk/*.idsig

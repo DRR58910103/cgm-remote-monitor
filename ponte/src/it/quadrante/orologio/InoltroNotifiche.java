@@ -14,6 +14,23 @@ import android.service.notification.StatusBarNotification;
 public final class InoltroNotifiche extends NotificationListenerService {
 
     private String ultima = "";
+    static volatile boolean collegato;
+
+    /** Alcuni telefoni non riagganciano il servizio dopo aver chiuso l'app: lo si chiede. */
+    static void assicura(Context c) {
+        if (concesso(c) && !collegato) requestRebind(new android.content.ComponentName(c, InoltroNotifiche.class));
+    }
+
+    @Override
+    public void onListenerConnected() {
+        collegato = true;
+        android.util.Log.i("PonteQuadrante", "Inoltro notifiche pronto");
+    }
+
+    @Override
+    public void onListenerDisconnected() {
+        collegato = false;
+    }
 
     public static boolean concesso(Context c) {
         String s = Settings.Secure.getString(c.getContentResolver(), "enabled_notification_listeners");

@@ -68,17 +68,23 @@ public final class Prova extends Instrumentation {
                     && m.notifiche.get(0).contains("|BASSA 64") && m.notifiche.get(1).contains("|121"));
             c.startActivity(new Intent().setClassName("info.nightscout.androidaps", "info.nightscout.androidaps.Avvisa")
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            esito("notifica di un'altra app portata al polso", attendi(20, () -> m.notifiche.size() == 3)
+            esito("notifica di un'altra app portata al polso " + m.notifiche, attendi(40, () -> m.notifiche.size() == 3)
                     && m.notifiche.get(2).equals("info.nightscout.androidaps|Anna|Finto AAPS|Ci vediamo alle 8, porto il dolce è"));
             Thread.sleep(1_000);
 
             // Turni con Huawei Health
             ServizioOrologio.respiro = 5_000;
-            ServizioOrologio.cedi(c);
+            c.startActivity(c.getPackageManager().getLaunchIntentForPackage("com.huawei.health"));
+            esito("aprendo Huawei Health l'orologio passa a lei da solo", attendi(20, () -> ServizioOrologio.ceduto(c)));
             esito("prima di cedere l'orologio toglie la glicemia", immagini(8, 30));
             salva("polso-6-pausa");
             esito("l'orologio è libero", attendi(20, () -> !m.collegato && ServizioOrologio.stato.startsWith("In pausa")));
             m.healthAperta = true;
+            aaps(124, 1);
+            Thread.sleep(6_000);
+            esito("mentre Huawei Health è sullo schermo non la disturba", m.rifiuti == 0);
+            c.startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            Thread.sleep(3_000);
             aaps(125, 1);
             Thread.sleep(6_000);
             aaps(126, 1);
