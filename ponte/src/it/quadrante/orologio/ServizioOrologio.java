@@ -72,7 +72,9 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
     private PowerManager.WakeLock sveglia;
     private boolean passiPossibili, passiDaChiedere, aspettaPassi;
     private boolean prova, collegando, inAttesa, cedendo, rinnova, avvisato;
-    private int falliti, interni, rinnovi, turno, numeroNotifica, segnali;
+    private int falliti, interni, rinnovi, turno, segnali;
+    /** Riparte ogni volta da un numero diverso: uno già usato potrebbe passare per una notifica vecchia. */
+    private int numeroNotifica = (int) (System.currentTimeMillis() / 1000) & 0x7FFF;
     private long inizio, ultimaNotifica;
     private final ArrayDeque<byte[]> daNotificare = new ArrayDeque<>();
     private String inviata = "", aspettoPolso = "";
@@ -356,7 +358,7 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
         }
         if (foto.occupato()) return; // a fine invio si ripassa di qui
         smaltisci();
-        if (invariato) {
+        if (!prova && firma.equals(inviata)) { // c'era solo un avviso da consegnare
             programmaScadenza(d, adesso);
             return;
         }
@@ -366,9 +368,7 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
         mostra("Invio del quadrante…");
         String pausa = fino > 0 ? "in pausa fino alle " + orario : null;
         Quadro q = new Quadro(this, a, d, adesso, pausa);
-        foto.senzaDato = !a.passiOrologio;
-        foto.posto = Galleria.ora(this, true);
-        foto.aspettoOra = Galleria.ora(this, false);
+        prepara(a);
         foto.invia(q, Galleria.pulisci(this), Galleria.modo(this), (riuscito, messaggio) -> {
             if (!riuscito) {
                 nonInviato(messaggio);
@@ -378,6 +378,12 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
             aspettoPolso = aspetto;
             inviato(firma, d);
         });
+    }
+
+    private void prepara(Aspetto a) {
+        foto.senzaDato = !a.passiOrologio;
+        foto.posto = Galleria.ora(this, true);
+        foto.aspettoOra = Galleria.ora(this, false);
     }
 
     /** I passi li conta l'orologio: si chiedono a ogni collegamento, per scriverli grandi nell'immagine. */
@@ -538,6 +544,7 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
         cedendo = true;
         inizio = SystemClock.elapsedRealtime();
         long adesso = System.currentTimeMillis();
+        prepara(Notifiche.aspetto(this));
         foto.invia(new Quadro(this, Notifiche.aspetto(this), Dati.vuoti(adesso), adesso, "quadrante in pausa"),
                 Galleria.pulisci(this), Galleria.modo(this), (r, t) -> {
                     if (r) Galleria.ricorda(this, foto);
@@ -554,7 +561,7 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
         Diario.scrivi(this, "Orologio ceduto a Huawei Health");
     }
 
-    // ---- notifiche verso l'orologio (solo in modo esclusivo) ----
+    // ---- notifiche verso l'orologio ----
 
     private byte[] componi(Intent i) {
         try {

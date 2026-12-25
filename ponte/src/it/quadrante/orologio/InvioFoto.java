@@ -89,7 +89,7 @@ public final class InvioFoto {
     /** Che cosa è successo alla Galleria, per la diagnosi. */
     public String galleria = "";
 
-    // Impostazioni lette dall'orologio, da restituire uguali
+    // Impostazioni lette dall'orologio: si restituiscono uguali solo senza il consenso a tenere una foto sola
     private int posizione = 1, stileOra, valore, tipoImmagine = 2, formato = -1;
     private int coloreStile, misuraOra;
     private byte[] coloreOra = new byte[0], coloreSfondo = new byte[0];
@@ -229,7 +229,10 @@ public final class InvioFoto {
         salva();
     }
 
-    /** Annuncia una foto nuova con le impostazioni lette dall'orologio, o con quelle che gli fanno togliere le altre. */
+    /**
+     * Annuncia una foto nuova. Con il consenso le impostazioni sono sempre scritte per intero: con quelle a zero
+     * l'orologio aggiunge la foto alle altre e non sposta l'ora. Mai annunciare un nome già presente: lo duplica.
+     */
     private void salva() throws IOException {
         byte[] foto = tlv(0x83, unisci(tlv(4, 0), tlv(5, nome.getBytes(StandardCharsets.UTF_8)),
                 tlv(0x0A, pulisci ? posto : 1),

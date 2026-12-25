@@ -14,7 +14,7 @@ final class Spiegazioni {
             {"Che cosa c'è sul quadrante"},
             {"Numero e freccia", "L'ultima glicemia che AAPS ha usato e la sua tendenza. Fuori dalle soglie prende il colore della sua fascia, con la parola BASSA sotto la soglia bassa e ALTA sopra quella molto alta. È grigio e barrato se è scaduto."},
             {"+4 e ore 16:12", "La variazione rispetto a 5 minuti prima e l'ora della lettura."},
-            {"Vale fino alle", "Undici minuti dopo la lettura. Se l'orologio segna un'ora successiva il numero non è più attuale: guarda AAPS."},
+            {"Vale fino alle", "Undici minuti dopo la lettura. Se l'orologio segna un'ora successiva il numero non è più attuale: guarda AAPS. C'è l'ora ma non il giorno: se il telefono è rimasto spento o lontano a lungo non fidarti del numero finché non si aggiorna."},
             {"Prevista, e i puntini", "La glicemia di 20 minuti dopo secondo il loop di AAPS. Con carboidrati attivi è la curva che li considera, altrimenti quella dei pasti non annunciati, altrimenti quella della sola insulina. È una stima, non una misura."},
             {"Linea della glicemia", "Le ultime ore, con un colore per ogni fascia. Le tre righe pallide, sempre visibili, sono le tue soglie. Se mancano letture per più di 15 minuti la linea si interrompe."},
             {"Linea tratteggiata", "Il target temporaneo, da quando è cominciato."},
@@ -58,7 +58,7 @@ final class Spiegazioni {
             {"Riconosci quando la apro", "Con questo permesso l'app non interrompe Huawei Health mentre la stai usando."},
 
             {"Avvisi"},
-            {"Avvisi di glicemia", "Una notifica che arriva al polso direttamente dall'app e, se la inoltra, anche da Huawei Health: può quindi arrivare doppia. Parte quando esci dalle soglie impostate in AAPS o ci rientri. Non sostituisce gli allarmi di AAPS e di BYODA."},
+            {"Avvisi di glicemia", "Una notifica che arriva al polso direttamente dall'app e, se la inoltra, anche da Huawei Health: può quindi arrivare doppia. Parte quando esci dalle soglie impostate in AAPS o ci rientri. Durante la pausa passa solo da Huawei Health. Non sostituisce gli allarmi di AAPS e di BYODA."},
             {"Glicemia nel calendario", "Scrive l'ultima glicemia in un evento del telefono, per le app che portano il calendario sull'orologio. Le app che leggono il calendario la vedranno."},
 
             {"Registro"},

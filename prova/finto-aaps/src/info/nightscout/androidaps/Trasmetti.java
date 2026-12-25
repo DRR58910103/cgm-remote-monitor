@@ -40,7 +40,7 @@ public final class Trasmetti extends Activity {
         s.putLong("tempBasalDurationInMinutes", 30);
         // Come RT di AAPS 4: una previsione ogni 5 minuti dal calcolo del loop.
         s.putLong("suggestedTimeStamp", ora);
-        s.putString("suggested", "{\"bg\":" + bg + ",\"targetBG\":100,\"predBGs\":{\"IOB\":[" + bg + "," + (bg + 3) + "," + (bg + 6) + "," + (bg + 8) + ","
+        s.putString("suggested", "{\"bg\":" + bg + ",\"targetBG\":140,\"predBGs\":{\"IOB\":[" + bg + "," + (bg + 3) + "," + (bg + 6) + "," + (bg + 8) + ","
                 + (bg + 9) + "," + (bg + 9) + "],\"ZT\":[" + bg + ",90,80,70,60,50]}}");
         manda(new Intent("info.nightscout.androidaps.status").putExtras(s));
         // Storia delle ultime tre ore: attraversa entrambe le soglie.

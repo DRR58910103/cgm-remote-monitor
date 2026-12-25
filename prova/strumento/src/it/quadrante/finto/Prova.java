@@ -78,7 +78,7 @@ public final class Prova extends Instrumentation {
             esito("caduta durante l'invio, poi recupero", immagini(6, 90) && attendi(20, this::restituito));
             salva("polso-5-recupero");
             m.healthOstinata = m.healthCollegata = true;
-            aaps(125, 1);
+            aaps(135, 1);
             esito("se l'orologio non lascia entrare lo dice", attendi(60, () -> ServizioOrologio.problema.startsWith("L'orologio non lascia entrare")));
             m.healthOstinata = false;
             esito("appena può recupera da sola", immagini(7, 60) && attendi(20, () -> restituito() && ServizioOrologio.problema.isEmpty()));
@@ -88,7 +88,7 @@ public final class Prova extends Instrumentation {
             ServizioOrologio.modo(c, false);
             esito("a turni: rinnova da sola la chiave e tiene l'orologio", immagini(8, 60) && attendi(5, () -> m.collegato));
             aaps(63, 1);
-            esito("avviso di soglia al polso", immagini(9, 60) && m.notifiche.get(m.notifiche.size() - 1).contains("|BASSA 63"));
+            esito("avviso di soglia al polso", immagini(9, 60) && attendi(10, () -> m.notifiche.get(m.notifiche.size() - 1).contains("|BASSA 63")));
             c.startActivity(c.getPackageManager().getLaunchIntentForPackage("com.huawei.health"));
             esito("aprendo Huawei Health toglie la glicemia e le lascia l'orologio", immagini(10, 40) && attendi(20, this::restituito)
                     && ServizioOrologio.ceduto(c));
@@ -107,14 +107,20 @@ public final class Prova extends Instrumentation {
             ServizioOrologio.pausa(c, true);
             esito("pausa per allenamento: toglie la glicemia e lascia l'orologio", immagini(13, 60) && attendi(20, this::restituito));
             salva("polso-7-allenamento");
-            int tocchi = m.rifiuti + m.collegamenti;
+            int tocchi = m.rifiuti + m.collegamenti, avvisiPrima = m.notifiche.size();
+            aaps(60, 1);
+            Thread.sleep(4_000);
             aaps(140, 1);
             Thread.sleep(16_000);
-            esito("durante la pausa non tocca mai l'orologio", m.rifiuti + m.collegamenti == tocchi);
+            esito("durante la pausa non tocca mai l'orologio, nemmeno per un avviso", m.rifiuti + m.collegamenti == tocchi && m.notifiche.size() == avvisiPrima);
             ServizioOrologio.pausa(c, false);
             esito("finita la pausa riparte", immagini(14, 60) && attendi(20, this::restituito));
 
             esito("batteria dell'orologio letta: " + Consumo.carica(c) + "%, invii " + Consumo.invii(c), Consumo.carica(c) == 78 && Consumo.invii(c) >= 11);
+            int primaDoppia = m.immagini.size();
+            aaps(142, 1);
+            Thread.sleep(16_000);
+            esito("la stessa lettura ripetuta non fa un secondo invio", m.immagini.size() == primaDoppia && m.healthCollegata);
             Consumo.ritmo(c, Ritmo.RISPARMIO);
             tocchi = m.rifiuti + m.collegamenti;
             aaps(133, 1);

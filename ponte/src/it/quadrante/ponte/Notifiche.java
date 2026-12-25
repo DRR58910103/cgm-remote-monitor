@@ -60,7 +60,7 @@ public final class Notifiche {
         SharedPreferences s = scelte(c);
         if (!s.getBoolean("attive", true)) return;
         // Con il quadrante dal vivo la glicemia è già al polso: si avvisa solo quando si attraversa una soglia.
-        boolean vivo = ServizioOrologio.attivo(c) && !ServizioOrologio.ceduto(c);
+        boolean vivo = diretta(c);
         long prima = s.getLong("lettura", 0);
         if (!Messaggio.daInviare(d, prima, s.getInt("stato", 0), vivo ? -1 : cadenza(c))) return;
         if (vivo && prima == 0 && Messaggio.stato(d) == 0) return;
@@ -72,10 +72,15 @@ public final class Notifiche {
                 .putLong("inviata", d.adesso).apply();
     }
 
+    /** In pausa, o con l'orologio lasciato a Huawei Health, l'app non lo tocca: gli avvisi li porta solo Health. */
+    private static boolean diretta(Context c) {
+        return ServizioOrologio.attivo(c) && !ServizioOrologio.ceduto(c) && ServizioOrologio.pausa(c) == 0;
+    }
+
     /** Due strade, due testi: così si sa quale funziona. */
     static void prova(Context c) {
         invia(c, "Prova Huawei Health", "Questa è passata da Huawei Health");
-        ServizioOrologio.notifica(c, "Prova diretta", "Ponte Quadrante", "Questa è arrivata direttamente dall'app", c.getPackageName());
+        if (diretta(c)) ServizioOrologio.notifica(c, "Prova diretta", "Ponte Quadrante", "Questa è arrivata direttamente dall'app", c.getPackageName());
     }
 
     static void invia(Context c, String titolo, String testo) {

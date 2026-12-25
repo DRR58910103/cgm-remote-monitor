@@ -187,11 +187,13 @@ public final class Archivio {
 
     private Dati.Altro altro(long adesso) {
         Dati.Altro x = new Dati.Altro();
-        if (temporaneoA > adesso) {
+        // Se il loop, dopo l'inizio, calcola con un altro target, quello temporaneo non c'è più: vale il loop.
+        boolean smentito = targetLoopOra > temporaneoDa + MINUTO && Math.abs(targetLoop - temporaneo) > 5;
+        if (temporaneoA > adesso && !smentito) {
             x.target = temporaneo;
             x.targetDa = temporaneoDa;
             x.targetA = temporaneoA;
-        } else if (adesso - targetLoopOra < 15 * MINUTO && targetLoopOra > temporaneoA) {
+        } else if (adesso - targetLoopOra < 15 * MINUTO && (smentito || targetLoopOra > temporaneoA)) {
             // Il calcolo fatto durante un target temporaneo ormai finito porterebbe ancora quello.
             x.target = targetLoop;
         }

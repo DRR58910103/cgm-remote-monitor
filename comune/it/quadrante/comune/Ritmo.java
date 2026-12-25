@@ -10,6 +10,7 @@ public final class Ritmo {
     public static final String[] NOMI = {"Equilibrato", "Ogni lettura", "Risparmio"};
     /** Età della lettura al polso oltre la quale non si rimanda più. */
     public static final long LIMITE = 9 * Archivio.MINUTO;
+    private static final long STESSA = 5 * Archivio.MINUTO / 2;
     /** Sotto questa carica dell'orologio ogni ritmo diventa risparmio, salvo "ogni lettura". */
     public static final int CARICA_BASSA = 20;
 
@@ -23,6 +24,9 @@ public final class Ritmo {
      * @return perché aggiornare adesso, null se si può aspettare la prossima lettura
      */
     public static String motivo(Dati d, Dati polso, Soglie s, int ritmo, long adesso, int ora, int carica) {
+        // AAPS manda la stessa lettura due volte, a volte con l'ora un po' diversa: la seconda non è una novità.
+        if (Math.abs(d.bgTempo - polso.bgTempo) < STESSA && s.fascia(d.bg) == s.fascia(polso.bg) && Math.abs(d.bg - polso.bg) < 10
+                && d.altro.firma(adesso).equals(polso.altro.firma(adesso)) && adesso - polso.bgTempo < LIMITE) return null;
         if (ritmo == OGNI_LETTURA) return "ogni lettura";
         if (Double.isNaN(d.bg) || Double.isNaN(polso.bg) || adesso - polso.bgTempo >= LIMITE) return "lettura al polso vecchia";
         double prevista = d.prevista(d.bgTempo + Stile.ANTICIPO);
