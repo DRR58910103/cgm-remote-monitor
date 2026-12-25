@@ -69,6 +69,9 @@ public final class InvioFoto {
     private int coloreStile, misuraOra;
     private byte[] coloreOra = new byte[0], coloreSfondo = new byte[0];
 
+    /** Impostazioni del quadrante Galleria, per la diagnosi. */
+    public String descrizione = "";
+
     // Caricamento in corso
     private byte[] file;
     private int idFile, unita;
@@ -142,9 +145,11 @@ public final class InvioFoto {
         }
         // Stile 6 = solo foto, senza ora: con un dato che invecchia l'ora deve sempre esserci.
         if (stileOra == 6) stileOra = 0;
+        descrizione = "tipo=" + tipoImmagine + " formato=" + formato + " posizione=" + posizione + " stile=" + stileOra
+                + " valore=" + valore;
         nome = new SimpleDateFormat("yyyyMMddHHmmssSSS", Locale.ROOT).format(new Date()) + ".png";
         byte[] foto = unisci(tlv(4, 0), tlv(5, nome.getBytes(StandardCharsets.UTF_8)),
-                tlv(0x0A, 1), // ora in alto: il nostro disegno le lascia posto lì
+                tlv(0x0A, 1), // sul GT 3 Pro mette data, ora e dato in basso: vedi Stile.SOPRA_ORA
                 tlv(0x0B, 0), tlv(0x0C, coloreStile), tlv(0x0D, coloreOra), tlv(0x0E, coloreSfondo),
                 tlv(0x29, misuraOra), tlv(0x15, 0), tlv(0x16, 0), tlv(0x17, 0), tlv(0x1C, 0));
         passa(Fase.ANNUNCIO);

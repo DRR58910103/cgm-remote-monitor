@@ -32,7 +32,7 @@ public final class Prova extends Instrumentation {
     public void onStart() {
         c = getTargetContext();
         try {
-            WatchConnection.canaleFinto = (epoca, l) -> new OrologioFinto(m, epoca, l);
+            WatchConnection.canaleFinto = (epoca, ble, l) -> new OrologioFinto(m, epoca, ble, l);
             ServizioOrologio.scelte(c).edit().putString("mac", "AA:BB:CC:DD:EE:FF").putString("nome", "HUAWEI WATCH GT 3 Pro").apply();
 
             aaps(132, 600); // letta 10 minuti fa: scade fra un minuto
@@ -64,13 +64,51 @@ public final class Prova extends Instrumentation {
             esito("caduta durante l'invio, poi recupero", immagini(7, 90));
             salva("polso-5-recupero");
 
+            esito("avvisi al polso solo ai passaggi di soglia " + m.notifiche, m.notifiche.size() == 2
+                    && m.notifiche.get(0).contains("|BASSA 64") && m.notifiche.get(1).contains("|121"));
+            c.startActivity(new Intent().setClassName("info.nightscout.androidaps", "info.nightscout.androidaps.Avvisa")
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            esito("notifica di un'altra app portata al polso", attendi(20, () -> m.notifiche.size() == 3)
+                    && m.notifiche.get(2).equals("info.nightscout.androidaps|Anna|Finto AAPS|Ci vediamo alle 8, porto il dolce è"));
+            Thread.sleep(1_000);
+
+            // Turni con Huawei Health
+            ServizioOrologio.respiro = 5_000;
+            ServizioOrologio.cedi(c);
+            esito("prima di cedere l'orologio toglie la glicemia", immagini(8, 30));
+            salva("polso-6-pausa");
+            esito("l'orologio è libero", attendi(20, () -> !m.collegato && ServizioOrologio.stato.startsWith("In pausa")));
+            m.healthAperta = true;
+            aaps(125, 1);
+            Thread.sleep(6_000);
+            aaps(126, 1);
+            esito("con Huawei Health aperta aspetta senza errori", attendi(20, () -> m.rifiuti > 0) && !m.collegato
+                    && ServizioOrologio.ceduto(c) && ServizioOrologio.problema.isEmpty());
+            m.healthAperta = false;
+            aaps(127, 1);
+            esito("chiusa Huawei Health il quadrante riparte da solo", immagini(9, 60) && !ServizioOrologio.ceduto(c));
+
+            // Convivenza: prima un orologio che la rifiuta, poi uno che la accetta
+            m.healthAperta = true;
+            ServizioOrologio.provaInsieme(c);
+            esito("convivenza rifiutata: lo dice e lascia l'orologio a Huawei Health", attendi(40, () ->
+                    ServizioOrologio.problema.startsWith("Con Huawei Health aperta")) && !ServizioOrologio.insieme(c) && ServizioOrologio.ceduto(c));
+            m.accettaBle = true;
+            ServizioOrologio.provaInsieme(c);
+            esito("convivenza accettata", immagini(10, 40) && attendi(20, () -> ServizioOrologio.insieme(c) && !m.collegato));
+            aaps(131, 1);
+            esito("in convivenza entra, invia ed esce", immagini(11, 60) && attendi(20, () -> !m.collegato) && m.collegamentiBle == 2);
+            m.healthAperta = m.accettaBle = false;
+            ServizioOrologio.soloTurni(c);
+            esito("ritorno ai turni", immagini(12, 60) && m.collegato);
+
             m.chiave = null;
             m.attuale.cade();
             esito("chiave dimenticata dall'orologio: chiede il consenso", attendi(60, () -> ServizioOrologio.chiedeRiabbina));
             Thread.sleep(3_000);
-            esito("senza consenso non riabbina", m.immagini.size() == 7 && m.chiave == null);
+            esito("senza consenso non riabbina", m.immagini.size() == 12 && m.chiave == null);
             ServizioOrologio.riabbina(c);
-            esito("con il consenso riparte", immagini(8, 60));
+            esito("con il consenso riparte", immagini(13, 60));
 
             m.erroreFile = 140009;
             aaps(122, 1);

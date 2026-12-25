@@ -24,7 +24,8 @@ public final class Wire {
 
     /** Exact business dispatch policy used before the existing session-envelope verification. */
     public static boolean businessPacket(int service, int command) {
-        return service == 0x27 && (command == 1 || command == 2 || command == 3 || command == 5 || command == 6 || command == 8 || command == 9) || // 8 e 9: quadrante Galleria (Ponte Quadrante)
+        return service == 2 && command == 1 || // notifiche (Ponte Quadrante)
+                service == 0x27 && (command == 1 || command == 2 || command == 3 || command == 5 || command == 6 || command == 8 || command == 9) || // 8 e 9: quadrante Galleria (Ponte Quadrante)
                 service == 0x28 && (command == 1 || command == 2 || command == 3 || command == 4 || command == 5 || command == 6 || command == 7 || command == 8);
     }
 

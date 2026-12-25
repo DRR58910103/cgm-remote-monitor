@@ -15,8 +15,8 @@ final class StileIbrido extends Stile {
     private static final int AVORIO = 0xFFF2ECDF, TENUE = 0xFFA9A79F, FILO = 0xFF45463F;
     private static final int IOB = 0xFF5FA8EE, SMB = 0xFFE8864A;
     private static final float DA = 164, A = 197, SMB_DA = 202, SMB_A = 224;
-    /** Estremi del grafico nella versione per l'orologio, in gradi dalle 12. */
-    private static final float DESTRA = 108, SINISTRA = 252;
+    /** Fine del grafico nella versione per l'orologio, in gradi dalle 12; l'inizio è simmetrico. */
+    private static final float ESTREMO = 100;
     private final Typeface a, b;
     private final Calendar cal = Calendar.getInstance();
 
@@ -67,21 +67,20 @@ final class StileIbrido extends Stile {
         iconaCorsa(c, q[2], q[3], 10, AVORIO);
     }
 
-    /** Sul polso l'ora è scritta dall'orologio: il grafico occupa il bordo basso, dal passato a sinistra a ora a destra. */
+    /** Sul polso l'ora è scritta dall'orologio: il grafico occupa il bordo alto, dal passato a sinistra a ora a destra. */
     @Override
     void corpoPolso(Canvas c) {
-        for (int i = 0; i < 60; i++) {
-            if (i * 6 > DESTRA - 6 && i * 6 < SINISTRA + 6) continue;
-            boolean ora5 = i % 5 == 0;
-            traccia(ora5 ? TENUE : FILO, ora5 ? 4 : 2, false);
-            raggio(c, i * 6, ora5 ? 212 : 217, 224);
-        }
-        grafici(c, DESTRA, DESTRA - SINISTRA);
-        glicemiaPolso(c, 242, 98, 300, b, stato(AVORIO, 0xFFFF7D74, 0xFFFFC554, 0xFF9B9A93));
-        adatta(c, rigaPolso(), C, 273, 23, 300, a, vecchio ? 0xFFFFC554 : AVORIO);
-        adatta(c, validita(), C, 301, 22, 290, b, IOB);
-        legenda(c, "IOB", iobTesto, 330, IOB);
-        legenda(c, "SMB", smbTesto, 355, SMB);
+        grafici(c, ESTREMO, 2 * ESTREMO);
+        glicemiaPolso(c, 176, 88, 226, b, stato(AVORIO, 0xFFFF7D74, 0xFFFFC554, 0xFF9B9A93));
+        adatta(c, rigaPolso(), C, 205, 22, 256, a, vecchio ? 0xFFFFC554 : AVORIO);
+        adatta(c, validita(), C, 232, 22, 270, b, IOB);
+        float w = 30 + misura("IOB SMB ", 19, a) + misura(iobTesto + smbTesto, 19, b) + 18, x = C - w / 2;
+        riempi(IOB);
+        c.drawCircle(x + 5, 253, 5, p);
+        x = coppia(c, "IOB", iobTesto, x + 15, 260, 19, a, b, TENUE, AVORIO) + 18;
+        riempi(SMB);
+        c.drawCircle(x + 5, 253, 5, p);
+        coppia(c, "SMB", smbTesto, x + 15, 260, 19, a, b, TENUE, AVORIO);
     }
 
     private void legenda(Canvas c, String nome, String valore, float y, int colore) {
@@ -106,7 +105,7 @@ final class StileIbrido extends Stile {
             via.reset();
             arco(t, fine, ampiezza);
             float g1 = angolo(d.iob[t[1]].t, fine, ampiezza), g0 = angolo(d.iob[t[0]].t, fine, ampiezza);
-            for (float g = g1; ampiezza * (g - g0) > 0; g -= 2 * Math.signum(ampiezza)) vai(g, zero, false);
+            for (float g = g1; g > g0; g -= 2) vai(g, zero, false);
             vai(g0, zero, false);
             via.close();
             riempi(0x5A5FA8EE);
@@ -116,7 +115,7 @@ final class StileIbrido extends Stile {
             traccia(IOB, 3.5f, true);
             c.drawPath(via, p);
         }
-        float largo = Math.min(6, Math.max(3, 5 * Math.abs(ampiezza) / (ore * 60) * 3.7f - 2));
+        float largo = Math.min(6, Math.max(3, 5 * ampiezza / (ore * 60) * 3.7f - 2));
         for (Dati.Bolo x : d.boli) {
             if (!dentro(x.t)) continue;
             float g = angolo(x.t, fine, ampiezza);
@@ -135,11 +134,11 @@ final class StileIbrido extends Stile {
             for (; i >= 0 && dentro(d.boli[i].t); i--) {
                 if (d.boli[i].smb) continue;
                 float k = angolo(d.boli[i].t, fine, ampiezza);
-                if (Math.abs(g - k) > 16) break;
+                if (g - k > 16) break;
                 rombo(c, px(k, 181), py(k, 181), 7, BIANCO);
                 s = Formati.numero(d.boli[i].u) + "+" + s;
             }
-            if (ampiezza > 0) g = Math.min(g, fine - 15); // la dose non finisce sotto la lancetta
+            g = Math.min(g, fine - 15); // la dose non finisce sotto la lancetta
             testo(c, s, px(g, 146), py(g, 146) + 7, 19, b, BIANCO, Paint.Align.CENTER);
         }
     }
@@ -150,8 +149,7 @@ final class StileIbrido extends Stile {
             float g = angolo(d.iob[k].t, fine, ampiezza), q = raggioIob(d.iob[k].u);
             if (k > t[0]) {
                 float g0 = angolo(d.iob[k - 1].t, fine, ampiezza), q0 = raggioIob(d.iob[k - 1].u);
-                float verso = Math.signum(ampiezza);
-                for (float h = g0 + 3 * verso; verso * (g - h) > 0; h += 3 * verso) vai(h, q0 + (q - q0) * (h - g0) / (g - g0), false);
+                for (float h = g0 + 3; h < g; h += 3) vai(h, q0 + (q - q0) * (h - g0) / (g - g0), false);
             }
             vai(g, q, k == t[0]);
         }

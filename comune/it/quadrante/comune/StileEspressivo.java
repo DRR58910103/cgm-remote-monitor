@@ -74,25 +74,25 @@ final class StileEspressivo extends Stile {
         int fondo = stato(0xFFD3C2FF, 0xFFFFB3AB, 0xFFFFD27A, 0xFF4A4752);
         int scritto = stato(0xFF24104F, 0xFF5C0008, 0xFF442B00, 0xFFD9D5E0);
         c.save();
-        c.translate(C, 227);
-        c.scale(1.64f, .66f);
+        c.translate(C, 93);
+        c.scale(1.46f, .66f);
         forma(c, 0, 0, 108, vecchio ? 0 : bassa || alta ? 13 : 18, vecchio ? 0 : bassa || alta ? 7 : 4);
         riempi(fondo);
         c.drawPath(via, p);
         c.restore();
-        glicemiaPolso(c, 243, 90, 270, b, scritto);
-        adatta(c, rigaPolso(), C, 270, 21, 190, a, scritto);
-        adatta(c, validita(), C, 322, 22, 360, b, 0xFFF1EAFF);
+        glicemiaPolso(c, 109, 88, 240, b, scritto);
+        adatta(c, rigaPolso(), C, 136, 21, 190, a, scritto);
+        adatta(c, validita(), C, 186, 22, 380, b, 0xFFF1EAFF);
 
         riempi(0xFF2A2440);
-        riquadro(c, 62, 333, 404, 376, 21);
+        riquadro(c, 22, 196, 444, 233, 18);
         riempi(0xFF3B2516);
-        riquadro(c, 96, 382, 370, 420, 19);
-        coppia(c, "IOB", iobTesto, 80, 360, 21, a, b, 0xFFCDBEF5, 0xFFF1EAFF);
-        coppia(c, "SMB", smbTesto, 114, 407, 20, a, b, 0xFFFFC9A3, 0xFFFFEBDD);
-        colonne(c, 218, 388, 337, 368, 16);
-        rombi(c, 218, 388, 359, b, 18, BIANCO);
-        barre(c, 240, 352, 388, 413, 0xFFFF9A55, 3.5f);
+        riquadro(c, 30, 238, 436, 271, 16);
+        coppia(c, "IOB", iobTesto, 40, 222, 21, a, b, 0xFFCDBEF5, 0xFFF1EAFF);
+        coppia(c, "SMB", smbTesto, 46, 262, 20, a, b, 0xFFFFC9A3, 0xFFFFEBDD);
+        colonne(c, 190, 428, 201, 228, 22);
+        rombi(c, 190, 428, 220, b, 18, BIANCO);
+        barre(c, 190, 424, 243, 266, 0xFFFF9A55, 3.5f);
     }
 
     private void forma(Canvas c, float cx, float cy, float raggio, int lobi, float onda) {

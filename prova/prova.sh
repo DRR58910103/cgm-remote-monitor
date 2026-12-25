@@ -10,12 +10,14 @@ adb install -r apk/Orologio-finto.apk >/dev/null; esito $? "installazione orolog
 adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 adb shell pm grant $P android.permission.BLUETOOTH_CONNECT
 adb shell dumpsys deviceidle whitelist +$P >/dev/null
+adb shell pm grant $F android.permission.POST_NOTIFICATIONS
+adb shell cmd notification allow_listener $P/it.quadrante.orologio.InoltroNotifiche; sleep 2
 echo "--- Quadrante dal vivo contro un orologio simulato ---"
 adb logcat -c; adb shell am instrument -w it.quadrante.finto/.Prova | tr -d '\r' > /tmp/strumento; grep -vE "^INSTRUMENTATION_CODE" /tmp/strumento | sed 's/^INSTRUMENTATION_RESULT: stream=//'
 grep -q "prove fallite: 0" /tmp/strumento; esito $? "percorso completo fino all'orologio simulato"
 adb logcat -d | tr -d '\r' > $R/log-orologio-tutto.txt; grep -E "PonteQuadrante|AndroidRuntime|FATAL" $R/log-orologio-tutto.txt | tail -60 | cut -c1-220; rm $R/log-orologio-tutto.txt
 adb pull /sdcard/Android/data/$P/files/. $R/ >/dev/null; ls $R
-adb shell pm clear $P >/dev/null; adb shell pm grant $P android.permission.POST_NOTIFICATIONS; adb shell pm grant $P android.permission.BLUETOOTH_CONNECT
+adb shell cmd notification disallow_listener $P/it.quadrante.orologio.InoltroNotifiche; adb shell pm clear $P >/dev/null; adb shell pm grant $P android.permission.POST_NOTIFICATIONS; adb shell pm grant $P android.permission.BLUETOOTH_CONNECT
 echo "--- Notifiche e schermate ---"
 adb shell cmd notification allow_listener $F/$F.FintoHuaweiHealth; sleep 3
 adb logcat -c

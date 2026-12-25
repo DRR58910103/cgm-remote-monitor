@@ -125,14 +125,23 @@ public final class VistaQuadrante extends View {
         if (polso) {
             float lato = Math.min(getWidth(), getHeight());
             stile.disegnaPolso(c, lato, dati, ora + scarto, Stile.FINESTRE_ORE[finestra]);
-            pOra.setColor(0xFF9AA0AA);
+            // Dove e quanto grande scrive l'orologio, misurato sulla foto di un GT 3 Pro.
+            float k = lato / Stile.LATO;
+            pOra.setColor(0xFFB4B9C2);
             pOra.setTextAlign(Paint.Align.CENTER);
-            pOra.setTextSize(lato * .19f);
-            c.drawText(new SimpleDateFormat("HH:mm", Locale.ITALY).format(new Date(ora)), lato / 2, lato * .285f, pOra);
+            scrivi(c, "EEE d", ora, 298, 27, 1, k);
+            scrivi(c, "HH:mm", ora, 372, 90, .72f, k);
+            scrivi(c, "'passi'", ora, 410, 27, 1, k);
             return;
         }
         c.translate(dx, dy);
         stile.disegna(c, Math.min(getWidth(), getHeight()), dati, ora, ora + scarto,
                 Stile.FINESTRE_ORE[finestra], avviso);
+    }
+
+    private void scrivi(Canvas c, String formato, long ora, float base, float corpo, float stretto, float k) {
+        pOra.setTextSize(corpo * k);
+        pOra.setTextScaleX(stretto);
+        c.drawText(new SimpleDateFormat(formato, Locale.ITALY).format(new Date(ora)), 229 * k, base * k, pOra);
     }
 }

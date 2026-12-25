@@ -45,12 +45,20 @@ public final class OrologioFinto implements LinkChannel {
         /** Chiave rilasciata all'app: null se l'orologio non la riconosce più. */
         public volatile byte[] chiave;
         public volatile int codiciChiesti;
+        /** Huawei Health occupa il collegamento classico. */
+        public volatile boolean healthAperta;
+        /** L'orologio accetta un secondo collegamento in Bluetooth LE. */
+        public volatile boolean accettaBle;
+        public volatile boolean collegato;
+        public volatile int rifiuti, collegamentiBle;
+        public final List<String> notifiche = Collections.synchronizedList(new ArrayList<>());
         public volatile String fotoAttuale = "vecchia.png";
         public volatile OrologioFinto attuale;
     }
 
     private final Memoria m;
     private final long epoca;
+    private final boolean ble;
     private final Listener l;
     private final ExecutorService filo = Executors.newSingleThreadExecutor();
     private final FrameCodec.Decoder arrivo = new FrameCodec.Decoder();
@@ -67,8 +75,9 @@ public final class OrologioFinto implements LinkChannel {
     private int ricevuti, fineFinestra, sequenza;
     private boolean secondaCopia;
 
-    public OrologioFinto(Memoria m, long epoca, Listener l) {
+    public OrologioFinto(Memoria m, long epoca, boolean ble, Listener l) {
         this.m = m;
+        this.ble = ble;
         this.epoca = epoca;
         this.l = l;
         caso.nextBytes(nonce);
@@ -76,7 +85,14 @@ public final class OrologioFinto implements LinkChannel {
 
     @Override
     public void connect() {
+        if (ble ? !m.accettaBle : m.healthAperta) {
+            m.rifiuti++;
+            filo.execute(() -> l.onFailure(epoca, ble ? "GATT_TIMEOUT_CONNECT" : "RFCOMM_CONNECT_FAILED phase=CONNECT"));
+            return;
+        }
         m.collegamenti++;
+        if (ble) m.collegamentiBle++;
+        m.collegato = true;
         m.attuale = this;
         filo.execute(() -> l.onOpen(epoca, "HUAWEI WATCH GT 3 Pro-F1A"));
     }
@@ -101,6 +117,7 @@ public final class OrologioFinto implements LinkChannel {
 
     @Override
     public void close() {
+        if (!chiuso && m.attuale == this) m.collegato = false;
         chiuso = true;
         filo.shutdown();
     }
@@ -131,10 +148,20 @@ public final class OrologioFinto implements LinkChannel {
         }
         List<TlvView.Part> f = TlvView.decode(corpo);
         if (s == 0x01) base(c, f);
+        else if (s == 0x02 && c == 1) notifica(f);
         else if (s == 0x27) quadranti(c, f);
         else if (s == 0x28) file(c, f);
         else if (s == 0x1A) m.anomalie.add("inviato un ID account");
         else rispondi(s, c, ok());
+    }
+
+    private void notifica(List<TlvView.Part> f) throws Exception {
+        if (file != null && ricevuti < file.length) m.anomalie.add("notifica durante un invio");
+        StringBuilder b = new StringBuilder(new String(valore(f, 0x11)));
+        for (TlvView.Part v : TlvView.decode(valore(TlvView.decode(valore(f, 0x84)), 0x8C)))
+            b.append('|').append(new String(valore(TlvView.decode(v.value), 0x10), StandardCharsets.UTF_8));
+        m.notifiche.add(b.toString());
+        rispondi(2, 1, ok());
     }
 
     private void base(int c, List<TlvView.Part> f) throws Exception {

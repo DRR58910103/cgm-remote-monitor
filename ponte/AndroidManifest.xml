@@ -3,8 +3,8 @@
      Non chiede il permesso INTERNET: non può collegarsi alla rete. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="it.quadrante.ponte"
-    android:versionCode="5"
-    android:versionName="5.0">
+    android:versionCode="6"
+    android:versionName="6.0">
 
     <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="34" />
 
@@ -19,6 +19,11 @@
     <queries>
         <package android:name="info.nightscout.androidaps" />
         <package android:name="info.nightscout.aapsclient" />
+        <package android:name="com.huawei.health" />
+        <!-- Per scrivere il nome dell'app nelle notifiche inoltrate all'orologio. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+        </intent>
     </queries>
 
     <application
@@ -41,6 +46,16 @@
             android:name="it.quadrante.orologio.ServizioOrologio"
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
+
+        <service
+            android:name="it.quadrante.orologio.InoltroNotifiche"
+            android:exported="true"
+            android:label="Notifiche sull'orologio"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
 
         <!-- AAPS cerca chi dichiara queste azioni e spedisce i dati direttamente a quel pacchetto. -->
         <receiver

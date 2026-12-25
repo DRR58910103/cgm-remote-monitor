@@ -61,18 +61,18 @@ final class StileVetro extends Stile {
 
     @Override
     void corpoPolso(Canvas c) {
-        glicemiaPolso(c, 249, 112, 340, b, stato(BIANCO, 0xFFFF8A8A, 0xFFFFCB52, 0xFFB9C0CE));
-        adatta(c, rigaPolso(), C, 283, 25, 380, a, vecchio ? 0xFFFFCB52 : BIANCO);
-        adatta(c, validita(), C, 310, 23, 360, b, 0xFF8FD0FF);
+        glicemiaPolso(c, 117, 106, 300, b, stato(BIANCO, 0xFFFF8A8A, 0xFFFFCB52, 0xFFB9C0CE));
+        adatta(c, rigaPolso(), C, 147, 25, 360, a, vecchio ? 0xFFFFCB52 : BIANCO);
+        adatta(c, validita(), C, 173, 23, 380, b, 0xFF8FD0FF);
         riempi(0xFF1A2338);
-        riquadro(c, 68, 322, 398, 420, 48);
-        coppia(c, "IOB", iobTesto, 96, 347, 20, a, b, TENUE, BIANCO);
+        riquadro(c, 26, 184, 440, 270, 30);
+        coppia(c, "IOB", iobTesto, 50, 207, 20, a, b, TENUE, BIANCO);
         float w = misura("SMB ", 20, a) + misura(smbTesto, 20, b);
-        coppia(c, "SMB", smbTesto, 370 - w, 347, 20, a, b, TENUE, BIANCO);
-        testo(c, ore + " h", C, 347, 20, a, TENUE, Paint.Align.CENTER);
-        curva(c, 96, 370, 357, 389, 0xFF7CC4FF, 0xFF2F4C70, 0xFF1A2338, 3.5f);
-        rombi(c, 96, 370, 379, b, 18, BIANCO);
-        barre(c, 110, 356, 394, 416, 0xFFFFB05C, 4);
+        coppia(c, "SMB", smbTesto, 416 - w, 207, 20, a, b, TENUE, BIANCO);
+        testo(c, ore + " h", C, 207, 20, a, TENUE, Paint.Align.CENTER);
+        curva(c, 50, 416, 214, 239, 0xFF7CC4FF, 0xFF2F4C70, 0xFF1A2338, 3.5f);
+        rombi(c, 50, 416, 231, b, 18, BIANCO);
+        barre(c, 50, 416, 244, 264, 0xFFFFB05C, 4);
     }
 
     private void luce(Canvas c, float x, float y, float raggio, int colore) {

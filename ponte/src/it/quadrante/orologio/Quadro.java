@@ -18,10 +18,11 @@ final class Quadro implements InvioFoto.Immagine {
 
     private final Bitmap b;
 
-    Quadro(Context c, int stile, Dati d, long adesso) {
+    /** @param pausa testo da mostrare al posto dei dati, oppure null */
+    Quadro(Context c, int stile, Dati d, long adesso, String pausa) {
         b = Bitmap.createBitmap(LATO, LATO, Bitmap.Config.ARGB_8888);
         Stile s = Stili.crea(stile, f -> Typeface.createFromAsset(c.getAssets(), f));
-        s.disegnaPolso(new Canvas(b), LATO, d, adesso, ORE);
+        s.disegnaPolso(new Canvas(b), LATO, d, adesso, ORE, pausa);
     }
 
     /** Cambia quando sull'orologio andrebbe mostrato altro. */

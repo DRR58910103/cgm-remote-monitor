@@ -53,7 +53,7 @@ public final class WatchConnection implements LinkChannel.Listener {
     private volatile java.util.function.Predicate<String> knownDeviceModelGuard=ignored->false;
     public WatchConnection(Context context,SecureStore store,SafeLog log){this.context=context.getApplicationContext();this.store=store;this.log=log;thread.start();actor=new Handler(thread.getLooper());}
     /** Ponte Quadrante: usato solo dalle prove, che mettono un orologio simulato al posto del Bluetooth. Nell'uso normale è null. */
-    public interface CanaleFinto { LinkChannel apri(long epoch,LinkChannel.Listener listener); }
+    public interface CanaleFinto { LinkChannel apri(long epoch,boolean ble,LinkChannel.Listener listener); }
     public static volatile CanaleFinto canaleFinto;
     public void setListener(Listener listener){this.listener=listener;}
     /** 应用确认产生的短预留也阻断旧 FIFO 连接任务，无需先全局断开另一个设备。 */
@@ -86,7 +86,7 @@ public final class WatchConnection implements LinkChannel.Listener {
     @SuppressLint("MissingPermission") private void open(boolean rebinding)throws IOException{
         store.removals().requireUsable(address);
         final long closingEpoch=epoch;final boolean hadChannel=channel!=null||ready;closeLocal();if(hadChannel&&listener!=null)listener.onClosed(closingEpoch,"CONNECTION_REPLACED");epoch++;ready=false;log.deviceContext(null,null,null);telemetry=new DeviceTelemetry.ProbeOwner(epoch);legacyCounter=0;caps=new LinkCapabilities();decoder=new FrameCodec.Decoder();usedSavedKey=false;
-        CanaleFinto finto=canaleFinto;if(finto!=null){stage("CONNECTING","",20000);tick(epoch);channel=finto.apri(epoch,this);channel.connect();return;}
+        CanaleFinto finto=canaleFinto;if(finto!=null){stage("CONNECTING","",20000);tick(epoch);channel=finto.apri(epoch,ble,this);channel.connect();return;}
         BluetoothManager manager=(BluetoothManager)context.getSystemService(Context.BLUETOOTH_SERVICE);BluetoothAdapter adapter=manager==null?null:manager.getAdapter();if(adapter==null||!adapter.isEnabled())throw new Core.Fault("BLUETOOTH_DISABLED");BluetoothDevice device;
         try{device=adapter.getRemoteDevice(address);}catch(IllegalArgumentException e){throw new Core.Fault("DEVICE_ADDRESS_INVALID");}
         final long own=epoch;final String ownAddress=address;stage("CONNECTING",rebinding?"重新进行协议绑定":"正在打开手表通讯通道",ble?60000:20000);tick(own);

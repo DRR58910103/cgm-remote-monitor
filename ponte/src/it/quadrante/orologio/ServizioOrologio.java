@@ -31,18 +31,28 @@ import it.quadrante.ponte.Notifiche;
 import it.quadrante.ponte.PaginaPrincipale;
 
 /**
- * Tiene il collegamento con l'orologio e gli rimanda il quadrante a ogni lettura.
+ * Rimanda all'orologio il quadrante a ogni lettura, dividendo l'orologio con Huawei Health in uno di due modi:
+ * <ul>
+ * <li>da solo: tiene il collegamento e, quando l'utente vuole Huawei Health, glielo cede; lo riprende appena
+ * Huawei Health lo lascia;</li>
+ * <li>insieme: Huawei Health resta collegata e l'app entra in Bluetooth LE solo per i secondi dell'invio.
+ * Si attiva soltanto se la prova sull'orologio dell'utente è riuscita.</li>
+ * </ul>
  * Tutto lo stato è toccato solo dal thread del protocollo ({@link WatchConnection#execute}).
  */
 public final class ServizioOrologio extends Service implements WatchConnection.Listener {
 
     private static final String TAG = "PonteQuadrante";
-    private static final String DATO = "dato", PROVA = "prova", FERMA = "ferma", RIABBINA = "riabbina", CODICE = "codice";
+    private static final String DATO = "dato", PROVA = "prova", FERMA = "ferma", RIABBINA = "riabbina", CODICE = "codice",
+            INSIEME = "insieme", CEDI = "cedi", RIPRENDI = "riprendi", NOTIFICA = "notifica";
     private static final String CANALE = "vivo", CANALE_AVVISI = "vivo-avvisi";
     /** Attesa fra un tentativo di collegamento fallito e il successivo, in secondi. */
     private static final int[] ATTESE = {15, 30, 60, 120, 300};
     /** AAPS manda glicemia, IOB e boli in messaggi separati: si aspetta che arrivino tutti. */
     private static final long ASSESTAMENTO = 8_000;
+
+    /** Dopo aver ceduto l'orologio, tempo lasciato a Huawei Health per collegarsi. */
+    public static volatile long respiro = 3 * Archivio.MINUTO;
 
     // Lette dalla pagina principale
     public static volatile String stato = "";
@@ -53,8 +63,9 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
     private SafeLog registro;
     private InvioFoto foto;
     private PowerManager.WakeLock sveglia;
-    private boolean prova, collegando, inAttesa;
-    private int falliti, inviiFalliti, chiaviRifiutate, turno;
+    private boolean prova, collegando, inAttesa, provaInsieme, cedendo;
+    private int falliti, inviiFalliti, chiaviRifiutate, turno, numeroNotifica;
+    private final java.util.ArrayDeque<byte[]> daNotificare = new java.util.ArrayDeque<>();
     private String inviata = "";
 
     // ---- comandi ----
@@ -85,6 +96,43 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
         avvia(c, si ? DATO : FERMA, null);
     }
 
+    /** Vero se la prova con Huawei Health aperta è riuscita su questo orologio. */
+    public static boolean insieme(Context c) {
+        return scelte(c).getBoolean("insieme", false);
+    }
+
+    /** Vero mentre l'orologio è lasciato a Huawei Health. */
+    public static boolean ceduto(Context c) {
+        return scelte(c).getLong("ceduto", 0) > 0;
+    }
+
+    /** Vero se l'orologio può ricevere notifiche solo da questa app. */
+    public static boolean esclusivo(Context c) {
+        return attivo(c) && !insieme(c) && !ceduto(c);
+    }
+
+    public static void soloTurni(Context c) {
+        scelte(c).edit().remove("insieme").apply();
+        dato(c);
+    }
+
+    public static void provaInsieme(Context c) {
+        avvia(c, INSIEME, null);
+    }
+
+    public static void cedi(Context c) {
+        avvia(c, CEDI, null);
+    }
+
+    public static void riprendi(Context c) {
+        avvia(c, RIPRENDI, null);
+    }
+
+    public static void notifica(Context c, String titolo, String mittente, String testo, String pacchetto) {
+        avvia(c, new Intent(c, ServizioOrologio.class).setAction(NOTIFICA).putExtra("titolo", titolo)
+                .putExtra("mittente", mittente).putExtra("testo", testo).putExtra("pacchetto", pacchetto));
+    }
+
     public static void riabbina(Context c) {
         avvia(c, RIABBINA, null);
     }
@@ -94,9 +142,13 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
     }
 
     private static void avvia(Context c, String azione, String testo) {
+        avvia(c, new Intent(c, ServizioOrologio.class).setAction(azione).putExtra("testo", testo));
+    }
+
+    private static void avvia(Context c, Intent i) {
         if (!consentito(c) || scelte(c).getString("mac", "").isEmpty()) return;
         try {
-            c.startForegroundService(new Intent(c, ServizioOrologio.class).setAction(azione).putExtra("testo", testo));
+            c.startForegroundService(i);
         } catch (IllegalStateException | SecurityException e) {
             // Succede in secondo piano se la batteria non è "senza restrizioni".
             problema = "Android ha bloccato l'avvio: togli le restrizioni batteria";
@@ -142,10 +194,16 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
             stopSelf();
             return START_NOT_STICKY;
         }
-        sveglia.acquire(120_000);
         String azione = i == null || i.getAction() == null ? DATO : i.getAction();
+        if (!azione.equals(NOTIFICA)) sveglia.acquire(120_000);
+        else if (!sveglia.isHeld()) sveglia.acquire(10_000);
         String testo = i == null ? null : i.getStringExtra("testo");
-        filo.execute(() -> esegui(azione, testo));
+        if (azione.equals(NOTIFICA)) {
+            byte[] m = componi(i);
+            filo.execute(() -> accoda(m));
+        } else {
+            filo.execute(() -> esegui(azione, testo));
+        }
         return START_STICKY;
     }
 
@@ -164,9 +222,29 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
     private void esegui(String azione, String testo) {
         switch (azione) {
             case FERMA:
+                scelte(this).edit().remove("ceduto").apply();
                 spegni("Quadrante dal vivo disattivato");
                 break;
+            case INSIEME:
+                scelte(this).edit().remove("insieme").remove("ceduto").apply();
+                filo.disconnect();
+                provaInsieme = prova = true;
+                collegando = false;
+                falliti = inviiFalliti = 0;
+                inviata = problema = "";
+                filo.post(this::avanza); // dopo la chiusura del collegamento esclusivo, già in coda
+                break;
+            case CEDI:
+                cedi();
+                break;
+            case RIPRENDI:
+                scelte(this).edit().remove("ceduto").apply();
+                falliti = 0;
+                problema = "";
+                avanza();
+                break;
             case PROVA:
+                scelte(this).edit().remove("ceduto").apply();
                 prova = true;
                 falliti = inviiFalliti = 0;
                 problema = "";
@@ -180,10 +258,12 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
                 problema = "";
                 prova = true;
                 falliti = chiaviRifiutate = 0;
-                filo.rebind(mac(), false);
+                filo.rebind(mac(), provaInsieme || insieme(this));
                 break;
             default:
-                if (!filo.ready()) {
+                if (ceduto(this) && System.currentTimeMillis() - scelte(this).getLong("ceduto", 0) < respiro) return;
+                if (cedendo) return;
+                if (!filo.ready() && !insieme(this)) {
                     avanza();
                 } else if (!inAttesa) {
                     inAttesa = true;
@@ -202,25 +282,30 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
             spegni(stato);
             return;
         }
-        if (chiedeRiabbina || chiedeCodice) return;
-        if (!filo.ready()) {
-            if (!collegando) {
-                collegando = true;
-                filo.connect(mac(), false, null);
-            }
-            return;
-        }
-        if (foto.occupato()) return; // a fine invio si ripassa di qui
+        if (chiedeRiabbina || chiedeCodice || cedendo) return;
         long adesso = System.currentTimeMillis();
         Dati d = Deposito.apri(this).istantanea(adesso);
         int stile = Notifiche.stile(this);
         String firma = Quadro.firma(d, stile, adesso);
-        if (!prova && firma.equals(inviata)) {
+        boolean invariato = !prova && firma.equals(inviata);
+        if (!filo.ready()) {
+            if (insieme(this) && invariato) {
+                programmaScadenza(d, adesso);
+            } else if (!collegando) {
+                collegando = true;
+                filo.connect(mac(), provaInsieme || insieme(this), null);
+            }
+            return;
+        }
+        if (foto.occupato()) return; // a fine invio si ripassa di qui
+        smaltisci();
+        if (invariato) {
             programmaScadenza(d, adesso);
+            if (insieme(this)) filo.disconnect(); // l'orologio torna a Huawei Health
             return;
         }
         mostra("Invio del quadrante…");
-        foto.invia(new Quadro(this, stile, d, adesso), (riuscito, messaggio) -> {
+        foto.invia(new Quadro(this, stile, d, adesso, null), (riuscito, messaggio) -> {
             if (riuscito) inviato(firma, d);
             else nonInviato(messaggio);
         });
@@ -243,11 +328,23 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
         mostra("Quadrante aggiornato alle " + android.text.format.DateFormat.format("HH:mm", adesso));
         Log.i(TAG, "Quadrante inviato: " + firma);
         prova = false;
+        registro.record("GALLERIA_IMPOSTAZIONI", foto.descrizione);
+        if (provaInsieme) {
+            provaInsieme = false;
+            scelte(this).edit().putBoolean("insieme", true).apply();
+            stato = "Convivenza riuscita: Huawei Health può restare aperta";
+        }
         if (attivo(this)) avanza();
+        else if (insieme(this)) spegni(stato);
         else spegni("Prova inviata alle " + android.text.format.DateFormat.format("HH:mm", adesso));
     }
 
     private void nonInviato(String messaggio) {
+        if (provaInsieme) {
+            falliti = 9;
+            fallito("CONVIVENZA_INVIO " + messaggio);
+            return;
+        }
         problema = messaggio;
         registro.record("FOTO_NON_INVIATA", messaggio);
         Log.w(TAG, "Quadrante non inviato: " + messaggio);
@@ -277,8 +374,61 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
         if (sveglia.isHeld()) sveglia.release();
     }
 
+    /** Prima di lasciare l'orologio toglie la glicemia: con Huawei Health al comando nessuno la aggiornerebbe. */
+    private void cedi() {
+        scelte(this).edit().putLong("ceduto", System.currentTimeMillis()).apply();
+        problema = "";
+        if (!filo.ready() || foto.occupato()) {
+            ceduto();
+            return;
+        }
+        cedendo = true;
+        long adesso = System.currentTimeMillis();
+        foto.invia(new Quadro(this, Notifiche.stile(this), Dati.vuoti(adesso), adesso, "quadrante in pausa"), (r, t) -> ceduto());
+    }
+
+    private void ceduto() {
+        cedendo = false;
+        collegando = false;
+        inviata = "";
+        filo.disconnect();
+        mostra("In pausa: l'orologio è di Huawei Health");
+        Log.i(TAG, "Orologio ceduto a Huawei Health");
+    }
+
+    // ---- notifiche verso l'orologio ----
+
+    private byte[] componi(Intent i) {
+        try {
+            return Messaggi.notifica(++numeroNotifica, i.getStringExtra("titolo"), i.getStringExtra("mittente"),
+                    i.getStringExtra("testo"), i.getStringExtra("pacchetto"), System.currentTimeMillis());
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    private void accoda(byte[] m) {
+        if (m == null) return;
+        if (daNotificare.size() >= 10) daNotificare.poll();
+        daNotificare.add(m);
+        if (filo.ready() && !foto.occupato()) smaltisci();
+        else avanza();
+    }
+
+    /** Mai durante l'invio dell'immagine: le due cose non si mescolano. */
+    private void smaltisci() {
+        while (!daNotificare.isEmpty()) {
+            try {
+                filo.sendControl(Messaggi.SERVIZIO, Messaggi.COMANDO, daNotificare.peek());
+            } catch (IOException e) {
+                return;
+            }
+            daNotificare.poll();
+        }
+    }
+
     private void spegni(String messaggio) {
-        prova = collegando = chiedeCodice = chiedeRiabbina = false;
+        prova = provaInsieme = cedendo = collegando = chiedeCodice = chiedeRiabbina = false;
         inviata = "";
         stato = messaggio;
         filo.disconnect();
@@ -317,6 +467,33 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
     }
 
     private void fallito(String codice) {
+        if (provaInsieme) {
+            if (falliti++ < 2) {
+                riprova(2_000);
+                return;
+            }
+            Log.w(TAG, "Convivenza non riuscita: " + codice);
+            registro.record("CONVIVENZA", "riuscita=false codice=" + codice);
+            provaInsieme = prova = false;
+            falliti = 0;
+            filo.disconnect();
+            problema = "Con Huawei Health aperta il tuo orologio rifiuta un secondo collegamento. Usa i turni";
+            if (attivo(this)) {
+                // Huawei Health è aperta: l'orologio è suo finché non lo lascia.
+                scelte(this).edit().putLong("ceduto", System.currentTimeMillis()).apply();
+                mostra("In pausa: l'orologio è di Huawei Health");
+            } else {
+                spegni("Convivenza non riuscita");
+            }
+            return;
+        }
+        if (ceduto(this)) {
+            // Huawei Health è ancora collegata: si riprova alla prossima lettura, senza allarmare.
+            collegando = false;
+            filo.disconnect();
+            mostra("In pausa: l'orologio è di Huawei Health");
+            return;
+        }
         problema = spiega(codice);
         chiedeCodice = false;
         Log.w(TAG, "Collegamento fallito: " + codice);
@@ -339,9 +516,13 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
         collegando = false;
         falliti = chiaviRifiutate = 0;
         problema = "";
+        if (ceduto(this)) {
+            scelte(this).edit().remove("ceduto").apply();
+            Log.i(TAG, "Orologio ripreso");
+        }
         registro.record("GALLERIA", "leggi=" + c.hasCommand(0x27, 8) + " scrivi=" + c.hasCommand(0x27, 9));
         // Mentre il collegamento mancava, Huawei Health può aver cambiato quadrante o foto.
-        inviata = "";
+        if (!insieme(this)) inviata = "";
         avanza();
     }
 
@@ -382,6 +563,8 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
             return "L'orologio non accetta il collegamento: di solito è ancora occupato da Huawei Health, oppure è lontano";
         if (codice.startsWith("CONNECTION_STAGE_TIMEOUT"))
             return "L'orologio non risponde: chiudi Huawei Health e riavvia l'orologio (" + codice.substring(25) + ")";
+        if (codice.startsWith("GATT_"))
+            return "L'orologio non si è fatto trovare in Bluetooth LE (" + codice + ")";
         if (codice.startsWith("RFCOMM")) return "Collegamento interrotto";
         if (codice.startsWith("SYSTEM_PAIRING")) return "Abbinamento Bluetooth non completato";
         return "Collegamento rifiutato (" + codice + ")";
@@ -404,6 +587,8 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
                 .setContentText(testo)
                 .setContentIntent(apri())
                 .setOngoing(true)
+                .addAction(esclusivo(this) ? azione("Passa a Huawei Health", "cedi")
+                        : ceduto(this) ? azione("Riprendi il quadrante", "riprendi") : null)
                 .build();
     }
 
@@ -419,6 +604,13 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
                 .setContentIntent(apri())
                 .setAutoCancel(true)
                 .build());
+    }
+
+    /** Passa dalla pagina principale perché solo lei può aprire Huawei Health. */
+    private Notification.Action azione(String nome, String comando) {
+        return new Notification.Action.Builder(null, nome, PendingIntent.getActivity(this, comando.hashCode(),
+                new Intent(this, PaginaPrincipale.class).setAction(comando).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                PendingIntent.FLAG_IMMUTABLE)).build();
     }
 
     private PendingIntent apri() {

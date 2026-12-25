@@ -31,6 +31,7 @@ import it.quadrante.comune.Archivio;
 import it.quadrante.comune.Dati;
 import it.quadrante.comune.Messaggio;
 import it.quadrante.comune.VistaQuadrante;
+import it.quadrante.orologio.InoltroNotifiche;
 import it.quadrante.orologio.ServizioOrologio;
 
 /** Guida a passi con verifica dal vivo, anteprima per l'orologio e quadrante completo per il telefono. */
@@ -42,7 +43,7 @@ public final class PaginaPrincipale extends Activity {
     private final Runnable aggiorna = this::aggiorna;
     private VistaQuadrante polso, vista;
     private TextView passo1, passo2, passo3, passo4;
-    private Button permessi, batteria, aaps, orologio, prova, vivo, codice, riabbina, cadenza, attive;
+    private Button permessi, batteria, aaps, orologio, prova, vivo, turno, insieme, inoltro, codice, riabbina, cadenza, attive;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -71,6 +72,12 @@ public final class PaginaPrincipale extends Activity {
             ServizioOrologio.attiva(this, !ServizioOrologio.attivo(this));
             aggiorna();
         });
+        turno = pulsante(l, "", () -> {
+            if (ServizioOrologio.ceduto(this)) ServizioOrologio.riprendi(this);
+            else passaAHuaweiHealth();
+        });
+        insieme = pulsante(l, "", this::provaInsieme);
+        inoltro = pulsante(l, "Porta sull'orologio le notifiche del telefono", this::chiediInoltro);
         polso = new VistaQuadrante(this);
         polso.polso(true);
         polso.stile(Notifiche.stile(this));
@@ -123,6 +130,20 @@ public final class PaginaPrincipale extends Activity {
         s.setFillViewport(true);
         s.addView(l);
         setContentView(s);
+        esegui(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        esegui(i);
+    }
+
+    /** Comandi dei pulsanti nella notifica. */
+    private void esegui(Intent i) {
+        if ("cedi".equals(i.getAction())) passaAHuaweiHealth();
+        else if ("riprendi".equals(i.getAction())) ServizioOrologio.riprendi(this);
+        i.setAction(null);
     }
 
     @Override
@@ -209,7 +230,7 @@ public final class PaginaPrincipale extends Activity {
         }
         new AlertDialog.Builder(this).setTitle("Prima di provare")
                 .setMessage("L'app parla con l'orologio al posto di Huawei Health, con un metodo non ufficiale.\n\n"
-                        + "• Finché è collegata, Huawei Health non riceve dati e l'orologio non mostra notifiche.\n"
+                        + "• Finché è collegata, Huawei Health non riceve dati e non inoltra notifiche.\n"
                         + "• L'orologio può chiedere di confermare l'abbinamento. Nel caso peggiore va riassociato a Huawei Health o ripristinato.\n"
                         + "• L'immagine sostituisce la foto del quadrante Galleria.\n"
                         + "• Se il telefono si allontana, al polso resta l'ultima glicemia: confronta sempre \"vale fino alle\" con l'ora. "
@@ -218,6 +239,46 @@ public final class PaginaPrincipale extends Activity {
                     ServizioOrologio.scelte(this).edit().putBoolean("avvisato", true).apply();
                     ServizioOrologio.prova(this);
                 }).setNegativeButton("Annulla", null).show();
+    }
+
+    /** Libera l'orologio e, appena è libero, apre Huawei Health. */
+    private void passaAHuaweiHealth() {
+        ServizioOrologio.cedi(this);
+        long limite = System.currentTimeMillis() + 15_000;
+        h.post(new Runnable() {
+            @Override
+            public void run() {
+                if (!ServizioOrologio.stato.startsWith("In pausa") && System.currentTimeMillis() < limite) {
+                    h.postDelayed(this, 300);
+                    return;
+                }
+                Intent i = getPackageManager().getLaunchIntentForPackage(HUAWEI_HEALTH);
+                if (i != null) startActivity(i);
+            }
+        });
+    }
+
+    private void provaInsieme() {
+        if (ServizioOrologio.insieme(this)) {
+            ServizioOrologio.soloTurni(this);
+            aggiorna();
+            return;
+        }
+        new AlertDialog.Builder(this).setTitle("Prova di convivenza")
+                .setMessage("Apri Huawei Health e aspetta che l'orologio risulti collegato. Poi torna qui e avvia la prova: l'app tenta di "
+                        + "entrare in Bluetooth LE senza far uscire Huawei Health.\n\nNon è detto che il tuo orologio lo accetti. Se rifiuta, restano i turni.")
+                .setPositiveButton("Avvia la prova", (x, y) -> ServizioOrologio.provaInsieme(this))
+                .setNeutralButton("Apri Huawei Health", (x, y) -> passaAHuaweiHealth())
+                .setNegativeButton("Annulla", null).show();
+    }
+
+    private void chiediInoltro() {
+        new AlertDialog.Builder(this).setTitle("Notifiche sull'orologio")
+                .setMessage("Mentre Huawei Health è scollegata, l'app passa all'orologio le notifiche del telefono. Android chiede di "
+                        + "concederle l'accesso alle notifiche; l'app non va in rete e non le salva.\n\nSe l'interruttore è bloccato: "
+                        + "Impostazioni, App, Ponte Quadrante, menu con i tre puntini, Consenti impostazioni con limitazioni.")
+                .setPositiveButton("Continua", (x, y) -> startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)))
+                .setNegativeButton("Annulla", null).show();
     }
 
     private void chiediCodice() {
@@ -266,8 +327,11 @@ public final class PaginaPrincipale extends Activity {
         String mac = ServizioOrologio.scelte(this).getString("mac", ""), problema = ServizioOrologio.problema;
         boolean attivo = ServizioOrologio.attivo(this);
         passo3.setText("3. Quadrante sull'orologio\n"
-                + "Scegli l'orologio, chiudi Huawei Health (Termina), poi fai la prova. "
-                + "Sull'orologio tieni premuto il quadrante e scegli Galleria.\n"
+                + (attivo && !ServizioOrologio.insieme(this) ? "Orologio a turni: \"Passa a Huawei Health\" lo libera per la sincronizzazione. "
+                + "Quando chiudi Huawei Health dalle app recenti, il quadrante riparte alla lettura successiva.\n"
+                : attivo ? "Huawei Health resta collegata; l'app entra solo per inviare il quadrante.\n"
+                : "Scegli l'orologio, chiudi Huawei Health (Termina), poi fai la prova. "
+                + "Sull'orologio tieni premuto il quadrante e scegli Galleria.\n")
                 + (ServizioOrologio.stato.isEmpty() ? "" : "Stato: " + ServizioOrologio.stato + "\n")
                 + (problema.isEmpty() ? "" : "Problema: " + problema + "\n")
                 + "Ultimo aggiornamento al polso: " + quando(ServizioOrologio.scelte(this).getLong("inviata", 0), adesso));
@@ -280,7 +344,14 @@ public final class PaginaPrincipale extends Activity {
         vivo.setEnabled(attivo || ServizioOrologio.scelte(this).getLong("inviata", 0) > 0);
         vivo.setText(attivo ? "Disattiva il quadrante dal vivo" : "Attiva il quadrante dal vivo");
 
-        passo4.setText("4. In alternativa, notifiche\n" + (attivo ? "In pausa: con il quadrante dal vivo Huawei Health è chiusa e non può inoltrarle."
+        boolean conviventi = ServizioOrologio.insieme(this), ceduto = ServizioOrologio.ceduto(this);
+        turno.setVisibility(attivo && !conviventi ? View.VISIBLE : View.GONE);
+        turno.setText(ceduto ? "Riprendi il quadrante" : "Passa a Huawei Health");
+        insieme.setVisibility(vivo.isEnabled() ? View.VISIBLE : View.GONE);
+        insieme.setText(conviventi ? "Convivenza attiva: torna ai turni" : "Prova insieme a Huawei Health");
+        inoltro.setVisibility(attivo && !conviventi && !InoltroNotifiche.concesso(this) ? View.VISIBLE : View.GONE);
+
+        passo4.setText("4. Avvisi di glicemia\n" + (attivo && !ceduto ? "Con il quadrante dal vivo l'orologio avvisa solo quando esci o rientri dalle soglie."
                 : "In Huawei Health apri il tuo orologio, poi Notifiche, e attiva Ponte Quadrante. "
                 + "Tieni bloccato lo schermo del telefono durante la prova.\nUltima glicemia inviata: "
                 + quando(Notifiche.scelte(this).getLong("inviata", 0), adesso)));

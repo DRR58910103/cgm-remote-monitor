@@ -23,8 +23,11 @@ public abstract class Stile {
     public static final float LATO = 466f;
     /** Oltre questa età la glicemia non è più attuale: viene ingrigita e barrata. */
     public static final long SCADENZA = 11 * Archivio.MINUTO;
-    /** Nella versione per l'orologio, altezza sotto la quale inizia il nostro disegno. */
-    public static final float SOTTO_ORA = 158;
+    /**
+     * Misurato su una foto del GT 3 Pro: la data sta fra 277 e 298, l'ora fra 308 e 372 (larga da 147 a
+     * 310), il dato in basso fra 386 e 410. Il nostro disegno finisce prima.
+     */
+    public static final float SOPRA_ORA = 272;
     /** Finestre del grafico selezionabili con un tocco. */
     public static final int[] FINESTRE_ORE = {3, 6, 1};
 
@@ -64,7 +67,7 @@ public abstract class Stile {
 
     /**
      * Versione da caricare sull'orologio come immagine: niente pulsanti, colori piatti (il file resta
-     * piccolo) e spazio libero in alto, fino a {@link #SOTTO_ORA}, dove l'orologio scrive l'ora.
+     * piccolo) e tutto sopra {@link #SOPRA_ORA}, perché più in basso scrive l'orologio.
      */
     abstract void corpoPolso(Canvas c);
 
@@ -84,7 +87,12 @@ public abstract class Stile {
 
     /** Immagine per l'orologio. Non cambia finché non ne arriva un'altra: solo orari, mai "minuti fa". */
     public final void disegnaPolso(Canvas c, float lato, Dati dati, long adesso, int ore) {
-        prepara(dati, adesso, adesso, ore, null);
+        disegnaPolso(c, lato, dati, adesso, ore, null);
+    }
+
+    /** @param pausa se presente, al posto dei dati: al polso non deve restare una glicemia che nessuno aggiorna */
+    public final void disegnaPolso(Canvas c, float lato, Dati dati, long adesso, int ore, String pausa) {
+        prepara(pausa == null ? dati : Dati.vuoti(adesso), adesso, adesso, ore, pausa);
         c.drawColor(NERO);
         c.save();
         c.scale(lato / LATO, lato / LATO);
@@ -136,7 +144,7 @@ public abstract class Stile {
 
     /** Orologio: stato, delta e ora della lettura. */
     final String rigaPolso() {
-        if (assente) return "nessun dato";
+        if (assente) return avviso != null ? avviso : "nessun dato";
         String quando = fOra.format(new Date(d.bgTempo));
         if (vecchio) return "scaduta, era delle " + quando;
         String s = bassa ? "BASSA  " : alta ? "ALTA  " : "";
@@ -146,7 +154,7 @@ public abstract class Stile {
 
     /** Orologio: fino a quando fidarsi del numero, da confrontare con l'ora mostrata sopra. */
     final String validita() {
-        if (assente) return "apri AAPS sul telefono";
+        if (assente) return avviso != null ? "nessuna glicemia" : "apri AAPS sul telefono";
         return vecchio ? "in attesa di dati" : "vale fino alle " + fOra.format(new Date(d.bgTempo + SCADENZA));
     }
 
