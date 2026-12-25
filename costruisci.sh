@@ -6,7 +6,10 @@ cd "$(dirname "$0")"
 : "${ANDROID_HOME:?Imposta ANDROID_HOME con il percorso di Android SDK}"
 
 BT=$(ls -d "$ANDROID_HOME"/build-tools/[0-9]* | grep -v -- '-rc' | sort -V | tail -1)
-JAR=$(ls -d "$ANDROID_HOME"/platforms/android-[0-9]*/android.jar | sort -V | tail -1)
+# Solo piattaforme definitive (niente beta o estensioni).
+JAR=$(ls -d "$ANDROID_HOME"/platforms/android-[0-9]*/android.jar | grep -E 'android-[0-9]+(\.[0-9]+)?/' | sort -V | tail -1)
+# Firme che javac richiede per le espressioni lambda, assenti in android.jar.
+LAMBDA=$BT/core-lambda-stubs.jar
 echo "Build-tools: $BT"
 echo "Piattaforma: $JAR"
 
@@ -25,7 +28,7 @@ costruisci() { # cartella, versione minima di Android, nome dell'APK
   # L'app del telefono contiene quella dell'orologio, così se ne scarica una sola.
   [ "$app" = ponte ] && cp apk/orologio-quadrante.apk "$out/assets/orologio.apk"
   "$BT/aapt2" link -I "$JAR" --manifest "$app/AndroidManifest.xml" -A "$out/assets" -o "$out/base.apk" "$out/res.zip"
-  javac -nowarn -encoding UTF-8 -source 8 -target 8 -bootclasspath "$JAR" -d "$out/classi" \
+  javac -nowarn -encoding UTF-8 -source 8 -target 8 -bootclasspath "$JAR:$LAMBDA" -d "$out/classi" \
     $(find comune "$app/src" -name '*.java') 2> >(grep -vE "bootstrap|obsolete|suppress|warning" >&2 || true)
   "$BT/d8" --release --min-api "$min" --lib "$JAR" --output "$out/dex" $(find "$out/classi" -name '*.class')
   (cd "$out/dex" && zip -q -u ../base.apk classes.dex)
