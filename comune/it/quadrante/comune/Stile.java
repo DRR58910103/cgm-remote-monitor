@@ -31,24 +31,29 @@ public abstract class Stile {
     public static final long SCADENZA = 11 * Archivio.MINUTO;
     /** Quanto avanti si mostra la previsione di AAPS. */
     public static final long ANTICIPO = 20 * Archivio.MINUTO;
-    /** Soglie dei colori, in mg/dL. */
-    public static final double BASSA = 70, ALTA = 140, MOLTO_ALTA = 180;
     /**
-     * Misurato su una foto del GT 3 Pro: l'orologio scrive la data fra 277 e 298, l'ora fra 308 e 372 (larga da 147 a
-     * 310), i passi fra 386 e 410. Restano liberi i lati dell'ora e la striscia più in basso.
+     * Misurato su una foto del GT 3 Pro: l'orologio scrive la data fra 277 e 298 e l'ora fra 308 e 372 (larga da 147 a
+     * 310). Restano liberi i lati dell'ora e tutto lo spazio sotto; i passi li scrive l'app, più grandi.
      */
     public static final float SOPRA_ORA = 272;
+    /** Le due pagine di ogni stile, da alternare con un tocco. */
+    public static final int SGUARDO = 0, GRAFICI = 1;
     /** Finestre del grafico fra cui scegliere. */
     public static final int[] FINESTRE_ORE = {3, 6, 1};
 
     static final float C = LATO / 2;
-    /** Centri degli spazi liberi ai lati dell'ora, e base della riga più in basso. */
-    static final float SINISTRA = 88, DESTRA = 378, SOTTO = 438;
+    /** Centri degli spazi liberi ai lati dell'ora. */
+    static final float SINISTRA = 93, DESTRA = 372;
+    static final int GRANO = 0xFFF0CFA0; // carboidrati
     static final int NERO = 0xFF000000, BIANCO = 0xFFFFFFFF;
-    static final int GIALLO = 0xFFFFD60A, ROSSO = 0xFFFF453A, IN_SOGLIA = 0xFF30D158;
-    /** Righe a 70, 140 e 180: tinte pallide e smorzate, si vedono senza competere con la linea. */
-    static final int[] PALLIDI = {0xFF94686A, 0xFF8F885F, 0xFF94686A};
-    static final double[] SOGLIE = {BASSA, ALTA, MOLTO_ALTA};
+    /** Colore delle scritte che avvisano di un dato vecchio. */
+    int attento = 0xFFFFD60A;
+    /** Righe delle tre soglie: tinte pallide e smorzate, si vedono senza competere con la linea. */
+    final int[] pallidi = new int[3];
+    /** Colori scelti per le quattro fasce, dalla bassa alla molto alta, nel tono dello stile. */
+    final int[] fasce = new int[4];
+    Aspetto v;
+    double[] soglie;
 
     final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     final Path via = new Path();
@@ -77,17 +82,40 @@ public abstract class Stile {
         b = forte == null ? null : f.apri(forte + ".ttf");
     }
 
+    /** Colori dello stile: testo, testo secondario, IOB, SMB, evidenza, sfondo dei grafici. */
+    float libero = 227; // raggio lasciato libero dalle decorazioni sul bordo
+    int testo = BIANCO, tenue, iob, smb, evidenza, sfondo = NERO;
+
+    final void colori(int testo, int tenue, int iob, int smb, int evidenza, int sfondo) {
+        this.testo = testo;
+        this.tenue = tenue;
+        this.iob = iob;
+        this.smb = smb;
+        this.evidenza = evidenza;
+        this.sfondo = sfondo;
+    }
+
     public abstract String nome();
 
-    abstract void corpo(Canvas c);
+    /** Colpo d'occhio: il numero più grande possibile e poco altro. */
+    abstract void sguardo(Canvas c);
+
+    /** Un solo grafico alto: glicemia, previsione, target, IOB, SMB, boli e carboidrati. */
+    abstract void grafici(Canvas c);
 
     /** @param pausa se presente, al posto dei dati: al polso non deve restare una glicemia che nessuno aggiorna */
-    public final void disegna(Canvas c, float lato, Dati dati, long adesso, int ore, String pausa) {
-        prepara(pausa == null ? dati : Dati.vuoti(adesso), adesso, ore, pausa);
+    public final void disegna(Canvas c, float lato, Dati dati, long adesso, Aspetto aspetto, String pausa) {
+        v = aspetto;
+        soglie = v.soglie.valori;
+        for (int i = 0; i < 4; i++) fasce[i] = tono(v.soglie.colori[i]);
+        for (int i = 0; i < 3; i++) pallidi[i] = mischia(fasce[i == 0 ? 0 : i + 1], 0xFF76767A, .78f);
+        prepara(pausa == null ? dati : Dati.vuoti(adesso), adesso, v.ore, pausa);
         c.drawColor(NERO);
         c.save();
         c.scale(lato / LATO, lato / LATO);
-        corpo(c);
+        if (v.pagina == GRAFICI) grafici(c);
+        else sguardo(c);
+        piede(c);
         c.restore();
     }
 
@@ -98,9 +126,9 @@ public abstract class Stile {
         this.avviso = avviso;
         assente = Double.isNaN(d.bg) || d.bgTempo == 0;
         vecchio = assente || adesso - d.bgTempo > SCADENZA;
-        bassa = !vecchio && d.bg < BASSA;
-        alta = !vecchio && d.bg > ALTA;
-        moltoAlta = !vecchio && d.bg > MOLTO_ALTA;
+        bassa = !vecchio && d.bg < soglie[0];
+        alta = !vecchio && d.bg > soglie[1];
+        moltoAlta = !vecchio && d.bg > soglie[2];
         bgTesto = assente ? "– –" : Formati.valore(d.bg, d.mmol);
         prevista = vecchio ? Double.NaN : d.prevista(d.bgTempo + ANTICIPO);
         inizio = adesso - ore * 60 * Archivio.MINUTO;
@@ -128,7 +156,7 @@ public abstract class Stile {
             smbSomma += b.u;
         }
         gMin = 40;
-        gMax = 200;
+        gMax = Math.max(200, soglie[2] + 15);
         for (Dati.Punto q : d.letture) if (dentro(q.t)) gMax = Math.max(gMax, q.u + 10);
         if (!Double.isNaN(prevista)) gMax = Math.max(gMax, prevista + 10);
     }
@@ -140,37 +168,121 @@ public abstract class Stile {
         if (assente) return avviso != null ? avviso : "nessun dato";
         String quando = fOra.format(new Date(d.bgTempo));
         if (vecchio) return "scaduta, era delle " + quando;
-        String s = bassa ? "BASSA  " : moltoAlta ? "ALTA  " : ""; // lo stesso rosso: lo dice la parola
+        String s = bassa ? "BASSA  " : moltoAlta ? "ALTA  " : ""; // i due colori possono essere uguali: lo dice la parola
         if (!Double.isNaN(d.delta)) s += Formati.variazione(d.delta, d.mmol) + "   ";
         return s + "ore " + quando;
     }
 
     /** Fino a quando fidarsi del numero, da confrontare con l'ora mostrata dall'orologio. */
     final String validita() {
-        if (assente) return avviso != null ? "nessuna glicemia" : "apri AAPS sul telefono";
+        if (assente) return avviso != null ? "nessuna glicemia" : "apri AAPS";
         return vecchio ? "in attesa di dati" : "vale fino alle " + fOra.format(new Date(d.bgTempo + SCADENZA));
     }
 
     /** Previsione di AAPS con l'ora a cui si riferisce, "" se manca. */
     final String previsione() {
-        return Double.isNaN(prevista) ? "" : "prev. " + Formati.valore(prevista, d.mmol) + " alle " + fOra.format(new Date(d.bgTempo + ANTICIPO));
+        return Double.isNaN(prevista) ? "" : "prevista " + Formati.valore(prevista, d.mmol) + " alle " + fOra.format(new Date(d.bgTempo + ANTICIPO));
     }
 
-    final int stato(int normale, int rosso, int ambra, int grigio) {
-        return vecchio ? grigio : bassa || moltoAlta ? rosso : alta ? ambra : normale;
-    }
-
-    /** Colore del numero: lo stesso della linea in quel punto. */
+    /** Colore del numero: quello dello stile nelle soglie, fuori quello della linea in quel punto. */
     final int colore(int normale) {
-        return stato(normale, ROSSO, GIALLO, 0xFF98989F);
+        return vecchio ? 0xFF98989F : fuori() ? fasce[v.soglie.fascia(d.bg)] : normale;
+    }
+
+    final boolean fuori() {
+        return bassa || alta;
+    }
+
+    /** Il colore scelto nell'app adattato allo stile: di norma così com'è. */
+    int tono(int colore) {
+        return colore;
+    }
+
+    /** Media pesata di due colori; q è il peso del secondo. */
+    static int mischia(int a, int b, float q) {
+        int k = 0xFF;
+        for (int s = 16; s >= 0; s -= 8) k = k << 8 | Math.round((a >> s & 255) * (1 - q) + (b >> s & 255) * q);
+        return k;
     }
 
     /** Se vero le linee escono scure: serve a disegnarne l'alone. */
     boolean alone;
 
-    final int zona(double mgdl, int normale) {
-        int k = mgdl < BASSA || mgdl > MOLTO_ALTA ? ROSSO : mgdl > ALTA ? GIALLO : normale;
+    final int zona(double mgdl) {
+        int k = fasce[v.soglie.fascia(mgdl)];
         return alone ? NERO | (k >> 16 & 255) / 3 << 16 | (k >> 8 & 255) / 3 << 8 | (k & 255) / 3 : k;
+    }
+
+    /** Per la pagina dei grafici, dove c'è una sola riga. */
+    final String rigaBreve() {
+        if (vecchio) return assente ? riga() : "scaduta, ore " + fOra.format(new Date(d.bgTempo));
+        String fine = fOra.format(new Date(d.bgTempo + SCADENZA));
+        if (bassa || moltoAlta) return (bassa ? "BASSA " : "ALTA ") + fOra.format(new Date(d.bgTempo)) + ", vale fino " + fine;
+        return "ore " + fOra.format(new Date(d.bgTempo)) + ", vale fino alle " + fine;
+    }
+
+    final String targetTesto() {
+        if (Double.isNaN(d.altro.target)) return "";
+        return "Target " + Formati.valore(d.altro.target, d.mmol) + (temporaneo() ? " fino " + fOra.format(new Date(d.altro.targetA)) : "");
+    }
+
+    final boolean temporaneo() {
+        return d.altro.targetA > adesso;
+    }
+
+    final String passiTesto() {
+        return d.altro.passi < 0 ? "" : String.format(Locale.ITALY, "%,d passi", d.altro.passi);
+    }
+
+    // ---- parti comuni a tutti gli stili: stesso dato, stesso posto ----
+
+    /** Ai lati e sotto l'ora: insulina a sinistra, basale a destra, poi target e passi. */
+    void piede(Canvas c) {
+        Dati.Altro x = d.altro;
+        boolean basale = !Double.isNaN(x.basale), temporanea = basale && x.percento >= 0;
+        String unita = basale ? Formati.numero(x.basale) : "–";
+        lato(c, SINISTRA, 97, "IOB", iobTesto.replace(" U", ""), "SMB " + smbTesto.replace(" U", ""), iob, smb);
+        lato(c, DESTRA, 94, "Basale", temporanea ? x.percento + "%" : unita, temporanea ? unita + " U/h" : basale ? "U/h" : "", testo, tenue);
+        String s = targetTesto();
+        if (!s.isEmpty()) {
+            if (v.passiOrologio) {
+                adatta(c, s, C, 442, 22, 166, b, temporaneo() ? evidenza : tenue);
+                return;
+            }
+            float w = Math.min(276, misura(s, 27, b));
+            if (temporaneo()) {
+                riempi(evidenza);
+                riquadro(c, C - w / 2 - 14, 382, C + w / 2 + 14, 416, 17);
+            }
+            adatta(c, s, C, 409, 27, 276, b, temporaneo() ? NERO : tenue);
+        }
+        if (!v.passiOrologio) adatta(c, passiTesto(), C, 443, 28, 158, b, testo);
+    }
+
+    private void lato(Canvas c, float x, float largo, String nome, String valore, String sotto, int colore, int coloreSotto) {
+        adatta(c, nome, x, 303, 23, largo, a, tenue);
+        adatta(c, valore, x, 333, 34, 94, b, colore);
+        adatta(c, sotto, x, 359, 24, largo, a, coloreSotto);
+    }
+
+    /** Testata della pagina dei grafici: numero e, sotto, ora e scadenza. */
+    final void testata(Canvas c, int colore, int coloreRiga) {
+        glicemia(c, C, 78, 78, 240, colore);
+        adatta(c, rigaBreve(), C, 107, 25, 350, a, vecchio ? attento : coloreRiga);
+    }
+
+    /** Il grafico alto: glicemia nei due terzi superiori, insulina e carboidrati sotto, stesso asse del tempo. */
+    final void grafico(Canvas c, float x0, float x1, float alto, float basso) {
+        float h = basso - alto;
+        insulinici(c, Piano.dritto(x0, x1, basso - h * .3f, basso));
+        glicemie(c, Piano.dritto(x0, x1, alto, basso - h * .36f), 5, sfondo);
+    }
+
+    final void insulinici(Canvas c, Piano q) {
+        insulina(c, q, iob, NERO | (iob >> 16 & 255) / 3 << 16 | (iob >> 8 & 255) / 3 << 8 | (iob & 255) / 3, 3, sfondo);
+        smb(c, q, smb, 5);
+        segni(c, q, .42f, 23, testo, sfondo, false);
+        segni(c, q, 1f, 23, GRANO, sfondo, true);
     }
 
     // ---- posizione dei dati ----
@@ -246,53 +358,64 @@ public abstract class Stile {
     }
 
     /**
-     * Linea della glicemia sulle righe delle soglie: verde fra 70 e 140, gialla fino a 180, rossa sotto 70 e sopra 180. Il colore cambia nel punto
+     * Linea della glicemia sulle righe delle soglie: un colore per fascia, uguale in tutti gli stili. Il colore cambia nel punto
      * esatto in cui attraversa la soglia. Seguono, a puntini, i 20 minuti previsti da AAPS.
      */
-    final void glicemie(Canvas c, Piano q, int normale, float spessore, int sfondo) {
-        if (!alone) soglie(c, q);
+    final void glicemie(Canvas c, Piano q, float spessore, int sfondo) {
+        if (!alone) {
+            soglie(c, q);
+            if (temporaneo()) {
+                float v = quantaGlicemia(d.altro.target), da = quando(Math.max(inizio, d.altro.targetDa));
+                for (float t = da; t < 1; t += .022f) {
+                    parti(q, t, v);
+                    vai(q, t, v, Math.min(1, t + .012f), v);
+                    traccia(evidenza, 3, false);
+                    c.drawPath(via, p);
+                }
+            }
+        }
         for (int[] t : tratti(d.letture)) {
-            for (int k = t[0]; k < t[1]; k++) pezzo(c, q, d.letture[k], d.letture[k + 1], normale, spessore);
-            if (t[0] == t[1]) punto(c, q, d.letture[t[0]], spessore * .8f, normale);
+            for (int k = t[0]; k < t[1]; k++) pezzo(c, q, d.letture[k], d.letture[k + 1], spessore);
+            if (t[0] == t[1]) punto(c, q, d.letture[t[0]], spessore * .8f);
         }
         if (vecchio) return;
         for (int i = 1; i <= 4 && !Double.isNaN(prevista); i++) {
             long t = d.bgTempo + i * ANTICIPO / 4;
             double v = d.prevista(t);
-            if (!Double.isNaN(v)) punto(c, q, new Dati.Punto(t, v), spessore * .55f, normale);
+            if (!Double.isNaN(v)) punto(c, q, new Dati.Punto(t, v), spessore * .55f);
         }
         riempi(sfondo);
         q.punto(quando(d.bgTempo), quantaGlicemia(d.bg));
         c.drawCircle(q.x, q.y, spessore * 1.5f + 1, p);
-        punto(c, q, new Dati.Punto(d.bgTempo, d.bg), spessore * 1.15f, normale);
+        punto(c, q, new Dati.Punto(d.bgTempo, d.bg), spessore * 1.15f);
     }
 
-    private void punto(Canvas c, Piano q, Dati.Punto a, float raggio, int normale) {
-        riempi(zona(a.u, normale));
+    private void punto(Canvas c, Piano q, Dati.Punto a, float raggio) {
+        riempi(zona(a.u));
         q.punto(quando(a.t), quantaGlicemia(a.u));
         c.drawCircle(q.x, q.y, raggio, p);
     }
 
-    private void pezzo(Canvas c, Piano q, Dati.Punto a, Dati.Punto b, int normale, float spessore) {
+    private void pezzo(Canvas c, Piano q, Dati.Punto a, Dati.Punto b, float spessore) {
         // Frazioni del tratto in cui si attraversa una soglia, in ordine
         double prima = 0;
-        double[] tagli = new double[SOGLIE.length + 1];
-        for (int i = 0; i < SOGLIE.length; i++) tagli[i] = (SOGLIE[b.u > a.u ? i : SOGLIE.length - 1 - i] - a.u) / (b.u - a.u);
-        tagli[SOGLIE.length] = 1;
+        double[] tagli = new double[4];
+        for (int i = 0; i < 3; i++) tagli[i] = (soglie[b.u > a.u ? i : 2 - i] - a.u) / (b.u - a.u);
+        tagli[3] = 1;
         for (double s : tagli) {
             if (!(s > prima && s <= 1)) continue;
             double u0 = a.u + (b.u - a.u) * prima, u1 = a.u + (b.u - a.u) * s;
             float t0 = quando(a.t + (long) ((b.t - a.t) * prima)), t1 = quando(a.t + (long) ((b.t - a.t) * s));
             parti(q, t0, quantaGlicemia(u0));
             vai(q, t0, quantaGlicemia(u0), t1, quantaGlicemia(u1));
-            traccia(zona((u0 + u1) / 2, normale), spessore, true);
+            traccia(zona((u0 + u1) / 2), spessore, true);
             c.drawPath(via, p);
             prima = s;
         }
     }
 
     final void soglie(Canvas c, Piano q) {
-        for (int i = 0; i < SOGLIE.length; i++) orizzonte(c, q, quantaGlicemia(SOGLIE[i]), PALLIDI[i], 1.6f);
+        for (int i = 0; i < 3; i++) orizzonte(c, q, quantaGlicemia(soglie[i]), pallidi[i], 1.6f);
     }
 
     final void orizzonte(Canvas c, Piano q, float v, int colore, float spessore) {
@@ -357,51 +480,60 @@ public abstract class Stile {
         c.drawLine(x, y, q.x, q.y, p);
     }
 
-    /** Boli non SMB: rombo con la dose accanto; quelli vicini condividono una somma, "4+1,5". */
-    final void boli(Canvas c, Piano q, float v, float corpo, int colore, int sfondo) {
+    /** Boli non SMB (rombo, "4+1,5") o carboidrati (disco, "45 g"), con la quantità accanto; i vicini condividono l'etichetta. */
+    final void segni(Canvas c, Piano q, float v, float corpo, int colore, int sfondo, boolean carboidrati) {
+        List<Dati.Punto> l = new ArrayList<>();
+        if (carboidrati) for (Dati.Punto x : d.altro.carboidrati) l.add(x);
+        else for (Dati.Bolo x : d.boli) if (!x.smb) l.add(new Dati.Punto(x.t, x.u));
         float lungo = q.lungo(v);
-        int i = d.boli.length - 1;
+        int i = l.size() - 1;
         while (i >= 0) {
-            Dati.Bolo bolo = d.boli[i--];
-            if (bolo.smb || !dentro(bolo.t)) continue;
-            float destra = quando(bolo.t) * lungo, sinistra = destra;
-            String s = Formati.numero(bolo.u);
-            double somma = bolo.u;
+            Dati.Punto x = l.get(i--);
+            if (!dentro(x.t)) continue;
+            float destra = quando(x.t) * lungo, sinistra = destra;
+            String s = Formati.numero(x.u);
+            double somma = x.u;
             int quanti = 1;
-            rombo(c, q, bolo.t, v, colore);
-            for (; i >= 0 && dentro(d.boli[i].t); i--) {
-                if (d.boli[i].smb) continue;
-                float x = quando(d.boli[i].t) * lungo;
-                if (sinistra - x > 60) break;
-                sinistra = x;
-                rombo(c, q, d.boli[i].t, v, colore);
-                somma += d.boli[i].u;
-                s = Formati.dosi(s, d.boli[i].u, somma, ++quanti);
+            segno(c, q, x.t, v, colore, carboidrati);
+            for (; i >= 0 && dentro(l.get(i).t); i--) {
+                float k = quando(l.get(i).t) * lungo;
+                if (sinistra - k > 70) break;
+                sinistra = k;
+                segno(c, q, l.get(i).t, v, colore, carboidrati);
+                somma += l.get(i).u;
+                s = Formati.dosi(s, l.get(i).u, somma, ++quanti);
             }
-            float w = misura(s, corpo, b), da = destra + 11 + w > lungo ? sinistra - 11 - w : destra + 11;
-            // Senza posto resta il solo rombo: una dose coperta a metà si leggerebbe male.
+            if (carboidrati) s = Formati.numero(somma) + " g";
+            float w = misura(s, corpo, b), da = destra + 13 + w > lungo ? sinistra - 13 - w : destra + 13;
+            // Senza posto resta il solo segno: una dose coperta a metà si leggerebbe male.
             if (da < 0) continue;
             float t = (da + w / 2) / lungo;
+            // In fondo agli anelli la scritta finirebbe sui testi al centro: resta il segno.
+            if (Math.abs(q.gradi(t)) > 76) continue;
             q.punto(t, v);
-            float x = q.x, y = q.y;
+            float cx = q.x, cy = q.y;
             c.save();
-            c.rotate(q.gradi(t), x, y);
+            c.rotate(q.gradi(t), cx, cy);
             riempi(sfondo);
-            riquadro(c, x - w / 2 - 3, y - corpo * .52f, x + w / 2 + 3, y + corpo * .52f, 5);
-            testo(c, s, x, y + corpo * .35f, corpo, b, colore, Paint.Align.CENTER);
+            riquadro(c, cx - w / 2 - 3, cy - corpo * .44f, cx + w / 2 + 3, cy + corpo * .44f, 5);
+            testo(c, s, cx, cy + corpo * .35f, corpo, b, colore, Paint.Align.CENTER);
             c.restore();
         }
     }
 
-    private void rombo(Canvas c, Piano q, long t, float v, int colore) {
+    private void segno(Canvas c, Piano q, long t, float v, int colore, boolean disco) {
         q.punto(quando(t), v);
-        via.reset();
-        via.moveTo(q.x, q.y - 8);
-        via.lineTo(q.x + 7, q.y);
-        via.lineTo(q.x, q.y + 8);
-        via.lineTo(q.x - 7, q.y);
-        via.close();
         riempi(colore);
+        if (disco) {
+            c.drawCircle(q.x, q.y, 7.5f, p);
+            return;
+        }
+        via.reset();
+        via.moveTo(q.x, q.y - 9);
+        via.lineTo(q.x + 8, q.y);
+        via.lineTo(q.x, q.y + 9);
+        via.lineTo(q.x - 8, q.y);
+        via.close();
         c.drawPath(via, p);
     }
 
@@ -463,28 +595,19 @@ public abstract class Stile {
         testo(c, valore, x + n, y, corpo, b, coloreB, Paint.Align.LEFT);
     }
 
-    /** IOB a sinistra e ultimo SMB a destra dell'ora scritta dall'orologio. */
-    final void lati(Canvas c, int nomi, int iob, int smb) {
-        lato(c, SINISTRA, "IOB", iobTesto, "", nomi, iob);
-        lato(c, DESTRA, "SMB", smbTesto, smbOra, nomi, smb);
-    }
-
-    final void lato(Canvas c, float x, String nome, String valore, String sotto, int nomi, int colore) {
-        testo(c, nome, x, 316, 20, a, nomi, Paint.Align.CENTER);
-        adatta(c, valore.replace(" U", ""), x, 344, 27, 78, b, colore);
-        adatta(c, sotto, x, 368, 19, 78, a, nomi);
-    }
-
     /** Glicemia centrata in cx con la freccia a destra; se il dato è scaduto la barra. */
     final void glicemia(Canvas c, float cx, float base, float corpo, float largo, int colore) {
         if (d.mmol) { // la virgola scende sotto la riga
             corpo *= .88f;
             base -= corpo * .08f;
         }
-        // Le cifre in alto non devono uscire dal bordo tondo.
-        float su = C - base + corpo * .74f;
-        if (cx == C) largo = Math.min(largo, 2 * (float) Math.sqrt(228 * 228 - su * su));
         float w = misura(bgTesto, corpo, b), k = corpo / 100, coda = conFreccia() ? (frecciaDoppia() ? 78 : 56) * k : 0;
+        if (cx == C) {
+            // Le cifre in alto non devono uscire dal bordo tondo; la freccia, più bassa, può stare più in fuori.
+            cx += coda * .2f;
+            float su = C - base + corpo * .74f, posto = 2 * (float) Math.sqrt(Math.max(1, libero * libero - su * su));
+            if (w + coda * .6f > posto) largo = Math.min(largo, posto * (w + coda) / (w + coda * .6f));
+        }
         if (w + coda > largo) {
             float s = largo / (w + coda);
             corpo *= s;

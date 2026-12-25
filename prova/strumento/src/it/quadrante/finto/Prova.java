@@ -12,11 +12,13 @@ import java.io.FileOutputStream;
 import java.util.concurrent.Callable;
 
 import io.github.escosis.hwtfaceswap.transport.WatchConnection;
+import it.quadrante.comune.Dati;
 import it.quadrante.comune.Ritmo;
 import it.quadrante.orologio.Consumo;
 import it.quadrante.orologio.Diario;
 import it.quadrante.orologio.Galleria;
 import it.quadrante.orologio.ServizioOrologio;
+import it.quadrante.ponte.Deposito;
 import it.quadrante.ponte.Notifiche;
 
 /** Percorso completo su Android: dati di AAPS, servizio, collegamento, immagine ricevuta dall'orologio simulato. */
@@ -141,6 +143,24 @@ public final class Prova extends Instrumentation {
             ServizioOrologio.prova(c);
             esito("riprovando ne trova un altro", immagini(19, 60) && attendi(20, this::restituito) && m.galleria.size() == 1 && !Galleria.aMano(c));
             Notifiche.scelte(c).edit().putInt("stile", 0).commit();
+
+            Notifiche.scelte(c).edit().putInt("pagina", 1).putInt("soglia0", 80).putInt("soglia1", 150).putInt("colore1", 0xFF64C8FF).commit();
+            ServizioOrologio.prova(c);
+            Dati.Altro x = Deposito.apri(c).istantanea(System.currentTimeMillis()).altro;
+            esito("pagina dei grafici con soglie e colori scelti", immagini(20, 60) && attendi(20, this::restituito));
+            salva("polso-9-grafici");
+            esito("passi, target e basale: " + x.passi + ", " + x.target + ", " + x.percento + "%", x.passi == 5581 && x.target == 140 && x.percento == 120
+                    && x.carboidrati.length > 0 && m.datoSotto == 8);
+            m.senzaPassi = true;
+            Notifiche.scelte(c).edit().putInt("pagina", 0).remove("soglia0").remove("soglia1").remove("colore1").commit();
+            ServizioOrologio.prova(c);
+            esito("orologio che non dice i passi: il quadrante arriva lo stesso", immagini(21, 60) && attendi(20, this::restituito));
+            m.senzaPassi = false;
+            int chiesti = m.passiChiesti;
+            Notifiche.scelte(c).edit().putBoolean("passiOrologio", true).commit();
+            ServizioOrologio.prova(c);
+            esito("passi scritti dall'orologio", immagini(22, 60) && attendi(20, this::restituito) && m.passiChiesti == chiesti && m.datoSotto == 0);
+            Notifiche.scelte(c).edit().remove("passiOrologio").commit();
 
             String r = Diario.completo(c, "prova");
             esito("registro senza dati riservati", !r.contains("AA:BB") && !r.contains("482913")

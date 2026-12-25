@@ -29,6 +29,25 @@ public final class Dati {
         }
     }
 
+    /** Terapia in corso e passi: tutto facoltativo, assente finché la fonte non lo manda. */
+    public static final class Altro {
+        /** Target in uso in mg/dL, NaN se ignoto; se è temporaneo, inizio e fine (altrimenti 0). */
+        public double target = Double.NaN;
+        public long targetDa, targetA;
+        /** Basale in corso in U/h, NaN se ignota, e quanto vale rispetto al profilo (-1 se non è temporanea). */
+        public double basale = Double.NaN;
+        public int percento = -1;
+        /** Passi di oggi letti dall'orologio, -1 se ignoti. */
+        public int passi = -1;
+        /** Carboidrati in grammi. */
+        public Punto[] carboidrati = new Punto[0];
+
+        /** Cambia quando un target temporaneo comincia, finisce o viene modificato. */
+        public String firma(long adesso) {
+            return targetA > adesso ? Math.round(target) + "/" + targetA : "";
+        }
+    }
+
     private static final int VERSIONE = 1;
 
     /** Ora del telefono quando l'istantanea è stata creata. */
@@ -71,6 +90,8 @@ public final class Dati {
         this.letture = letture;
         this.previste = previste;
     }
+
+    public Altro altro = new Altro();
 
     /** Glicemia prevista da AAPS all'istante t, NaN se la previsione non ci arriva. */
     public double prevista(long t) {

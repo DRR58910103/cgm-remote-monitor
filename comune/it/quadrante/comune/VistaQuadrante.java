@@ -11,31 +11,29 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 
-/** Anteprima dell'immagine per l'orologio, con data, ora e passi dove li scriverà lui. */
+/** Anteprima dell'immagine per l'orologio, con data e ora dove le scriverà lui. */
 public final class VistaQuadrante extends View {
 
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path tondo = new Path();
     private Stile stile;
-    private int indice = -1, ore = 3;
+    private Aspetto aspetto;
+    private int indice = -1;
     private Dati dati = Dati.vuoti(0);
 
-    public VistaQuadrante(Context c, int stile) {
+    public VistaQuadrante(Context c, Aspetto a) {
         super(c);
-        stile(stile);
+        mostra(dati, a);
     }
 
-    public void mostra(Dati d, int ore) {
+    public void mostra(Dati d, Aspetto a) {
         dati = d;
-        this.ore = ore;
-        invalidate();
-    }
-
-    public void stile(int quale) {
-        if (quale == indice) return;
-        indice = quale;
-        stile = Stili.crea(quale, f -> Typeface.createFromAsset(getContext().getAssets(), f));
-        setContentDescription("Quadrante " + stile.nome());
+        aspetto = a;
+        if (a.stile != indice) {
+            indice = a.stile;
+            stile = Stili.crea(indice, f -> Typeface.createFromAsset(getContext().getAssets(), f));
+            setContentDescription("Quadrante " + stile.nome());
+        }
         invalidate();
     }
 
@@ -58,14 +56,14 @@ public final class VistaQuadrante extends View {
         tondo.reset();
         tondo.addCircle(lato / 2, lato / 2, lato / 2, Path.Direction.CW);
         c.clipPath(tondo);
-        stile.disegna(c, lato, dati, ora, ore, null);
+        stile.disegna(c, lato, dati, ora, aspetto, null);
         c.restore();
         p.setColor(0xFFD9DCE3);
         p.setTextAlign(Paint.Align.CENTER);
         // Misure prese sulla foto di un GT 3 Pro.
         scrivi(c, "EEE d", ora, 298, 27, 1, k);
         scrivi(c, "HH:mm", ora, 372, 90, .72f, k);
-        scrivi(c, "'passi'", ora, 410, 27, 1, k);
+        if (aspetto.passiOrologio) scrivi(c, "'passi'", ora, 410, 27, 1, k);
     }
 
     private void scrivi(Canvas c, String formato, long ora, float base, float corpo, float stretto, float k) {

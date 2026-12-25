@@ -9,7 +9,7 @@ final class StileMatrice extends Stile {
         super(null, null, null);
     }
 
-    private static final String SEGNI = " 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ+–±:,.…ÈÀ";
+    private static final String SEGNI = " 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ+–±:,.…ÈÀ%/";
     /** 5 colonne per segno, bit 0 in alto. */
     private static final int[][] PUNTI = {
             {0, 0, 0, 0, 0}, {62, 65, 65, 65, 62}, {0, 66, 127, 64, 0}, {98, 81, 73, 73, 70}, {34, 65, 73, 73, 54},
@@ -20,7 +20,8 @@ final class StileMatrice extends Stile {
             {62, 65, 65, 65, 62}, {127, 9, 9, 9, 6}, {62, 65, 81, 33, 94}, {127, 9, 25, 41, 70}, {38, 73, 73, 73, 50},
             {1, 1, 127, 1, 1}, {63, 64, 64, 64, 63}, {31, 32, 64, 32, 31}, {63, 64, 56, 64, 63}, {99, 20, 8, 20, 99},
             {7, 8, 112, 8, 7}, {97, 81, 73, 69, 67}, {8, 8, 62, 8, 8}, {8, 8, 8, 8, 8}, {68, 68, 95, 68, 68},
-            {0, 0, 54, 0, 0}, {0, 80, 48, 0, 0}, {0, 96, 96, 0, 0}, {64, 0, 64, 0, 64}, {127, 73, 73, 73, 65}, {126, 9, 9, 9, 126}};
+            {0, 0, 54, 0, 0}, {0, 80, 48, 0, 0}, {0, 96, 96, 0, 0}, {64, 0, 64, 0, 64}, {127, 73, 73, 73, 65}, {126, 9, 9, 9, 126},
+            {35, 19, 8, 100, 98}, {32, 16, 8, 4, 2}};
     private static final int SPENTO = 0xFF20201D, ACCESO = 0xFFFFF6DC, TENUE = 0xFFB9B29C;
     private static final int IOB = 0xFF4DB7FF, SMB = 0xFFFF7A3D;
     /** Passo della griglia dei grafici e delle cifre grandi. */
@@ -31,27 +32,49 @@ final class StileMatrice extends Stile {
         return "Matrice";
     }
 
-    @Override
-    void corpo(Canvas c) {
-        int colore = stato(ACCESO, 0xFFFF6B6B, 0xFFFFC23D, 0xFF8E897A);
-        glicemia(c, colore, 34);
-        scritta(c, riga(), C, 130, 3, vecchio ? 0xFFFFC23D : colore);
-        scritta(c, validita(), C, 157, 2.8f, IOB);
-        grafici(c, 57, C - 57 * G / 2, 187, 240);
-        scritta(c, "IOB", SINISTRA, 298, 2.6f, IOB);
-        scritta(c, iobTesto.replace(" U", ""), SINISTRA, 326, 3.2f, ACCESO);
-        scritta(c, "SMB", DESTRA, 298, 2.6f, SMB);
-        scritta(c, smbTesto.replace(" U", ""), DESTRA, 326, 3.2f, ACCESO);
-        scritta(c, smbOra, DESTRA, 358, 2.4f, TENUE);
-        scritta(c, previsione().split(" alle")[0], C, 418, 2.6f, ACCESO);
+    private int numero() {
+        return vecchio ? 0xFF8E897A : colore(ACCESO);
     }
 
-    private void glicemia(Canvas c, int colore, float y) {
+    @Override
+    void sguardo(Canvas c) {
+        glicemia(c, numero(), 38, frecciaDoppia() && !vecchio ? 6.6f : 7.4f);
+        scritta(c, riga(), C, 157, 3.4f, vecchio ? 0xFFFFC23D : numero());
+        scritta(c, validita(), C, 197, 3.4f, IOB);
+        scritta(c, previsione(), C, 237, 3, TENUE);
+    }
+
+    @Override
+    void grafici(Canvas c) {
+        glicemia(c, numero(), 24, 4);
+        scritta(c, rigaBreve().replace(" alle", ""), C, 90, 3, vecchio ? 0xFFFFC23D : IOB);
+        grafici(c, 57, C - 57 * G / 2, 122, 236);
+    }
+
+    @Override
+    void piede(Canvas c) {
+        Dati.Altro x = d.altro;
+        boolean basale = !Double.isNaN(x.basale), temporanea = basale && x.percento >= 0;
+        String unita = basale ? Formati.numero(x.basale) : "–";
+        scritta(c, "IOB", SINISTRA - 2, 288, 2.8f, TENUE);
+        scritta(c, iobTesto.replace(" U", ""), SINISTRA, 316, 3.8f, IOB);
+        scritta(c, "SMB " + smbTesto.replace(" U", ""), SINISTRA + 2, 352, 2.3f, SMB);
+        scritta(c, "BASALE", DESTRA + 2, 288, 2.6f, TENUE);
+        scritta(c, temporanea ? x.percento + "%" : unita, DESTRA, 316, 3.8f, ACCESO);
+        scritta(c, temporanea ? unita + " U/H" : basale ? "U/H" : "", DESTRA, 352, 2.3f, TENUE);
+        if (v.passiOrologio) {
+            scritta(c, targetTesto().replace("Target", "T"), C, 420, 2.4f, temporaneo() ? 0xFF7ED957 : TENUE);
+            return;
+        }
+        scritta(c, targetTesto().replace("Target", "T"), C, 387, 3.2f, temporaneo() ? 0xFF7ED957 : TENUE);
+        scritta(c, passiTesto(), C, 422, 3, ACCESO);
+    }
+
+    private void glicemia(Canvas c, int colore, float y, float g) {
         int lettere = bgTesto.length(), celle = 0;
         for (int i = 0; i < lettere; i++) celle += largo(bgTesto.charAt(i)) + 1;
-        float g = d.mmol && !assente && lettere > 3 ? 5.6f : 6.4f;
-        float coda = conFreccia() ? 62 : 0;
-        float x = C - ((celle - 1) * 2 * g + coda) / 2, x0 = x;
+        float coda = conFreccia() ? 9.7f * g : 0;
+        float x = C - ((celle - 1) * 2 * g + coda * .7f) / 2, x0 = x;
         for (int i = 0; i < lettere; i++) {
             int[] s = segno(bgTesto.charAt(i));
             int da = largo(bgTesto.charAt(i)) == 5 ? 0 : 1;
@@ -66,15 +89,15 @@ final class StileMatrice extends Stile {
             c.drawLine(x0 - 8, y + 7 * g, x - 2 * g + 8, y + 7 * g, p);
         }
         if (conFreccia()) {
-            float cx = x - 2 * g + 38;
-            freccia(c, cx, y + 7 * g, 15, 6, colore);
-            if (frecciaDoppia()) freccia(c, cx + 20, y + 7 * g, 15, 6, colore);
+            float cx = x - 2 * g + 6 * g;
+            freccia(c, cx, y + 7 * g, 2.4f * g, .95f * g, colore);
+            if (frecciaDoppia()) freccia(c, cx + 3.2f * g, y + 7 * g, 2.4f * g, .95f * g, colore);
         }
     }
 
     /** In alto la glicemia, una colonna per intervallo, poi gli SMB; i puntini oltre l'ultima lettura sono la previsione. */
     private void grafici(Canvas c, int n, float x0, float y0, float y1) {
-        int alti = Math.round((y1 - y0 - 4) / G), bassi = 4;
+        int alti = Math.round((y1 - y0 - 4) / G), bassi = 5;
         double[] smb = smbColonne(n);
         double max = 0;
         for (double v : smb) max = Math.max(max, v);
@@ -86,12 +109,16 @@ final class StileMatrice extends Stile {
             for (int j = 0; j < alti; j++) {
                 boolean acceso = futuro ? j == riga : j <= riga;
                 int riposo = SPENTO;
-                for (int s = 0; s < SOGLIE.length; s++) if (j == (int) (quantaGlicemia(SOGLIE[s]) * alti)) riposo = PALLIDI[s];
-                punto(c, x0 + i * G, y0 + (alti - 1 - j) * G, acceso ? zona(v, IN_SOGLIA) : riposo);
+                for (int s = 0; s < 3; s++) if (j == (int) (quantaGlicemia(soglie[s]) * alti)) riposo = pallidi[s];
+                if (temporaneo() && i % 2 == 0 && t > d.altro.targetDa && j == (int) (quantaGlicemia(d.altro.target) * alti)) riposo = ACCESO;
+                punto(c, x0 + i * G, y0 + (alti - 1 - j) * G, acceso ? zona(v) : riposo);
             }
             int h = smb[i] > 0 ? (int) Math.max(1, Math.round(smb[i] / max * bassi)) : 0;
             for (int j = 0; j < bassi; j++) punto(c, x0 + i * G, y1 + (bassi - 1 - j) * G, j < h ? SMB : SPENTO);
         }
+        for (Dati.Punto k : d.altro.carboidrati) // carboidrati: colonna color grano
+            if (dentro(k.t))
+                for (int j = 0; j < bassi; j++) punto(c, x0 + Math.min(n - 1, (int) (quando(k.t) * n)) * G, y1 + j * G, 0xFFF0CFA0);
         for (Dati.Bolo b : d.boli) // boli non SMB: colonna bianca
             if (!b.smb && dentro(b.t))
                 for (int j = 0; j < bassi; j++) punto(c, x0 + Math.min(n - 1, (int) (quando(b.t) * n)) * G, y1 + j * G, ACCESO);

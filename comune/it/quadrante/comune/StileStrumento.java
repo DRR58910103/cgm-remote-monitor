@@ -3,14 +3,12 @@ package it.quadrante.comune;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 
-/** Cruscotto: la lancetta segna la glicemia su una scala da 40 a 300, il triangolo la previsione. */
+/** Cruscotto: la lancetta segna la glicemia su una scala da 40 a 300, il pallino la previsione. */
 final class StileStrumento extends Stile {
-
-    private static final int VERDE = IN_SOGLIA, TENUE = 0xFFA7ACB8, BLU = 0xFF6BB8FF, ARANCIO = 0xFFFF9C52;
-    private static final Piano SCALA = Piano.anello(-138, 138, 150, 232);
 
     StileStrumento(Caratteri f) {
         super(f, "manrope-500", "manrope-800");
+        colori(BIANCO, 0xFFB2B7C4, 0xFF6BB8FF, 0xFFFF9C52, 0xFFBFE0FF, NERO);
     }
 
     @Override
@@ -18,46 +16,51 @@ final class StileStrumento extends Stile {
         return "Strumento";
     }
 
+    private static final float G = 104;
+
     private static float posto(double v) {
         return (float) Math.max(0, Math.min(1, (v - 40) / 260));
     }
 
-    @Override
-    void corpo(Canvas c) {
-        arco(c, 223, -138, -138 + 276 * posto(BASSA), ROSSO, 15, false);
-        arco(c, 223, -138 + 276 * posto(BASSA), -138 + 276 * posto(ALTA), VERDE, 15, false);
-        arco(c, 223, -138 + 276 * posto(ALTA), -138 + 276 * posto(MOLTO_ALTA), GIALLO, 15, false);
-        arco(c, 223, -138 + 276 * posto(MOLTO_ALTA), 138, ROSSO, 15, false);
-        for (int v = 40; v <= 300; v += 20) {
-            traccia(0xFFD6D9E0, v % 100 == 0 ? 4 : 2, false);
-            asta(c, SCALA, posto(v), v % 100 == 0 ? .68f : .76f, .8f);
-        }
-        for (int v : new int[]{70, 100, 140, 180, 250}) {
-            SCALA.punto(posto(v), .5f);
-            testo(c, Formati.valore(v, d.mmol), SCALA.x, SCALA.y + 6, 17, a, TENUE, Paint.Align.CENTER);
-        }
+    private void scala(Canvas c, float spessore, float lancetta) {
+        double[] s = {40, soglie[0], soglie[1], soglie[2], 300};
+        for (int i = 0; i < 4; i++) arco(c, 230 - spessore / 2, -G + 2 * G * posto(s[i]), -G + 2 * G * posto(s[i + 1]), fasce[i], spessore, false);
+        Piano q = Piano.anello(-G, G, 230 - lancetta, 232);
         if (!Double.isNaN(prevista)) {
-            traccia(BIANCO, 3, true);
-            float t = posto(prevista);
-            SCALA.punto(t, .74f);
-            riempi(zona(prevista, VERDE));
-            c.drawCircle(SCALA.x, SCALA.y, 7, p);
+            q.punto(posto(prevista), .5f);
+            riempi(NERO);
+            c.drawCircle(q.x, q.y, 9, p);
+            riempi(BIANCO);
+            c.drawCircle(q.x, q.y, 5.5f, p);
         }
-        if (!vecchio) {
-            traccia(NERO, 15, true);
-            asta(c, SCALA, posto(d.bg), .34f, .97f);
-            traccia(BIANCO, 7, true);
-            asta(c, SCALA, posto(d.bg), .34f, .97f);
+        if (vecchio) return;
+        traccia(NERO, 15, true);
+        asta(c, q, posto(d.bg), .05f, .95f);
+        traccia(BIANCO, 7, true);
+        asta(c, q, posto(d.bg), .05f, .95f);
+    }
+
+    @Override
+    void sguardo(Canvas c) {
+        libero = 168;
+        scala(c, 20, 40);
+        Piano q = Piano.anello(-G, G, 184, 184);
+        for (int v : new int[]{70, 140, 180, 250}) {
+            q.punto(posto(v), 0);
+            testo(c, Formati.valore(v, d.mmol), q.x, q.y + 8, 22, a, tenue, Paint.Align.CENTER);
         }
-        glicemia(c, C, 156, 88, 220, colore(BIANCO));
-        adatta(c, riga(), C, 184, 21, 262, a, vecchio ? GIALLO : BIANCO);
-        adatta(c, validita(), C, 208, 20, 280, b, BLU);
-        Piano q = Piano.dritto(76, 390, 218, 268);
-        insulina(c, q, BLU, 0xFF1C3650, 3, NERO);
-        smb(c, q, ARANCIO, 4);
-        boli(c, q, .6f, 18, BIANCO, NERO);
-        lato(c, 104, "IOB", iobTesto, "", TENUE, BLU);
-        lato(c, 362, "SMB", smbTesto, "", TENUE, ARANCIO);
-        adatta(c, previsione(), C, SOTTO, 20, 180, a, TENUE);
+        glicemia(c, C, 166, 108, 256, colore(testo));
+        adatta(c, riga(), C, 201, 28, 300, a, vecchio ? attento : testo);
+        adatta(c, validita(), C, 232, 26, 330, b, iob);
+        adatta(c, previsione(), C, 262, 26, 330, a, tenue);
+    }
+
+    @Override
+    void grafici(Canvas c) {
+        libero = 206;
+        scala(c, 9, 24);
+        glicemia(c, C, 95, 66, 230, colore(testo));
+        adatta(c, rigaBreve(), C, 123, 24, 350, a, vecchio ? attento : iob);
+        grafico(c, 42, 424, 134, 271);
     }
 }

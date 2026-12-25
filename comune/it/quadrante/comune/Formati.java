@@ -3,11 +3,11 @@ package it.quadrante.comune;
 import java.util.Locale;
 
 /** Numeri e testi come li legge una persona, separati dalla grafica. */
-final class Formati {
+public final class Formati {
 
     private Formati() { }
 
-    static String valore(double mgdl, boolean mmol) {
+    public static String valore(double mgdl, boolean mmol) {
         return mmol ? String.format(Locale.ITALY, "%.1f", mgdl / Archivio.MGDL_PER_MMOL)
                 : String.valueOf(Math.round(mgdl));
     }

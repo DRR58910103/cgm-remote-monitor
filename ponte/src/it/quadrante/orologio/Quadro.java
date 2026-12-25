@@ -7,6 +7,7 @@ import android.graphics.Typeface;
 
 import java.io.ByteArrayOutputStream;
 
+import it.quadrante.comune.Aspetto;
 import it.quadrante.comune.Dati;
 import it.quadrante.comune.Stile;
 import it.quadrante.comune.Stili;
@@ -19,10 +20,10 @@ final class Quadro implements InvioFoto.Immagine {
     private final Bitmap b;
 
     /** @param pausa testo da mostrare al posto dei dati, oppure null */
-    Quadro(Context c, int stile, Dati d, long adesso, int ore, String pausa) {
+    Quadro(Context c, Aspetto a, Dati d, long adesso, String pausa) {
         b = Bitmap.createBitmap(LATO, LATO, Bitmap.Config.ARGB_8888);
-        Stile s = Stili.crea(stile, f -> Typeface.createFromAsset(c.getAssets(), f));
-        s.disegna(new Canvas(b), LATO, d, adesso, ore, pausa);
+        Stile s = Stili.crea(a.stile, f -> Typeface.createFromAsset(c.getAssets(), f));
+        s.disegna(new Canvas(b), LATO, d, adesso, a, pausa);
     }
 
     /**

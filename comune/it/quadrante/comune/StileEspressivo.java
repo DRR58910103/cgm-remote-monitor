@@ -5,10 +5,9 @@ import android.graphics.Canvas;
 /** Forme morbide e colori tonali. La forma della glicemia cambia con lo stato, non solo il colore. */
 final class StileEspressivo extends Stile {
 
-    private static final int LILLA = 0xFFCDBEF5, CHIARO = 0xFFF1EAFF, PESCA = 0xFFFF9A55;
-
     StileEspressivo(Caratteri f) {
         super(f, "bricolage-500", "bricolage-800");
+        colori(0xFFF1EAFF, 0xFFC9BCEB, 0xFFB9A8FF, 0xFFFFA567, 0xFFFFC7E3, 0xFF241F38);
     }
 
     @Override
@@ -16,41 +15,44 @@ final class StileEspressivo extends Stile {
         return "Espressivo";
     }
 
-    @Override
-    void corpo(Canvas c) {
-        int fondo = stato(0xFFB4EBD9, 0xFFFFB3AB, 0xFFFFE07A, 0xFF4A4752), scritto = stato(0xFF00382C, 0xFF5C0008, 0xFF3D2F00, 0xFFD9D5E0);
+    private int scritto() {
+        return vecchio ? 0xFFD9D5E0 : fuori() ? mischia(colore(0), NERO, .76f) : 0xFF00382C;
+    }
+
+    private void forma(Canvas c, float y, float largo, float alto) {
         c.save();
-        c.translate(C, 88);
-        c.scale(1.62f, .76f);
+        c.translate(C, y);
+        c.scale(largo, alto);
         int lobi = vecchio ? 0 : bassa || alta ? 13 : 18;
         float onda = vecchio ? 0 : bassa || alta ? 7 : 4;
         via.reset();
         for (int i = 0; i < 360; i++) {
-            double g = Math.toRadians(i), k = 106 - onda + onda * Math.cos(lobi * g);
-            float x = (float) (k * Math.sin(g)), y = -(float) (k * Math.cos(g));
-            if (i == 0) via.moveTo(x, y);
-            else via.lineTo(x, y);
+            double g = Math.toRadians(i), k = 100 - onda + onda * Math.cos(lobi * g);
+            if (i == 0) via.moveTo((float) (k * Math.sin(g)), -(float) (k * Math.cos(g)));
+            else via.lineTo((float) (k * Math.sin(g)), -(float) (k * Math.cos(g)));
         }
         via.close();
-        riempi(fondo);
+        riempi(vecchio ? 0xFF4A4752 : fuori() ? mischia(colore(0), BIANCO, .5f) : 0xFFB4EBD9);
         c.drawPath(via, p);
         c.restore();
-        glicemia(c, C, 104, 98, 260, scritto);
-        adatta(c, riga(), C, 136, 23, 220, a, scritto);
+    }
 
-        riempi(0xFF241F38);
-        riquadro(c, 6, 196, 460, 272, 34);
-        Piano q = Piano.dritto(38, 428, 202, 243);
-        glicemie(c, q, IN_SOGLIA, 5.5f, 0xFF241F38);
-        smb(c, Piano.dritto(38, 428, 248, 268), PESCA, 5);
-        boli(c, Piano.dritto(38, 428, 248, 268), .5f, 19, BIANCO, 0xFF241F38);
-        riempi(0xFF2A2440);
-        riquadro(c, 38, 290, 136, 376, 30);
-        riempi(0xFF3B2516);
-        riquadro(c, 330, 290, 428, 376, 30);
-        lato(c, SINISTRA, "IOB", iobTesto, "unità", LILLA, CHIARO);
-        lato(c, DESTRA, "SMB", smbTesto, smbOra, 0xFFFFC9A3, 0xFFFFEBDD);
-        adatta(c, validita(), C, 189, 21, 360, b, CHIARO);
-        adatta(c, previsione(), C, SOTTO, 20, 180, a, LILLA);
+    @Override
+    void sguardo(Canvas c) {
+        forma(c, 112, 2.02f, 1.02f);
+        glicemia(c, C, 142, 142, 330, scritto());
+        adatta(c, riga(), C, 182, 30, 256, a, scritto());
+        adatta(c, validita(), C, 241, 26, 420, b, testo);
+        adatta(c, previsione(), C, 269, 25, 420, a, tenue);
+    }
+
+    @Override
+    void grafici(Canvas c) {
+        forma(c, 51, 1.28f, .43f);
+        glicemia(c, C, 77, 74, 210, scritto());
+        adatta(c, rigaBreve(), C, 118, 25, 366, a, vecchio ? attento : testo);
+        riempi(sfondo);
+        riquadro(c, 6, 128, 460, 273, 34);
+        grafico(c, 30, 436, 137, 265);
     }
 }

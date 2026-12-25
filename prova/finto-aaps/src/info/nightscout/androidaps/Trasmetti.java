@@ -21,6 +21,9 @@ public final class Trasmetti extends Activity {
                     .append(tacca - i * 300_000L).append(",\"type\":\"").append(smb ? "SMB" : "NORMAL")
                     .append("\",\"isValid\":true,\"isSMB\":").append(smb).append('}');
         }
+        t.append(",{\"eventType\":\"Meal Bolus\",\"carbs\":45,\"isValid\":true,\"date\":").append(tacca - 60 * 60_000L).append('}');
+        t.append(",{\"eventType\":\"Temporary Target\",\"duration\":90,\"durationInMilliseconds\":5400000,\"isValid\":true,\"timestamp\":")
+                .append(tacca - 20 * 60_000L).append(",\"targetBottom\":140,\"targetTop\":140,\"units\":\"mg/dl\"}");
         manda(new Intent("info.nightscout.client.NEW_FOOD").putExtra("treatments", t.append(']').toString()));
         Bundle s = new Bundle();
         s.putDouble("glucoseMgdl", bg);
@@ -31,9 +34,13 @@ public final class Trasmetti extends Activity {
         s.putDouble("low", 72);
         s.putDouble("high", 180);
         s.putDouble("iob", 1.85);
+        s.putDouble("baseBasal", .85);
+        s.putDouble("tempBasalAbsolute", 1.02);
+        s.putLong("tempBasalStart", ora - 60_000L);
+        s.putLong("tempBasalDurationInMinutes", 30);
         // Come RT di AAPS 4: una previsione ogni 5 minuti dal calcolo del loop.
         s.putLong("suggestedTimeStamp", ora);
-        s.putString("suggested", "{\"bg\":" + bg + ",\"predBGs\":{\"IOB\":[" + bg + "," + (bg + 3) + "," + (bg + 6) + "," + (bg + 8) + ","
+        s.putString("suggested", "{\"bg\":" + bg + ",\"targetBG\":100,\"predBGs\":{\"IOB\":[" + bg + "," + (bg + 3) + "," + (bg + 6) + "," + (bg + 8) + ","
                 + (bg + 9) + "," + (bg + 9) + "],\"ZT\":[" + bg + ",90,80,70,60,50]}}");
         manda(new Intent("info.nightscout.androidaps.status").putExtras(s));
         // Storia delle ultime tre ore: attraversa entrambe le soglie.

@@ -17,23 +17,21 @@ public final class Ritmo {
 
     /**
      * @param polso  dati dell'immagine che è già sull'orologio
+     * @param s      soglie scelte nell'app
      * @param ora    ora del giorno, da 0 a 23
      * @param carica batteria dell'orologio in percentuale, -1 se ignota
      * @return perché aggiornare adesso, null se si può aspettare la prossima lettura
      */
-    public static String motivo(Dati d, Dati polso, int ritmo, long adesso, int ora, int carica) {
+    public static String motivo(Dati d, Dati polso, Soglie s, int ritmo, long adesso, int ora, int carica) {
         if (ritmo == OGNI_LETTURA) return "ogni lettura";
         if (Double.isNaN(d.bg) || Double.isNaN(polso.bg) || adesso - polso.bgTempo >= LIMITE) return "lettura al polso vecchia";
         double prevista = d.prevista(d.bgTempo + Stile.ANTICIPO);
-        if (d.bg < 80 || prevista < Stile.BASSA) return "bassa o in arrivo";
-        if (zona(d.bg) != zona(polso.bg)) return "soglia attraversata";
+        if (d.bg < s.valori[0] + 10 || prevista < s.valori[0]) return "bassa o in arrivo";
+        if (s.fascia(d.bg) != s.fascia(polso.bg)) return "soglia attraversata";
+        if (!d.altro.firma(adesso).equals(polso.altro.firma(adesso))) return "target cambiato";
         if (ritmo == RISPARMIO || ora >= 23 || ora < 7 || carica >= 0 && carica <= CARICA_BASSA) return null;
-        if (d.bg > Stile.ALTA || prevista > Stile.ALTA) return "alta o in arrivo";
+        if (d.bg > s.valori[1] || prevista > s.valori[1]) return "alta o in arrivo";
         if (Math.abs(d.bg - polso.bg) >= 6 || Math.abs(d.delta) >= 4 || !d.freccia.equals(polso.freccia)) return "si muove";
         return null;
-    }
-
-    private static int zona(double mgdl) {
-        return mgdl < Stile.BASSA ? -1 : mgdl > Stile.MOLTO_ALTA ? 2 : mgdl > Stile.ALTA ? 1 : 0;
     }
 }

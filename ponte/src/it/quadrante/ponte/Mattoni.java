@@ -162,6 +162,46 @@ final class Mattoni {
         return q;
     }
 
+    /** Pallino colorato in fondo alla riga. */
+    void pallino(Riga q, int colore) {
+        if (!(q.valore.getTag() instanceof Integer) || (Integer) q.valore.getTag() != colore) {
+            q.valore.setTag(colore);
+            GradientDrawable g = (GradientDrawable) tondo(colore, px(12));
+            g.setSize(px(24), px(24));
+            g.setStroke(Math.max(1, px(.6f)), tenue);
+            q.valore.setCompoundDrawablePadding(px(8));
+            q.valore.setCompoundDrawablesWithIntrinsicBounds(null, null, g, null);
+        }
+    }
+
+    /** Colori fra cui scegliere, cinque per riga; quello attuale ha un bordo. */
+    LinearLayout tavolozza(int[] colori, String[] nomi, int attuale, Scelta s) {
+        LinearLayout l = colonna();
+        l.setPadding(px(14), px(12), px(14), 0);
+        LinearLayout fila = null;
+        for (int i = 0; i < colori.length; i++) {
+            if (i % 5 == 0) {
+                fila = new LinearLayout(a);
+                l.addView(fila);
+            }
+            int quale = i;
+            LinearLayout c = colonna();
+            c.setGravity(Gravity.CENTER_HORIZONTAL);
+            c.setPadding(0, px(6), 0, px(6));
+            View v = new View(a);
+            GradientDrawable g = (GradientDrawable) tondo(colori[i], px(21));
+            g.setStroke(px(colori[i] == attuale ? 3 : .6f), colori[i] == attuale ? blu : tenue);
+            v.setBackground(g);
+            c.addView(v, new LinearLayout.LayoutParams(px(42), px(42)));
+            TextView t = scritta(c, nomi[i], 12, colori[i] == attuale ? medio : normale, testo);
+            t.setPadding(0, px(4), 0, 0);
+            c.setContentDescription(nomi[i]);
+            c.setOnClickListener(x -> s.scelto(quale));
+            fila.addView(c, new LinearLayout.LayoutParams(0, -2, 1));
+        }
+        return l;
+    }
+
     Riga interruttore(LinearLayout scheda, String nome, Runnable r) {
         Riga q = riga(scheda, nome, null, r);
         q.nome.setTextColor(testo);

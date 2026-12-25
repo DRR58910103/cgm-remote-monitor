@@ -49,6 +49,8 @@ public final class InvioFoto {
     }
 
     private static final int QUADRANTI = 0x27, FILE = 0x28, OK = 100000, SCONOSCIUTO = 140006;
+    /** Dato scritto dall'orologio sotto l'ora: niente, oppure quello di fabbrica, i passi. */
+    private static final int NIENTE = 8, DI_FABBRICA = 0;
     private static final String FATTO = "Quadrante aggiornato";
     private static final int TIPO_FOTO = 3;
     private static final long PAZIENZA = 45_000, PAZIENZA_PULIZIA = 4_000;
@@ -86,6 +88,8 @@ public final class InvioFoto {
     private int coloreStile, misuraOra;
     private byte[] coloreOra = new byte[0], coloreSfondo = new byte[0];
 
+    /** Se vero l'orologio non scrive niente sotto l'ora: i passi sono già nell'immagine. */
+    public boolean senzaDato;
     /** Impostazioni del quadrante Galleria, per la diagnosi. */
     public String descrizione = "";
     /** Ultimo avviso di cambio quadrante dell'orologio, per la diagnosi. */
@@ -234,7 +238,7 @@ public final class InvioFoto {
                     tlv(0x29, misuraOra), tlv(0x15, 0), tlv(0x16, 0), tlv(0x17, 0), tlv(0x1C, 0))));
         }
         filo.controllo(QUADRANTI, 0x09, unisci(tlv(1, nomi.size()), nomi.isEmpty() ? foto : tlv(0x82, foto), tlv(6, posizione),
-                tlv(7, stileOra), tlv(9, valore), tlv(0x0F, 0), tlv(0x10, 0), tlv(0x1C, 0)));
+                tlv(7, stileOra), tlv(9, senzaDato ? NIENTE : valore == NIENTE ? DI_FABBRICA : valore), tlv(0x0F, 0), tlv(0x10, 0), tlv(0x1C, 0)));
     }
 
     private static List<String> foto(List<TlvView.Part> c) throws IOException {

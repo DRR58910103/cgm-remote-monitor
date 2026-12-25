@@ -59,6 +59,9 @@ public final class OrologioFinto implements LinkChannel {
          * elenco ma applicato con 27/03, 3 solo l'elenco vuoto, 4 niente. Non si sa quale sia il GT 3 Pro vero.
          */
         public volatile int toglie;
+        /** Quante volte gli hanno chiesto i passi, se non risponde e che dato scrive sotto l'ora (8: niente). */
+        public volatile int passiChiesti, datoSotto = 8;
+        public volatile boolean senzaPassi;
         /** Difetti possibili: sparisce anche la foto giusta; il comando di togliere resta senza risposta; cade il collegamento. */
         public volatile boolean toglieTutto, muto, cadePulendo;
     }
@@ -167,7 +170,11 @@ public final class OrologioFinto implements LinkChannel {
         List<TlvView.Part> f = TlvView.decode(corpo);
         if (s == 0x01) base(c, f);
         else if (s == 0x02 && c == 1) notifica(f);
-        else if (s == 0x27) quadranti(c, f);
+        else if (s == 0x07 && c == 0x03) {
+            m.passiChiesti++;
+            if (!m.senzaPassi) rispondi(7, 3, tlv(0x81, unisci(tlv(0x83, unisci(tlv(4, 1), tlv(5, quattro(5_000)), tlv(6, due(200)))),
+                    tlv(0x83, unisci(tlv(4, 2), tlv(5, quattro(581)))))));
+        } else if (s == 0x27) quadranti(c, f);
         else if (s == 0x28) file(c, f);
         else if (s == 0x1A) m.anomalie.add("inviato un ID account");
         else rispondi(s, c, ok());
@@ -331,7 +338,7 @@ public final class OrologioFinto implements LinkChannel {
                         tlv(0x0F, "#FFFFFF".getBytes()), tlv(0x10, "#000000".getBytes()), tlv(0x29, 1));
                 elenco = unisci(elenco, tlv(0x85, foto));
             }
-            byte[] r = unisci(tlv(1, 20), tlv(3, m.tipoImmagine), tlv(0x84, elenco), tlv(8, 1), tlv(9, 6), tlv(0x0A, 8));
+            byte[] r = unisci(tlv(1, 20), tlv(3, m.tipoImmagine), tlv(0x84, elenco), tlv(8, 1), tlv(9, 6), tlv(0x0A, m.datoSotto));
             rispondi(0x27, c, m.opzione < 0 ? r : unisci(r, tlv(0x0B, m.opzione)));
         } else if (c == 0x09) {
             List<String> chieste = new ArrayList<>();
@@ -345,7 +352,7 @@ public final class OrologioFinto implements LinkChannel {
             }
             if (valore(f, 1)[0] != chieste.size()) m.anomalie.add("numero delle foto");
             if (valore(f, 7)[0] == 6) m.anomalie.add("foto senza ora");
-            if (valore(f, 9)[0] != 8) m.anomalie.add("impostazioni dell'utente cambiate");
+            m.datoSotto = valore(f, 9)[0];
             List<String> nuove = new ArrayList<>(chieste);
             nuove.removeAll(m.galleria);
             if (nuove.isEmpty()) {

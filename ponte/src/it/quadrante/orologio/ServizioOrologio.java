@@ -24,11 +24,13 @@ import java.util.Calendar;
 import io.github.escosis.hwtfaceswap.protocol.ConnectionRecovery;
 import io.github.escosis.hwtfaceswap.protocol.Core;
 import io.github.escosis.hwtfaceswap.protocol.LinkCapabilities;
+import io.github.escosis.hwtfaceswap.protocol.TlvView;
 import io.github.escosis.hwtfaceswap.protocol.RebindPolicy;
 import io.github.escosis.hwtfaceswap.store.SafeLog;
 import io.github.escosis.hwtfaceswap.store.SecureStore;
 import io.github.escosis.hwtfaceswap.transport.WatchConnection;
 import it.quadrante.comune.Archivio;
+import it.quadrante.comune.Aspetto;
 import it.quadrante.comune.Dati;
 import it.quadrante.comune.Ritmo;
 import it.quadrante.comune.Stile;
@@ -68,6 +70,7 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
     private InvioFoto foto;
     private Guardia guardia;
     private PowerManager.WakeLock sveglia;
+    private boolean passiPossibili, passiDaChiedere, aspettaPassi;
     private boolean prova, collegando, inAttesa, cedendo, rinnova, avvisato;
     private int falliti, interni, rinnovi, turno, numeroNotifica, segnali;
     private long inizio;
@@ -172,9 +175,9 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
         }
     }
 
-    /** Stile e ore del grafico: se cambiano l'immagine va rifatta. */
+    /** Stile, pagina, ore, soglie e colori: se cambiano l'immagine va rifatta. */
     static String aspetto(Context c) {
-        return Notifiche.stile(c) + "/" + Notifiche.ore(c);
+        return Notifiche.aspetto(c).firma();
     }
 
     // ---- ciclo di vita ----
@@ -332,7 +335,7 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
             return;
         }
         if (!prova && !invariato && fino == 0 && alPolso != null && aspetto.equals(aspettoPolso)) {
-            String motivo = Ritmo.motivo(d, alPolso, Consumo.ritmo(this), adesso, Calendar.getInstance().get(Calendar.HOUR_OF_DAY), Consumo.carica(this));
+            String motivo = Ritmo.motivo(d, alPolso, Notifiche.soglie(this), Consumo.ritmo(this), adesso, Calendar.getInstance().get(Calendar.HOUR_OF_DAY), Consumo.carica(this));
             if (motivo == null) {
                 Diario.scrivi(this, "Lettura saltata: glicemia ferma");
                 programma(alPolso.bgTempo + Ritmo.LIMITE + 90_000, adesso);
@@ -356,9 +359,13 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
             programmaScadenza(d, adesso);
             return;
         }
+        Aspetto a = Notifiche.aspetto(this);
+        if (passiDaChiedere && !a.passiOrologio && fino == 0 && chiediPassi()) return; // si ripassa di qui con la risposta
+        aspettaPassi = false;
         mostra("Invio del quadrante…");
         String pausa = fino > 0 ? "in pausa fino alle " + orario : null;
-        Quadro q = new Quadro(this, Notifiche.stile(this), d, adesso, Notifiche.ore(this), pausa);
+        Quadro q = new Quadro(this, a, d, adesso, pausa);
+        foto.senzaDato = !a.passiOrologio;
         foto.invia(q, Galleria.pulisci(this), Galleria.modo(this), (riuscito, messaggio) -> {
             if (!riuscito) {
                 nonInviato(messaggio);
@@ -368,6 +375,40 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
             aspettoPolso = aspetto;
             inviato(firma, d);
         });
+    }
+
+    /** I passi li conta l'orologio: si chiedono a ogni collegamento, per scriverli grandi nell'immagine. */
+    private boolean chiediPassi() {
+        passiDaChiedere = false;
+        try {
+            filo.sendControl(0x07, 0x03, new byte[]{1, 0});
+        } catch (IOException x) {
+            return false;
+        }
+        aspettaPassi = true;
+        int mio = turno;
+        filo.delay(() -> {
+            if (!aspettaPassi || mio != turno) return;
+            Diario.scrivi(this, "Passi: nessuna risposta");
+            avanza();
+        }, 1_000);
+        return true;
+    }
+
+    /** Totali di oggi, uno per tipo di attività: si sommano. */
+    private void leggiPassi(byte[] corpo) {
+        int passi = -1;
+        try {
+            TlvView.Part tutti = TlvView.first(TlvView.decode(corpo), 0x81);
+            for (TlvView.Part t : TlvView.decode(tutti == null ? new byte[0] : tutti.value)) {
+                TlvView.Part n = t.tag == 0x83 ? TlvView.first(TlvView.decode(t.value), 5) : null;
+                if (n != null) passi = Math.max(0, passi) + (int) Core.number(n.value);
+            }
+        } catch (IOException x) {
+            passi = -1;
+        }
+        if (passi >= 0 && passi < 200_000) Deposito.apri(this).passi(passi, System.currentTimeMillis());
+        else Diario.scrivi(this, "Passi non leggibili: " + Core.hex(java.util.Arrays.copyOf(corpo, Math.min(corpo.length, 80))));
     }
 
     private void collega() {
@@ -401,6 +442,7 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
         falliti = 0;
         problema = "";
         avvisato = prova = alLavoro = false;
+        passiDaChiedere = passiPossibili;
         long adesso = System.currentTimeMillis();
         scelte(this).edit().putLong("inviata", adesso).apply();
         Consumo.invio(this);
@@ -492,7 +534,7 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
         cedendo = true;
         inizio = SystemClock.elapsedRealtime();
         long adesso = System.currentTimeMillis();
-        foto.invia(new Quadro(this, Notifiche.stile(this), Dati.vuoti(adesso), adesso, 3, "quadrante in pausa"),
+        foto.invia(new Quadro(this, Notifiche.aspetto(this), Dati.vuoti(adesso), adesso, "quadrante in pausa"),
                 Galleria.pulisci(this), Galleria.modo(this), (r, t) -> {
                     if (r) Galleria.ricorda(this, foto);
                     lasciato();
@@ -591,7 +633,8 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
         collegando = false;
         rinnovi = 0;
         problema = "";
-        Diario.scrivi(this, "Collegato in " + secondi() + ", galleria leggi=" + c.hasCommand(0x27, 8) + " scrivi=" + c.hasCommand(0x27, 9));
+        Diario.scrivi(this, "Collegato in " + secondi() + ", galleria leggi=" + c.hasCommand(0x27, 8) + " scrivi=" + c.hasCommand(0x27, 9) + " passi=" + c.hasCommand(7, 3));
+        passiDaChiedere = passiPossibili = c.hasCommand(7, 3);
         if (ceduto(this)) {
             scelte(this).edit().remove("ceduto").apply();
             Diario.scrivi(this, "Orologio ripreso");
@@ -605,6 +648,12 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
     @Override
     public void onPacket(long epoca, int servizio, int comando, byte[] corpo, boolean cifrato) {
         if (servizio == 0x27 || servizio == 0x28) foto.ricevi(servizio, comando, corpo);
+        else if (servizio == 0x07) {
+            if (!aspettaPassi) return;
+            aspettaPassi = false;
+            leggiPassi(corpo);
+            avanza();
+        }
         else if ((servizio == 0x17 || servizio == 0x18) && segnali++ < 12) {
             // Non è documentato come l'orologio annunci un allenamento: lo si annota per poterlo riconoscere.
             Diario.scrivi(this, String.format("Segnale allenamento %02X/%02X: %s", servizio, comando,
@@ -624,6 +673,7 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
 
     @Override
     public void onClosed(long epoca, String motivo) {
+        aspettaPassi = false;
         foto.interrotto("Collegamento interrotto");
     }
 

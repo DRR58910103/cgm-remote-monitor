@@ -1,6 +1,7 @@
 # Ponte Quadrante per Huawei Watch GT 3 Pro
 
-Mostra sul quadrante dell'orologio glicemia, freccia, delta, IOB e SMB con i loro grafici e la previsione a 20 minuti di AAPS, in quindici stili.
+Mostra sul quadrante dell'orologio glicemia, IOB, SMB, carboidrati, basale, target, passi e la previsione a 20 minuti di AAPS, in quindici
+stili e due pagine. Soglie e colori si scelgono nell'app.
 Percorso: BYODA, AAPS, Ponte Quadrante, Bluetooth, orologio. L'app non ha il permesso di rete.
 
 Il GT 3 Pro non esegue app Android e i suoi quadranti leggono solo dati di sistema. L'app disegna quindi il

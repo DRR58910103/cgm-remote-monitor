@@ -2,14 +2,12 @@ package it.quadrante.comune;
 
 import android.graphics.Canvas;
 
-/** Tutto il bordo è grafico: fuori la glicemia, dentro IOB con gli SMB. Il tempo gira in senso orario fino a ora. */
+/** Il grafico sta sul bordo, dalle 3 ore fa a sinistra fino alla previsione a destra: fuori la glicemia, dentro IOB e SMB. */
 final class StileIbrido extends Stile {
-
-    private static final int AVORIO = 0xFFF2ECDF, TENUE = 0xFFA9A79F, FILO = 0xFF3A3B36, BLU = 0xFF5FA8EE, RAME = 0xFFE8864A;
-    private static final float ESTREMO = 146;
 
     StileIbrido(Caratteri f) {
         super(f, "jost-400", "jost-500");
+        colori(0xFFF2ECDF, 0xFFB7B4AA, 0xFF6DB3F5, 0xFFF0955A, 0xFFE9D8A6, NERO);
     }
 
     @Override
@@ -18,19 +16,28 @@ final class StileIbrido extends Stile {
     }
 
     @Override
-    void corpo(Canvas c) {
-        Piano fuori = Piano.anello(-ESTREMO, ESTREMO, 192, 230), dentro = Piano.anello(-ESTREMO, ESTREMO, 158, 186);
-        orizzonte(c, dentro, 0, FILO, 1.5f);
-        insulina(c, dentro, BLU, 0xFF22405C, 3.5f, NERO);
-        smb(c, dentro, RAME, 6);
-        boli(c, dentro, .5f, 19, BIANCO, NERO);
-        glicemie(c, fuori, IN_SOGLIA, 5, NERO);
+    void sguardo(Canvas c) {
+        libero = 192;
+        glicemie(c, Piano.anello(-104, 104, 198, 230), 6, sfondo);
+        glicemia(c, C, 153, 128, 300, colore(testo));
+        adatta(c, riga(), C, 192, 31, 330, a, vecchio ? attento : testo);
+        adatta(c, validita(), C, 226, 27, 350, b, iob);
+        adatta(c, previsione(), C, 258, 27, 350, a, tenue);
+    }
 
-        glicemia(c, C, 174, 96, 246, colore(AVORIO));
-        adatta(c, riga(), C, 204, 23, 268, a, vecchio ? GIALLO : AVORIO);
-        adatta(c, validita(), C, 230, 22, 280, b, BLU);
-        coppia(c, "IOB", iobTesto.replace(" U", ""), C - 66, 259, 22, TENUE, BLU);
-        coppia(c, "SMB", smbTesto.replace(" U", ""), C + 66, 259, 22, TENUE, RAME);
-        adatta(c, previsione(), C, SOTTO, 22, 182, a, AVORIO);
+    @Override
+    void grafici(Canvas c) {
+        Piano q = Piano.anello(-104, 104, 140, 170);
+        insulina(c, q, iob, 0xFF243B51, 3, sfondo);
+        smb(c, q, smb, 5);
+        segni(c, q, .5f, 23, testo, sfondo, false);
+        glicemie(c, Piano.anello(-104, 104, 178, 230), 6, sfondo);
+        segni(c, Piano.anello(-104, 104, 124, 124), 0, 23, GRANO, sfondo, true);
+        libero = 110;
+        glicemia(c, C, 200, 74, 200, colore(testo));
+        String s = rigaBreve();
+        int k = s.indexOf(", vale");
+        adatta(c, k < 0 ? s : s.substring(0, k), C, 228, 25, 214, a, vecchio ? attento : testo);
+        if (k > 0) adatta(c, s.substring(k + 2), C, 255, 25, 214, a, iob);
     }
 }

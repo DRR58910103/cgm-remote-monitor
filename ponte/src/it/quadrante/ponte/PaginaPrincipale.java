@@ -38,9 +38,12 @@ import java.util.List;
 import java.util.Locale;
 
 import it.quadrante.comune.Archivio;
+import it.quadrante.comune.Aspetto;
 import it.quadrante.comune.Dati;
+import it.quadrante.comune.Formati;
 import it.quadrante.comune.Messaggio;
 import it.quadrante.comune.Ritmo;
+import it.quadrante.comune.Soglie;
 import it.quadrante.comune.Stili;
 import it.quadrante.comune.VistaQuadrante;
 import it.quadrante.orologio.Consumo;
@@ -74,7 +77,8 @@ public final class PaginaPrincipale extends Activity {
     private boolean chiestoGalleria;
     private View punto, anteprima, pannello;
     private TextView titolo, testo, stato, primo, secondo, codice, nomeStile, notaRitmo;
-    private Mattoni.Riga galleria, adesso, vivo, allenamento, carica, consumo, invii, glicemia, boli;
+    private final Mattoni.Riga[] soglie = new Mattoni.Riga[3], colori = new Mattoni.Riga[4];
+    private Mattoni.Riga galleria, passi, terapia, adesso, vivo, allenamento, carica, consumo, invii, glicemia, boli;
     private Mattoni.Riga convivenza, turno, uso, avvisi, cadenza, ultimoAvviso, agenda, orologio, batteria;
 
     @Override
@@ -108,6 +112,7 @@ public final class PaginaPrincipale extends Activity {
         LinearLayout q = k.colonna();
         pannello = q;
         l.addView(q);
+        soglie(q);
         aggiornamenti(q);
         batteria(q);
         aaps(q);
@@ -141,7 +146,7 @@ public final class PaginaPrincipale extends Activity {
     private View quadrante(LinearLayout pagina) {
         LinearLayout l = k.colonna(), s = k.scheda(l, "Quadrante");
         pagina.addView(l);
-        polso = new VistaQuadrante(this, Notifiche.stile(this));
+        polso = new VistaQuadrante(this, Notifiche.aspetto(this));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(k.px(264), k.px(264));
         p.gravity = Gravity.CENTER_HORIZONTAL;
         p.topMargin = k.px(20);
@@ -157,7 +162,7 @@ public final class PaginaPrincipale extends Activity {
             LinearLayout c = k.colonna();
             c.setGravity(Gravity.CENTER_HORIZONTAL);
             c.setPadding(k.px(4), 0, k.px(4), 0);
-            miniature[i] = new VistaQuadrante(this, i);
+            miniature[i] = new VistaQuadrante(this, Notifiche.aspetto(this).conStile(i));
             FrameLayout cornice = new FrameLayout(this);
             cornice.setPadding(k.px(3), k.px(3), k.px(3), k.px(3));
             cornice.addView(miniature[i], new FrameLayout.LayoutParams(k.px(72), k.px(72)));
@@ -173,15 +178,83 @@ public final class PaginaPrincipale extends Activity {
         striscia.setHorizontalScrollBarEnabled(false);
         striscia.addView(fila);
         s.addView(striscia);
+        k.riga(s, "Che cosa mostrare", null, null);
+        k.segmenti(s, new String[]{"Colpo d'occhio", "Grafici"}, Notifiche.aspetto(this).pagina, i -> {
+            Notifiche.scelte(this).edit().putInt("pagina", i).apply();
+            cambiato();
+        });
         k.riga(s, "Ore del grafico", null, null);
         int[] ore = {1, 3, 6};
         k.segmenti(s, new String[]{"1 ora", "3 ore", "6 ore"}, Arrays.binarySearch(ore, Notifiche.ore(this)), i -> {
             Notifiche.scelte(this).edit().putInt("ore", ore[i]).apply();
             cambiato();
         });
+        passi = k.interruttore(s, "Passi in grande", () -> {
+            Notifiche.scelte(this).edit().putBoolean("passiOrologio", !Notifiche.aspetto(this).passiOrologio).apply();
+            cambiato();
+        });
         galleria = k.riga(s, "Foto nella Galleria dell'orologio", "", this::galleria);
-        k.nota(l, "Il quadrante si cambia solo da qui. Toccando l'orologio non cambia, se nella Galleria c'è una foto sola.");
+        k.nota(l, "Il quadrante si cambia solo da qui. Toccando l'orologio non cambia, se nella Galleria c'è una foto sola. "
+                + "Se vedi i passi scritti due volte, spegni Passi in grande.");
         return l;
+    }
+
+    private void soglie(LinearLayout l) {
+        LinearLayout s = k.scheda(l, "Soglie e colori");
+        String[] nomi = {"Bassa", "Alta", "Molto alta"};
+        for (int i = 0; i < 3; i++) {
+            int quale = i;
+            soglie[i] = k.riga(s, nomi[i], "", () -> scegliSoglia(quale, nomi[quale]));
+        }
+        for (int i = 3; i >= 0; i--) {
+            int quale = i;
+            colori[i] = k.riga(s, "", "", () -> scegliColore(quale));
+        }
+        k.riga(s, "Torna ai valori iniziali", null, () -> {
+            android.content.SharedPreferences.Editor e = Notifiche.scelte(this).edit();
+            for (int i = 0; i < 4; i++) e.remove("soglia" + i).remove("colore" + i);
+            e.apply();
+            cambiato();
+        });
+        k.nota(l, "Valgono per la linea, il numero, le righe pallide e il ritmo degli aggiornamenti. Non cambiano le soglie, i target né gli allarmi di AAPS.");
+    }
+
+    private void scegliSoglia(int quale, String nome) {
+        Soglie s = Notifiche.soglie(this);
+        boolean mmol = Deposito.apri(this).istantanea(System.currentTimeMillis()).mmol;
+        int da = (s.minimo(quale) + 4) / 5 * 5, a = s.massimo(quale) / 5 * 5, n = (a - da) / 5 + 1;
+        String[] voci = new String[n];
+        for (int i = 0; i < n; i++) voci[i] = Formati.valore(da + i * 5, mmol);
+        android.widget.NumberPicker p = new android.widget.NumberPicker(this);
+        p.setMinValue(0);
+        p.setMaxValue(n - 1);
+        p.setDisplayedValues(voci);
+        p.setWrapSelectorWheel(false);
+        p.setDescendantFocusability(android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        p.setValue(Math.max(0, Math.min(n - 1, (int) Math.round((s.valori[quale] - da) / 5))));
+        new AlertDialog.Builder(this).setTitle("Soglia " + nome.toLowerCase(java.util.Locale.ITALY) + (mmol ? ", mmol/L" : ", mg/dL")).setView(p)
+                .setPositiveButton("Imposta", (x, y) -> {
+                    Notifiche.scelte(this).edit().putInt("soglia" + quale, da + 5 * p.getValue()).apply();
+                    cambiato();
+                }).setNegativeButton("Annulla", null).show();
+    }
+
+    private void scegliColore(int quale) {
+        AlertDialog[] d = new AlertDialog[1];
+        View v = k.tavolozza(Soglie.COLORI, Soglie.NOMI_COLORI, Notifiche.soglie(this).colori[quale], i -> {
+            Notifiche.scelte(this).edit().putInt("colore" + quale, Soglie.COLORI[i]).apply();
+            d[0].dismiss();
+            cambiato();
+        });
+        d[0] = new AlertDialog.Builder(this).setTitle("Colore " + fascia(quale).toLowerCase(java.util.Locale.ITALY)).setView(v)
+                .setNegativeButton("Annulla", null).show();
+    }
+
+    private String fascia(int quale) {
+        double[] v = Notifiche.soglie(this).valori;
+        boolean mmol = Deposito.apri(this).istantanea(System.currentTimeMillis()).mmol;
+        return quale == 0 ? "Sotto " + Formati.valore(v[0], mmol) : quale == 3 ? "Sopra " + Formati.valore(v[2], mmol)
+                : "Da " + Formati.valore(v[quale - 1], mmol) + " a " + Formati.valore(v[quale], mmol);
     }
 
     private void aggiornamenti(LinearLayout l) {
@@ -211,6 +284,7 @@ public final class PaginaPrincipale extends Activity {
         k.riga(s, "Target temporaneo", null, this::apriAaps);
         glicemia = k.riga(s, "Glicemia e IOB", "", null);
         boli = k.riga(s, "Boli e SMB", "", null);
+        terapia = k.riga(s, "Target e basale", "", null);
         k.nota(l, "Calcolatore e target si aprono in AAPS su questo telefono: scegli e confermi lì.");
     }
 
@@ -728,7 +802,7 @@ public final class PaginaPrincipale extends Activity {
         allenamento.mostra(attivo);
         scrivi(allenamento.nome, ServizioOrologio.pausa(this) > 0 ? "Riprendi ora" : "Pausa per allenamento (1 ora)");
         int ritmo = Consumo.ritmo(this);
-        scrivi(notaRitmo, ritmo == Ritmo.EQUILIBRATO ? "A ogni lettura, cioè ogni 5 minuti, se la glicemia si muove o è fuori da 70–140. Se è ferma, ogni 10. Di notte come Risparmio."
+        scrivi(notaRitmo, ritmo == Ritmo.EQUILIBRATO ? "A ogni lettura, cioè ogni 5 minuti, se la glicemia si muove o è fuori dalle soglie. Se è ferma, ogni 10. Di notte come Risparmio."
                 : ritmo == Ritmo.OGNI_LETTURA ? "Sempre ogni 5 minuti: il più puntuale e quello che consuma di più."
                 : "Ogni 10 minuti, ma a ogni lettura se la glicemia è bassa o sta per esserlo.");
 
@@ -738,6 +812,15 @@ public final class PaginaPrincipale extends Activity {
         invii.valore(String.valueOf(Consumo.invii(this)));
         glicemia.valore(quando(a.ricevutoStato, adesso));
         boli.valore(quando(a.ricevutoBoli, adesso));
+        boolean target = !Double.isNaN(d.altro.target), basale = !Double.isNaN(d.altro.basale);
+        terapia.valore(target && basale ? "ricevuti" : target ? "manca la basale" : basale ? "manca il target" : "non ancora ricevuti");
+        Soglie g = Notifiche.soglie(this);
+        for (int i = 0; i < 3; i++) soglie[i].valore(Formati.valore(g.valori[i], d.mmol));
+        for (int i = 0; i < 4; i++) {
+            scrivi(colori[i].nome, fascia(i));
+            k.pallino(colori[i], g.colori[i]);
+        }
+        passi.acceso(!Notifiche.aspetto(this).passiOrologio);
 
         convivenza.acceso(insieme);
         turno.mostra(attivo && !insieme);
@@ -770,16 +853,16 @@ public final class PaginaPrincipale extends Activity {
     /** Ridisegna anteprima e miniature solo quando cambia qualcosa: sono sedici quadranti interi. */
     private void disegna(Dati d, long adesso) {
         if (anteprima.getVisibility() != View.VISIBLE) return;
-        int stile = Notifiche.stile(this), ore = Notifiche.ore(this);
-        String firma = stile + "/" + ore + "/" + adesso / Archivio.MINUTO + "/" + d.bgTempo + "/"
+        Aspetto a = Notifiche.aspetto(this);
+        int stile = a.stile;
+        String firma = a.firma() + "/" + d.altro.firma(adesso) + d.altro.basale + d.altro.passi + "/" + adesso / Archivio.MINUTO + "/" + d.bgTempo + "/"
                 + d.boli.length + "/" + d.previste.length;
         if (firma.equals(disegnato)) return;
         disegnato = firma;
-        polso.stile(stile);
-        polso.mostra(d, ore);
+        polso.mostra(d, a);
         nomeStile.setText(polso.nomeStile());
         for (int i = 0; i < Stili.QUANTI; i++) {
-            miniature[i].mostra(d, ore);
+            miniature[i].mostra(d, a.conStile(i));
             nomi[i].setTextColor(i == stile ? k.blu : k.tenue);
             nomi[i].setTypeface(i == stile ? k.medio : k.normale);
             ((View) miniature[i].getParent()).setBackground(i == stile ? Mattoni.tondo(k.blu, k.px(40)) : null);

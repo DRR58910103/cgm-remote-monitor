@@ -41,6 +41,8 @@ public final class RicevitoreAaps extends BroadcastReceiver {
                             b.getString("units"), b.getDouble("low", Double.NaN), b.getDouble("high", Double.NaN),
                             b.getDouble("iob", Double.NaN), adesso);
                     if (b.getString("suggested") != null) prevedi(a, b, adesso);
+                    a.basale(b.getDouble("baseBasal", Double.NaN), b.getDouble("tempBasalAbsolute", Double.NaN), b.getInt("tempBasalPercent", -1),
+                            b.getLong("tempBasalStart", 0), b.getLong("tempBasalDurationInMinutes", 0), adesso);
                     break;
                 case "info.nightscout.client.NEW_SGV":
                     if (b.getString("sgvs") != null) a.glicemie(b.getString("sgvs"), adesso);

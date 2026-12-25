@@ -6,12 +6,12 @@ import android.graphics.Path;
 /** Riquadri affiancati, uno per informazione, tagliati dal bordo tondo dello schermo. */
 final class StileBento extends Stile {
 
-    private static final int GRAFITE = 0xFF23262B, NOTTE = 0xFF17365F, RUGGINE = 0xFF4B2410;
     private final Path tondo = new Path();
 
     StileBento(Caratteri f) {
         super(f, "manrope-500", "manrope-800");
-        tondo.addCircle(C, C, 231, Path.Direction.CW);
+        colori(BIANCO, 0xFFC6CBD4, 0xFF8FC4FF, 0xFFFFAE78, 0xFFB7F0C2, 0xFF23262B);
+        tondo.addCircle(C, C, 232, Path.Direction.CW);
     }
 
     @Override
@@ -19,33 +19,44 @@ final class StileBento extends Stile {
         return "Bento";
     }
 
-    @Override
-    void corpo(Canvas c) {
+    private int scritto() {
+        return vecchio ? 0xFFE3E5EA : 0xFF10151B;
+    }
+
+    private void riquadri(Canvas c, float primo, boolean due) {
         c.save();
         c.clipPath(tondo);
-        riempi(stato(0xFFBFE5C6, 0xFFFF7D78, 0xFFFFD84F, 0xFF41454D));
-        riquadro(c, 0, 0, 466, 154, 14);
-        riempi(GRAFITE);
-        riquadro(c, 0, 160, 466, 271, 16);
-        riempi(NOTTE);
-        riquadro(c, 0, 277, 139, 416, 16);
-        riempi(RUGGINE);
-        riquadro(c, 327, 277, 466, 416, 16);
-        riempi(GRAFITE);
-        riquadro(c, 0, 417, 466, 466, 0);
+        riempi(vecchio ? 0xFF41454D : fuori() ? mischia(colore(0), BIANCO, .25f) : 0xFFBFE5C6);
+        riquadro(c, 0, 0, 466, primo, 16);
+        riempi(sfondo);
+        riquadro(c, 0, primo + 6, due ? 230 : 466, 272, 16);
+        if (due) riquadro(c, 236, primo + 6, 466, 272, 16);
+        riempi(0xFF17365F);
+        riquadro(c, 0, 278, 142, 378, 16);
+        riempi(0xFF3A3324);
+        riquadro(c, 318, 278, 466, 378, 16);
         c.restore();
+    }
 
-        int scritto = vecchio ? 0xFFE3E5EA : 0xFF10151B;
-        glicemia(c, C, 110, 100, 300, scritto);
-        adatta(c, riga(), C, 142, 23, 370, a, scritto);
-        adatta(c, validita(), C, 183, 19, 400, b, BIANCO);
-        Piano q = Piano.dritto(20, 446, 192, 238), s = Piano.dritto(20, 446, 243, 266);
-        glicemie(c, q, IN_SOGLIA, 4.5f, GRAFITE);
-        smb(c, s, 0xFFFF9B5E, 5);
-        boli(c, s, .5f, 18, BIANCO, GRAFITE);
-        lato(c, 84, "IOB", iobTesto, "", 0xFFB9D7FA, BIANCO);
-        lato(c, 382, "SMB", smbTesto, smbOra, 0xFFFFCDAE, BIANCO);
-        insulina(c, Piano.dritto(58, 130, 354, 376), 0xFF7DB8FF, 0, 3, NOTTE);
-        adatta(c, previsione().isEmpty() ? ore + " ore" : previsione(), C, SOTTO, 19, 180, a, 0xFFD5D9E0);
+    @Override
+    void sguardo(Canvas c) {
+        riquadri(c, 194, true);
+        glicemia(c, C, 136, 148, 350, scritto());
+        adatta(c, riga(), C, 180, 31, 410, a, scritto());
+        String v = validita(), q = previsione();
+        int k = v.lastIndexOf(' '), j = q.indexOf(" alle");
+        adatta(c, vecchio ? v : v.substring(0, k), 128, 228, 24, 180, a, tenue);
+        if (!vecchio) adatta(c, v.substring(k + 1), 128, 261, 34, 180, b, testo);
+        if (j < 0) return;
+        adatta(c, "prevista" + q.substring(j), 338, 228, 24, 190, a, tenue);
+        adatta(c, q.substring(9, j), 338, 261, 34, 180, b, testo);
+    }
+
+    @Override
+    void grafici(Canvas c) {
+        riquadri(c, 114, false);
+        glicemia(c, C, 74, 76, 230, scritto());
+        adatta(c, rigaBreve(), C, 104, 25, 366, a, scritto());
+        grafico(c, 24, 442, 129, 266);
     }
 }

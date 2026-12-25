@@ -38,6 +38,11 @@ sleep 3; apri; cerca "Foto nella Galleria"; foto galleria-1; tocca "Foto nella G
 adb shell am instrument -w -e galleria 20 it.quadrante.finto/.Prova >/dev/null; apri; foto galleria-20; vede "ci sono 20 foto"; esito $? "con venti foto chiede da sola se toglierle"
 tocca "Lascia solo questo" || tocca "LASCIA SOLO QUESTO"; sleep 2; ! vede "Vuoi che l"; esito $? "consenso dato"; apri; ! vede "Vuoi che l"; esito $? "non lo chiede più"
 adb shell am instrument -w -e galleria 1 it.quadrante.finto/.Prova >/dev/null; apri
+cerca "Che cosa mostrare"; tocca "Grafici"; sleep 2; foto pagina-grafici; adb shell input swipe 540 700 540 1500 400; sleep 1; foto pagina-grafici-2; esito 0 "scelta della pagina"
+cerca "Soglie e colori"; cerca "Torna ai valori iniziali"; foto soglie; vede "Da 70 a 140"; esito $? "soglie e colori nella pagina"
+tocca "Bassa"; sleep 1; foto soglia; tocca "Imposta" || tocca "IMPOSTA"; sleep 1; vede "Da 70 a 140"; esito $? "impostare la soglia che c'è non cambia niente"
+tocca "Da 70 a 140"; sleep 1; foto tavolozza; vede 'text="Azzurro"'; esito $? "tavolozza"; tocca "Azzurro"; sleep 2; ! vede 'text="Azzurro"'; esito $? "colore scelto"; foto soglie-2
+tocca "Torna ai valori iniziali"; sleep 2; vede "Da 70 a 140"; esito $? "valori iniziali"
 cerca "Ritmo"; tocca "Risparmio"; sleep 1; foto ritmo; vede "Ogni 10 minuti, ma"; esito $? "scelta del ritmo"; tocca "Equilibrato"
 cerca "Consumo"; foto batteria; vede "78%"; esito $? "batteria dell'orologio nella pagina"
 cerca "Guida alle funzioni"; tocca "Guida alle funzioni"; sleep 2; foto spiegazioni; vede "Numero e freccia"; esito $? "spiegazione delle funzioni"; tocca "Chiudi"; sleep 1
