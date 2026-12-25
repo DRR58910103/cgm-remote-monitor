@@ -24,7 +24,7 @@ jobs:
         run: |
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
           I="system-images;android-35;google_apis;x86_64"
-          yes | sdkmanager --install "$I" emulator platform-tools > /dev/null
+          yes | sdkmanager --install "$I" emulator platform-tools > /dev/null || true  # "yes" termina con errore a tubo chiuso
           echo no | avdmanager create avd -n t -k "$I" -d pixel_6 > /dev/null
           (emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -camera-back none > emulatore.log 2>&1 &)
           timeout 400 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done'
