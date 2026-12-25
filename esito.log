@@ -1,0 +1,10 @@
+== Ponte AAPS (it.quadrante.polso), release
+1/5 manifest.json
+skipping directory .
+skipping directory .
+2/5 ace-loader (lite, release)
+[34m COMPILE RESULT:SUCCESS {"NOTE":1} [39m
+3/5 restool
+Info: restool resources compile success.
+4/5 haptobin
+Not signed (HUASIDELOAD_SKIP_SIGN=1): /home/runner/work/cgm-remote-monitor/cgm-remote-monitor/app/build/out/unsigned.bin
