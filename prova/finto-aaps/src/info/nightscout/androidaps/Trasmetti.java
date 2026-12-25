@@ -38,9 +38,9 @@ public final class Trasmetti extends Activity {
         manda(new Intent("info.nightscout.androidaps.status").putExtras(s));
         // Storia delle ultime tre ore: attraversa entrambe le soglie.
         StringBuilder g = new StringBuilder("[");
-        for (int i = 36; i >= 1; i--)
+        for (int i = 36; i >= 1 + eta / 300_000L; i--)
             g.append("{\"mills\":").append(tacca - i * 300_000L).append(",\"mgdl\":").append(Math.round(110 + 55 * Math.sin(i / 5.0)))
-                    .append(",\"isValid\":true,\"direction\":\"Flat\"}").append(i > 1 ? "," : "]");
+                    .append(",\"isValid\":true,\"direction\":\"Flat\"}").append(i > 1 + eta / 300_000L ? "," : "]");
         manda(new Intent("info.nightscout.client.NEW_SGV").putExtra("sgvs", g.toString()));
         finish();
     }

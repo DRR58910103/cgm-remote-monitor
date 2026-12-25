@@ -1,6 +1,6 @@
 # Ponte Quadrante per Huawei Watch GT 3 Pro
 
-Mostra sul quadrante dell'orologio glicemia, freccia, delta, IOB e SMB con i loro grafici, in cinque stili.
+Mostra sul quadrante dell'orologio glicemia, freccia, delta, IOB e SMB con i loro grafici e la previsione a 20 minuti di AAPS, in quindici stili.
 Percorso: BYODA, AAPS, Ponte Quadrante, Bluetooth, orologio. L'app non ha il permesso di rete.
 
 Il GT 3 Pro non esegue app Android e i suoi quadranti leggono solo dati di sistema. L'app disegna quindi il
@@ -21,9 +21,10 @@ L'orologio accetta un solo collegamento. Ci sono due modi di dividerlo:
 
 - **Convivenza** (predefinita): a ogni lettura l'app prende l'orologio per pochi secondi, cambia il quadrante e lo lascia;
   Huawei Health si ricollega da sola. Ognuna delle due rinnova l'abbinamento quando tocca a lei.
-- **Turni**: l'app tiene l'orologio e lo cede quando si apre Huawei Health. Nel frattempo può portargli le notifiche.
+- **Turni**: l'app tiene l'orologio e lo cede quando si apre Huawei Health.
 
-*Pausa per allenamento* ferma gli aggiornamenti per un'ora. Prima di aggiornare il firmware dell'orologio va toccato *Sospendi*.
+*Pausa per allenamento* ferma gli aggiornamenti per un'ora. Prima di aggiornare il firmware dell'orologio va spento
+*Aggiornamento automatico*.
 
 ## Se qualcosa non va
 
