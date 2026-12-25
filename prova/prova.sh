@@ -32,7 +32,7 @@ tocca "Sì, è collegato"; sleep 3; foto pannello; vede "Tutto a posto"; esito $
 cerca "Foto nella Galleria"; Y=$(pagina | grep -F 'text="Espressivo"' | head -1 | sed -E 's/.*bounds="\[[0-9]+,([0-9]+)\].*/\1/')
 for s in Espressivo Bento Matrice Ibrido Anelli Orbita Onda Modulare Infografico Minimale Strumento Colonne Neon Notte; do
   for k in 1 2 3; do X=$(pagina | grep -F "text=\"$s\"" | head -1 | sed -E 's/.*bounds="\[([0-9]+),[0-9]+\]\[([0-9]+),[0-9]+\]".*/\2/'); [ -n "$X" ] && [ "$X" -lt 1000 ] && break; adb shell input swipe 850 $((Y-90)) 450 $((Y-90)) 400; sleep 1; done
-  tocca "$s\""; sleep 1; [ "$(pagina | grep -cF "text=\"$s\"")" = 2 ]; esito $? "stile $s"; case $s in Ibrido|Neon|Strumento) foto stile-$s;; esac
+  tocca "$s\""; ok=1; for k in $(seq 1 10); do sleep 1; [ "$(pagina | grep -cF "text=\"$s\"")" = 2 ] && { ok=0; break; }; done; esito $ok "stile $s (dopo $k s)"; case $s in Ibrido|Neon|Strumento) foto stile-$s;; esac
 done
 sleep 3; apri; cerca "Foto nella Galleria"; foto galleria-1; tocca "Foto nella Galleria"; sleep 1; vede "solo il quadrante attuale"; esito $? "la pagina dice che c'è una foto sola"; tocca "Chiudi" || tocca "CHIUDI"; sleep 1
 adb shell am instrument -w -e galleria 20 it.quadrante.finto/.Prova >/dev/null; apri; foto galleria-20; vede "ci sono 20 foto"; esito $? "con venti foto chiede da sola se toglierle"

@@ -118,7 +118,7 @@ public final class Prova extends Instrumentation {
 
             esito("batteria dell'orologio letta: " + Consumo.carica(c) + "%, invii " + Consumo.invii(c), Consumo.carica(c) == 78 && Consumo.invii(c) >= 11);
             int primaDoppia = m.immagini.size();
-            aaps(142, 1);
+            aaps(137, 1); // stessa fascia dei 140 al polso
             Thread.sleep(16_000);
             esito("la stessa lettura ripetuta non fa un secondo invio", m.immagini.size() == primaDoppia && m.healthCollegata);
             Consumo.ritmo(c, Ritmo.RISPARMIO);
