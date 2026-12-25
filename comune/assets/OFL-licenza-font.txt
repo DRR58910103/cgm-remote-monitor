@@ -96,3 +96,4 @@ Copyright degli altri caratteri inclusi (stessa licenza OFL 1.1):
 Nunito: Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
 Bricolage Grotesque: Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage)
 Manrope: Copyright 2019 The Manrope Project Authors (https://github.com/googlefonts/manrope)
+Inter: Copyright 2020 The Inter Project Authors (https://github.com/rsms/inter)

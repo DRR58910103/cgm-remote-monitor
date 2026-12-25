@@ -14,26 +14,27 @@ import it.quadrante.comune.Stili;
 /** Disegna il quadrante alla misura dell'orologio, con lo stesso codice dell'anteprima. */
 final class Quadro implements InvioFoto.Immagine {
 
-    static final int LATO = 466, ORE = 3;
+    static final int LATO = 466;
 
     private final Bitmap b;
 
     /** @param pausa testo da mostrare al posto dei dati, oppure null */
-    Quadro(Context c, int stile, Dati d, long adesso, String pausa) {
+    Quadro(Context c, int stile, Dati d, long adesso, int ore, String pausa) {
         b = Bitmap.createBitmap(LATO, LATO, Bitmap.Config.ARGB_8888);
         Stile s = Stili.crea(stile, f -> Typeface.createFromAsset(c.getAssets(), f));
-        s.disegnaPolso(new Canvas(b), LATO, d, adesso, ORE, pausa);
+        s.disegna(new Canvas(b), LATO, d, adesso, ore, pausa);
     }
 
     /**
      * Cambia quando sull'orologio andrebbe mostrato altro.
      *
-     * @param boli se anche un nuovo bolo fra due letture merita un invio
+     * @param aspetto stile e opzioni scelti dall'utente
+     * @param boli    se anche un nuovo bolo fra due letture merita un invio
      */
-    static String firma(Dati d, int stile, long adesso, boolean boli) {
+    static String firma(Dati d, String aspetto, long adesso, boolean boli) {
         boolean vecchio = Double.isNaN(d.bg) || adesso - d.bgTempo > Stile.SCADENZA;
         long bolo = d.boli.length == 0 ? 0 : d.boli[d.boli.length - 1].t;
-        return stile + "|" + d.bgTempo + "|" + vecchio + (vecchio || !boli ? "" : "|" + bolo);
+        return aspetto + "|" + d.bgTempo + "|" + vecchio + (vecchio || !boli ? "" : "|" + bolo);
     }
 
     @Override

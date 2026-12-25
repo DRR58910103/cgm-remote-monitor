@@ -19,6 +19,7 @@ import android.text.format.DateFormat;
 
 import java.io.IOException;
 import java.util.ArrayDeque;
+import java.util.Calendar;
 
 import io.github.escosis.hwtfaceswap.protocol.ConnectionRecovery;
 import io.github.escosis.hwtfaceswap.protocol.Core;
@@ -29,6 +30,7 @@ import io.github.escosis.hwtfaceswap.store.SecureStore;
 import io.github.escosis.hwtfaceswap.transport.WatchConnection;
 import it.quadrante.comune.Archivio;
 import it.quadrante.comune.Dati;
+import it.quadrante.comune.Ritmo;
 import it.quadrante.comune.Stile;
 import it.quadrante.ponte.Deposito;
 import it.quadrante.ponte.Notifiche;
@@ -70,7 +72,9 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
     private int falliti, interni, rinnovi, turno, numeroNotifica, segnali;
     private long inizio;
     private final ArrayDeque<byte[]> daNotificare = new ArrayDeque<>();
-    private String inviata = "";
+    private String inviata = "", aspettoPolso = "";
+    /** Dati dell'immagine che è sull'orologio, null se non si sa. */
+    private Dati alPolso;
 
     // ---- comandi ----
 
@@ -168,6 +172,11 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
         }
     }
 
+    /** Stile, secondo stile e ore del grafico: se cambiano l'immagine va rifatta. */
+    static String aspetto(Context c) {
+        return Notifiche.stile(c) + "/" + Notifiche.secondo(c) + "/" + Notifiche.ore(c);
+    }
+
     // ---- ciclo di vita ----
 
     @Override
@@ -261,6 +270,7 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
                     collegando = cedendo = false;
                     falliti = rinnovi = 0;
                     inviata = problema = "";
+                    alPolso = null;
                     avanza();
                 });
                 break;
@@ -308,15 +318,27 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
         if (chiedeCodice || cedendo || ceduto(this) && guardia.davanti) return;
         long adesso = System.currentTimeMillis();
         Dati d = Deposito.apri(this).istantanea(adesso);
-        int stile = Notifiche.stile(this);
+        if (!prova && insieme(this) && d.previste.length > 0 && d.previste[0].t < d.bgTempo && adesso - d.bgTempo < 35_000) {
+            riprova(10_000); // il loop di AAPS sta ancora calcolando la previsione di questa lettura
+            return;
+        }
+        String aspetto = aspetto(this);
         long fino = prova ? 0 : pausa(this);
         String orario = fino == 0 ? null : DateFormat.format("HH:mm", fino).toString();
-        String firma = fino > 0 ? "pausa " + fino : Quadro.firma(d, stile, adesso, !insieme(this));
+        String firma = fino > 0 ? "pausa " + fino : Quadro.firma(d, aspetto, adesso, !insieme(this));
         boolean invariato = !prova && firma.equals(inviata);
         if (invariato && fino > 0) {
             mostra("In pausa fino alle " + orario);
             programma(fino, adesso);
             return;
+        }
+        if (!prova && !invariato && fino == 0 && alPolso != null && aspetto.equals(aspettoPolso)) {
+            String motivo = Ritmo.motivo(d, alPolso, Consumo.ritmo(this), adesso, Calendar.getInstance().get(Calendar.HOUR_OF_DAY), Consumo.carica(this));
+            if (motivo == null) {
+                Diario.scrivi(this, "Lettura saltata: glicemia ferma");
+                programma(alPolso.bgTempo + Ritmo.LIMITE + 90_000, adesso);
+                return;
+            }
         }
         if (!filo.ready()) {
             if (invariato && insieme(this)) {
@@ -336,10 +358,33 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
             return;
         }
         mostra("Invio del quadrante…");
-        foto.invia(new Quadro(this, stile, d, adesso, fino > 0 ? "in pausa fino alle " + orario : null), (riuscito, messaggio) -> {
-            if (riuscito) inviato(firma, d);
-            else nonInviato(messaggio);
+        String pausa = fino > 0 ? "in pausa fino alle " + orario : null;
+        int secondo = Notifiche.secondo(this), ore = Notifiche.ore(this), modoFoto = Notifiche.scelte(this).getInt("modoFoto", 0);
+        Quadro primo = new Quadro(this, Notifiche.stile(this), d, adesso, ore, pausa);
+        InvioFoto.Immagine[] i = secondo < 0 ? new InvioFoto.Immagine[]{primo}
+                : new InvioFoto.Immagine[]{primo, new Quadro(this, secondo, d, adesso, ore, pausa)};
+        foto.invia(i, modoFoto == 1, (riuscito, messaggio) -> {
+            if (i.length > 1) impara(modoFoto, foto.prese() == i.length, riuscito || filo.ready());
+            if (!riuscito) {
+                nonInviato(messaggio);
+                return;
+            }
+            alPolso = fino > 0 ? null : d;
+            aspettoPolso = aspetto;
+            inviato(firma, d);
         });
+    }
+
+    /** Come annunciare due foto non è documentato: si prova nei due modi possibili, poi si torna a una. */
+    private void impara(int modoFoto, boolean entrambe, boolean risposta) {
+        if (entrambe || !risposta) return;
+        Diario.scrivi(this, "Secondo quadrante: modo " + modoFoto + " non riuscito, foto prese " + foto.prese());
+        if (modoFoto == 0) {
+            Notifiche.scelte(this).edit().putInt("modoFoto", 1).apply();
+        } else {
+            Notifiche.scelte(this).edit().remove("modoFoto").remove("secondo").apply();
+            avvisa("L'orologio ha accettato un solo quadrante: ho tolto il secondo");
+        }
     }
 
     private void collega() {
@@ -375,6 +420,7 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
         avvisato = prova = alLavoro = false;
         long adesso = System.currentTimeMillis();
         scelte(this).edit().putLong("inviata", adesso).apply();
+        Consumo.invio(this);
         Diario.scrivi(this, "Quadrante cambiato in " + secondi() + " | Galleria " + foto.descrizione + " | conferma " + foto.conferma);
         mostra("Quadrante aggiornato alle " + DateFormat.format("HH:mm", adesso));
         if (!attivo(this)) {
@@ -439,6 +485,7 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
     private void spegni(String messaggio) {
         prova = cedendo = collegando = chiedeCodice = alLavoro = false;
         inviata = "";
+        alPolso = null;
         stato = messaggio;
         filo.disconnect();
         stopSelf();
@@ -461,12 +508,14 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
         cedendo = true;
         inizio = SystemClock.elapsedRealtime();
         long adesso = System.currentTimeMillis();
-        foto.invia(new Quadro(this, Notifiche.stile(this), Dati.vuoti(adesso), adesso, "quadrante in pausa"), (r, t) -> lasciato());
+        foto.invia(new InvioFoto.Immagine[]{new Quadro(this, Notifiche.stile(this), Dati.vuoti(adesso), adesso, 3, "quadrante in pausa")}, false,
+                (r, t) -> lasciato());
     }
 
     private void lasciato() {
         cedendo = collegando = alLavoro = false;
         inviata = "";
+        alPolso = null;
         filo.disconnect();
         mostra("In pausa: l'orologio è di Huawei Health");
         Diario.scrivi(this, "Orologio ceduto a Huawei Health");
@@ -562,6 +611,7 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
         }
         // Mentre il collegamento mancava, Huawei Health può aver cambiato quadrante o foto.
         inviata = "";
+        alPolso = null;
         avanza();
     }
 
@@ -573,6 +623,11 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
             Diario.scrivi(this, String.format("Segnale allenamento %02X/%02X: %s", servizio, comando,
                     Core.hex(java.util.Arrays.copyOf(corpo, Math.min(corpo.length, 80)))));
         }
+    }
+
+    @Override
+    public void onDeviceStats(long epoca, String matricola, Integer carica, Long memoria) {
+        if (carica != null) Consumo.carica(this, carica);
     }
 
     @Override

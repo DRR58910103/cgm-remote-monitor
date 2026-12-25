@@ -20,12 +20,22 @@ public final class Notifiche {
 
     private Notifiche() { }
 
-    static SharedPreferences scelte(Context c) {
+    public static SharedPreferences scelte(Context c) {
         return c.getSharedPreferences("notifiche", Context.MODE_PRIVATE);
     }
 
     public static int stile(Context c) {
         return scelte(c).getInt("stile", 0);
+    }
+
+    /** Quadrante da alternare al primo toccando l'orologio, -1 se nessuno. */
+    public static int secondo(Context c) {
+        return scelte(c).getInt("secondo", -1);
+    }
+
+    /** Ore mostrate dai grafici. */
+    public static int ore(Context c) {
+        return scelte(c).getInt("ore", 3);
     }
 
     static int cadenza(Context c) {

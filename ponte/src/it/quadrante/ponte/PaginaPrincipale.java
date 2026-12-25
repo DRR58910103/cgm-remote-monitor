@@ -4,6 +4,7 @@ import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.Dialog;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothManager;
@@ -21,22 +22,28 @@ import android.os.Looper;
 import android.os.PowerManager;
 import android.provider.Settings;
 import android.text.InputType;
+import android.view.Gravity;
 import android.view.View;
-import android.widget.Button;
 import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
 import it.quadrante.comune.Archivio;
 import it.quadrante.comune.Dati;
 import it.quadrante.comune.Messaggio;
+import it.quadrante.comune.Ritmo;
+import it.quadrante.comune.Stili;
 import it.quadrante.comune.VistaQuadrante;
+import it.quadrante.orologio.Consumo;
 import it.quadrante.orologio.Diario;
 import it.quadrante.orologio.InoltroNotifiche;
 import it.quadrante.orologio.ServizioOrologio;
@@ -59,99 +66,207 @@ public final class PaginaPrincipale extends Activity {
         if (ServizioOrologio.scelte(this).getLong("inviata", 0) > 0) ServizioOrologio.prova(this);
     };
     private Passo mostrato;
-    private VistaQuadrante polso, vista;
-    private TextView titolo, testo, stato, dettagli;
-    private Button primo, secondo, stile, adesso, allenamento, vivo, codice, altro;
-    private Button modo, turno, uso, inoltro, orologio, batteria, cadenza, avvisi, agenda;
-    private LinearLayout pannello, opzioni;
+    private Mattoni k;
+    private VistaQuadrante polso;
+    private final VistaQuadrante[] miniature = new VistaQuadrante[Stili.QUANTI];
+    private final TextView[] nomi = new TextView[Stili.QUANTI];
+    private String disegnato = "";
+    private boolean mostraSecondo;
+    private View punto, anteprima, pannello;
+    private TextView titolo, testo, stato, primo, secondo, codice, nomeStile, notaRitmo;
+    private Mattoni.Riga altroStile, adesso, vivo, allenamento, carica, consumo, invii, glicemia, boli;
+    private Mattoni.Riga convivenza, turno, uso, inoltro, avvisi, cadenza, ultimoAvviso, agenda, orologio, batteria;
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        int m = Math.round(20 * getResources().getDisplayMetrics().density);
-        LinearLayout l = colonna();
-        l.setPadding(m, 2 * m, m, 2 * m);
+        k = new Mattoni(this);
+        LinearLayout l = k.colonna();
+        l.setPadding(k.px(16), k.px(24), k.px(16), k.px(48));
+        k.scritta(l, "Ponte Quadrante", 32, k.forte, k.testo).setPadding(k.px(4), 0, 0, k.px(12));
 
-        titolo = scritta(l, 24, 0);
-        testo = scritta(l, 17, m / 2);
-        stato = scritta(l, 15, m / 2);
-        codice = pulsante(l, "Scrivi il codice dell'orologio", this::chiediCodice);
-        primo = pulsante(l, "", () -> premi(true));
-        secondo = pulsante(l, "", () -> premi(false));
+        LinearLayout s = k.scheda(l, null);
+        s.setPadding(k.px(16), k.px(16), k.px(16), k.px(16));
+        LinearLayout testa = new LinearLayout(this);
+        testa.setGravity(Gravity.CENTER_VERTICAL);
+        punto = new View(this);
+        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(k.px(11), k.px(11));
+        pp.rightMargin = k.px(10);
+        testa.addView(punto, pp);
+        titolo = k.scritta(testa, "", 20, k.forte, k.testo);
+        s.addView(testa);
+        testo = k.scritta(s, "", 16, k.normale, k.testo);
+        testo.setPadding(0, k.px(8), 0, 0);
+        stato = k.scritta(s, "", 14, k.normale, k.tenue);
+        stato.setPadding(0, k.px(8), 0, 0);
+        codice = k.pulsante(s, "Scrivi il codice dell'orologio", true, this::chiediCodice);
+        primo = k.pulsante(s, "", true, () -> premi(true));
+        secondo = k.pulsante(s, "", false, () -> premi(false));
 
-        polso = new VistaQuadrante(this);
-        polso.polso(true);
-        polso.stile(Notifiche.stile(this));
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
-        p.topMargin = m;
-        l.addView(polso, p);
-        stile = pulsante(l, "Stile: " + polso.nomeStile(), this::cambiaStile);
+        anteprima = quadrante(l);
+        LinearLayout q = k.colonna();
+        pannello = q;
+        l.addView(q);
+        aggiornamenti(q);
+        batteria(q);
+        aaps(q);
+        health(q);
+        avvisi(q);
 
-        pannello = colonna();
-        l.addView(pannello);
-        adesso = pulsante(pannello, "Aggiorna l'orologio adesso", () -> ServizioOrologio.prova(this));
-        allenamento = pulsante(pannello, "", () -> ServizioOrologio.pausa(this, ServizioOrologio.pausa(this) == 0));
-        vivo = pulsante(pannello, "", () -> ServizioOrologio.attiva(this, !ServizioOrologio.attivo(this)));
-
-        scritta(l, 17, m).setText("Qualcosa non va?");
-        pulsante(l, "Copia il registro", this::copiaRegistro);
-        pulsante(l, "Invia il registro", this::inviaRegistro);
-        altro = pulsante(l, "Altre opzioni", () -> {
-            opzioni.setVisibility(opzioni.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
+        LinearLayout aiuto = k.scheda(l, "Aiuto");
+        k.riga(aiuto, "Che cosa fa ogni funzione", "", this::spiega);
+        k.riga(aiuto, "Copia il registro", null, this::copiaRegistro);
+        k.riga(aiuto, "Invia il registro", null, this::inviaRegistro);
+        orologio = k.riga(aiuto, "Orologio", "", this::scegliOrologio);
+        batteria = k.riga(aiuto, "Togli le restrizioni batteria", null, this::chiediBatteria);
+        k.riga(aiuto, "Ricomincia la guida", null, () -> {
+            ServizioOrologio.scelte(this).edit().remove("vista").remove("health").remove("consenso").remove("inviata").apply();
+            Notifiche.scelte(this).edit().remove("avvio").remove("senzaBoli").apply();
             aggiorna();
         });
+        k.nota(l, "Se qualcosa non va copia il registro e incollalo nella chat. Non contiene glicemie né dosi.");
 
-        opzioni = colonna();
-        opzioni.setVisibility(View.GONE);
-        l.addView(opzioni);
-        dettagli = scritta(opzioni, 15, m / 2);
-        orologio = pulsante(opzioni, "", this::scegliOrologio);
-        batteria = pulsante(opzioni, "Togli le restrizioni batteria", this::chiediBatteria);
-        modo = pulsante(opzioni, "", this::cambiaModo);
-        turno = pulsante(opzioni, "", () -> {
+        ScrollView v = new ScrollView(this);
+        v.setBackgroundColor(k.fondo);
+        v.setFillViewport(true);
+        v.setVerticalScrollBarEnabled(false);
+        v.addView(l);
+        setContentView(v);
+        esegui(getIntent());
+    }
+
+    // ---- sezioni ----
+
+    private View quadrante(LinearLayout pagina) {
+        LinearLayout l = k.colonna(), s = k.scheda(l, "Quadrante");
+        pagina.addView(l);
+        polso = new VistaQuadrante(this, Notifiche.stile(this));
+        polso.setOnClickListener(v -> alterna());
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(k.px(264), k.px(264));
+        p.gravity = Gravity.CENTER_HORIZONTAL;
+        p.topMargin = k.px(20);
+        s.addView(polso, p);
+        nomeStile = k.scritta(s, polso.nomeStile(), 17, k.medio, k.testo);
+        nomeStile.setGravity(Gravity.CENTER);
+        nomeStile.setPadding(0, k.px(12), 0, k.px(8));
+
+        LinearLayout fila = new LinearLayout(this);
+        fila.setPadding(k.px(12), 0, k.px(12), k.px(12));
+        for (int i = 0; i < Stili.QUANTI; i++) {
+            int quale = i;
+            LinearLayout c = k.colonna();
+            c.setGravity(Gravity.CENTER_HORIZONTAL);
+            c.setPadding(k.px(4), 0, k.px(4), 0);
+            miniature[i] = new VistaQuadrante(this, i);
+            FrameLayout cornice = new FrameLayout(this);
+            cornice.setPadding(k.px(3), k.px(3), k.px(3), k.px(3));
+            cornice.addView(miniature[i], new FrameLayout.LayoutParams(k.px(72), k.px(72)));
+            c.addView(cornice);
+            nomi[i] = k.scritta(c, miniature[i].nomeStile(), 12, k.normale, k.tenue);
+            nomi[i].setPadding(0, k.px(4), 0, 0);
+            c.setOnClickListener(v -> cambiaStile(quale));
+            fila.addView(c);
+        }
+        HorizontalScrollView striscia = new HorizontalScrollView(this);
+        striscia.setHorizontalScrollBarEnabled(false);
+        striscia.addView(fila);
+        s.addView(striscia);
+        altroStile = k.riga(s, "Secondo quadrante", "", this::scegliSecondo);
+        k.riga(s, "Ore del grafico", null, null);
+        int[] ore = {1, 3, 6};
+        k.segmenti(s, new String[]{"1 ora", "3 ore", "6 ore"}, Arrays.binarySearch(ore, Notifiche.ore(this)), i -> {
+            Notifiche.scelte(this).edit().putInt("ore", ore[i]).apply();
+            cambiato();
+        });
+        k.nota(l, "Il secondo quadrante è in prova: lo alterni toccando lo schermo dell'orologio.");
+        return l;
+    }
+
+    private void aggiornamenti(LinearLayout l) {
+        LinearLayout s = k.scheda(l, "Aggiornamenti");
+        adesso = k.riga(s, "Aggiorna l'orologio adesso", null, () -> ServizioOrologio.prova(this));
+        vivo = k.interruttore(s, "Aggiornamento automatico", () -> ServizioOrologio.attiva(this, !ServizioOrologio.attivo(this)));
+        allenamento = k.riga(s, "", null, () -> ServizioOrologio.pausa(this, ServizioOrologio.pausa(this) == 0));
+        k.riga(s, "Ritmo", null, null);
+        k.segmenti(s, Ritmo.NOMI, Consumo.ritmo(this), i -> {
+            Consumo.ritmo(this, i);
+            aggiorna();
+        });
+        notaRitmo = k.nota(l, "");
+    }
+
+    private void batteria(LinearLayout l) {
+        LinearLayout s = k.scheda(l, "Batteria dell'orologio");
+        carica = k.riga(s, "Carica", "", null);
+        consumo = k.riga(s, "Consumo", "", null);
+        invii = k.riga(s, "Quadranti mandati oggi", "", null);
+        k.nota(l, "Il consumo è misurato sull'orologio e comprende tutto il suo uso. Riparte da zero quando cambi ritmo o lo ricarichi.");
+    }
+
+    private void aaps(LinearLayout l) {
+        LinearLayout s = k.scheda(l, "AAPS");
+        k.riga(s, "Calcolatore", null, this::apriAaps);
+        k.riga(s, "Target temporaneo", null, this::apriAaps);
+        glicemia = k.riga(s, "Glicemia e IOB", "", null);
+        boli = k.riga(s, "Boli e SMB", "", null);
+        k.nota(l, "Calcolatore e target si aprono in AAPS su questo telefono: scegli e confermi lì.");
+    }
+
+    private void health(LinearLayout l) {
+        LinearLayout s = k.scheda(l, "Huawei Health");
+        convivenza = k.interruttore(s, "Convivenza", this::cambiaModo);
+        turno = k.riga(s, "", null, () -> {
             if (ServizioOrologio.ceduto(this)) ServizioOrologio.riprendi(this);
             else passaAHuaweiHealth();
         });
-        uso = pulsante(opzioni, "Accorgiti da sola quando apro Huawei Health", this::chiediUso);
-        inoltro = pulsante(opzioni, "Porta sull'orologio le notifiche del telefono", this::chiediInoltro);
-        avvisi = pulsante(opzioni, "", () -> {
+        uso = k.riga(s, "Riconosci quando la apro", null, this::chiediUso);
+        inoltro = k.riga(s, "Porta sull'orologio le notifiche del telefono", null, this::chiediInoltro);
+        k.nota(l, "In convivenza l'app usa l'orologio pochi secondi per volta e Huawei Health conserva tutte le sue funzioni.");
+    }
+
+    private void avvisi(LinearLayout l) {
+        LinearLayout s = k.scheda(l, "Avvisi");
+        avvisi = k.interruttore(s, "Avvisi di glicemia", () -> {
             Notifiche.scelte(this).edit().putBoolean("attive", !accese()).apply();
             aggiorna();
         });
-        cadenza = pulsante(opzioni, "", () -> {
+        cadenza = k.riga(s, "Quando", "", () -> {
             int ora = Notifiche.cadenza(this), i = 0;
             while (i < Messaggio.CADENZE.length && Messaggio.CADENZE[i] != ora) i++;
             Notifiche.scelte(this).edit().putInt("cadenza", Messaggio.CADENZE[(i + 1) % Messaggio.CADENZE.length]).apply();
             aggiorna();
         });
-        pulsante(opzioni, "Invia una notifica di prova", () -> Notifiche.invia(this, "Prova", "Se la leggi al polso, funziona"));
-        agenda = pulsante(opzioni, "", this::cambiaAgenda);
-        pulsante(opzioni, "Ricomincia la guida", () -> {
-            ServizioOrologio.scelte(this).edit().remove("vista").remove("health").remove("consenso").remove("inviata").apply();
-            Notifiche.scelte(this).edit().remove("avvio").remove("senzaBoli").apply();
-            aggiorna();
-        });
-        scritta(opzioni, 15, m / 2).setText("Quadrante sul telefono\nTocca il grafico per 3, 6 o 1 ora. I due pulsanti piccoli aprono AAPS.");
-        vista = new VistaQuadrante(this);
-        vista.stile(Notifiche.stile(this));
-        vista.comandi(new VistaQuadrante.Comandi() {
-            @Override
-            public void calcolatore() {
-                apriAaps();
-            }
+        ultimoAvviso = k.riga(s, "Ultimo avviso", "", null);
+        k.riga(s, "Invia una notifica di prova", null, () -> Notifiche.invia(this, "Prova", "Se la leggi al polso, funziona"));
+        agenda = k.interruttore(s, "Glicemia nel calendario", this::cambiaAgenda);
+        k.nota(l, "Gli avvisi non sostituiscono gli allarmi di AAPS e di BYODA.");
+    }
 
-            @Override
-            public void target() {
-                apriAaps();
+    private void spiega() {
+        LinearLayout l = k.colonna();
+        l.setPadding(k.px(16), k.px(24), k.px(16), k.px(48));
+        Dialog d = new Dialog(this, getApplicationInfo().theme);
+        k.pulsante(l, "Chiudi", false, d::dismiss);
+        LinearLayout s = null;
+        for (String[] v : Spiegazioni.VOCI) {
+            if (v.length == 1) {
+                s = k.scheda(l, v[0]);
+                continue;
             }
-        });
-        opzioni.addView(vista, new LinearLayout.LayoutParams(-1, -2));
-
-        ScrollView s = new ScrollView(this);
-        s.setFillViewport(true);
-        s.addView(l);
-        setContentView(s);
-        esegui(getIntent());
+            Mattoni.Riga q = k.riga(s, v[0], null, null);
+            q.vista.setOrientation(LinearLayout.VERTICAL);
+            q.vista.setGravity(Gravity.START);
+            q.nome.setTypeface(k.medio);
+            q.nome.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
+            q.valore.setText(v[1]);
+            q.valore.setGravity(Gravity.START);
+            q.valore.setPadding(0, k.px(4), 0, k.px(4));
+        }
+        ScrollView v = new ScrollView(this);
+        v.setBackgroundColor(k.fondo);
+        v.addView(l);
+        d.setContentView(v);
+        d.show();
     }
 
     @Override
@@ -262,16 +377,18 @@ public final class PaginaPrincipale extends Activity {
                 break;
         }
         titolo.setText(p == Passo.FINITO ? t : "Passo " + (p.ordinal() + 1) + " di " + Passo.FINITO.ordinal() + ". " + t);
+        punto.setVisibility(p == Passo.FINITO ? View.VISIBLE : View.GONE);
+        punto.setBackground(Mattoni.tondo(!ServizioOrologio.attivo(this) || ServizioOrologio.pausa(this) > 0 ? k.arancio
+                : ServizioOrologio.problema.isEmpty() ? k.verde : k.rosso, k.px(6)));
         testo.setText(x);
         testo.setVisibility(x.isEmpty() ? View.GONE : View.VISIBLE);
         primo.setText(uno);
         primo.setVisibility(uno.isEmpty() ? View.GONE : View.VISIBLE);
         primo.setEnabled(p != Passo.PROVA || !lavoro);
+        primo.setAlpha(primo.isEnabled() ? 1 : .4f);
         secondo.setText(due);
         secondo.setVisibility(due.isEmpty() ? View.GONE : View.VISIBLE);
-        boolean orologio = p.ordinal() >= Passo.PROVA.ordinal();
-        polso.setVisibility(orologio ? View.VISIBLE : View.GONE);
-        stile.setVisibility(orologio ? View.VISIBLE : View.GONE);
+        anteprima.setVisibility(p.ordinal() >= Passo.PROVA.ordinal() ? View.VISIBLE : View.GONE);
         pannello.setVisibility(p == Passo.FINITO ? View.VISIBLE : View.GONE);
     }
 
@@ -344,7 +461,7 @@ public final class PaginaPrincipale extends Activity {
                 .setMessage("L'app parla con l'orologio con un metodo non ufficiale.\n\n"
                         + "• A ogni lettura prende l'orologio per pochi secondi e lo restituisce a Huawei Health. In quei secondi non arrivano notifiche.\n"
                         + "• Ogni volta rinnova da sola l'abbinamento. Nel caso peggiore l'orologio va riassociato a Huawei Health o ripristinato.\n"
-                        + "• Prima di aggiornare il firmware dell'orologio tocca Sospendi.\n"
+                        + "• Prima di aggiornare il firmware dell'orologio spegni l'aggiornamento automatico.\n"
                         + "• L'immagine sostituisce la foto del quadrante Galleria.\n"
                         + "• Se il telefono si allontana, al polso resta l'ultima glicemia: confronta sempre \"vale fino alle\" con l'ora. "
                         + "Non usare il quadrante per decidere le dosi.")
@@ -439,11 +556,42 @@ public final class PaginaPrincipale extends Activity {
         return d.getName() == null ? "Senza nome" : d.getName();
     }
 
-    private void cambiaStile() {
-        polso.stile(polso.stile() + 1);
-        vista.stile(polso.stile());
-        Notifiche.scelte(this).edit().putInt("stile", polso.stile()).apply();
-        stile.setText("Stile: " + polso.nomeStile());
+    private void cambiaStile(int quale) {
+        Notifiche.scelte(this).edit().putInt("stile", quale).apply();
+        if (Notifiche.secondo(this) == quale) Notifiche.scelte(this).edit().remove("secondo").apply();
+        mostraSecondo = false;
+        cambiato();
+    }
+
+    private void scegliSecondo() {
+        String[] voci = new String[Stili.QUANTI];
+        voci[0] = "Nessuno";
+        int[] quali = new int[voci.length];
+        quali[0] = -1;
+        for (int i = 0, n = 1; i < Stili.QUANTI; i++) {
+            if (i == Notifiche.stile(this)) continue;
+            quali[n] = i;
+            voci[n++] = miniature[i].nomeStile();
+        }
+        new AlertDialog.Builder(this).setTitle("Secondo quadrante").setItems(voci, (x, i) -> {
+            Notifiche.scelte(this).edit().putInt("secondo", quali[i]).remove("modoFoto").apply();
+            mostraSecondo = false;
+            cambiato();
+        }).show();
+    }
+
+    /** Tocco sull'anteprima: mostra l'altro quadrante, come farà l'orologio. */
+    private void alterna() {
+        if (Notifiche.secondo(this) < 0) return;
+        mostraSecondo = !mostraSecondo;
+        polso.animate().alpha(0).scaleX(.94f).scaleY(.94f).setDuration(120).withEndAction(() -> {
+            aggiorna();
+            polso.animate().alpha(1).scaleX(1).scaleY(1).setDuration(180).start();
+        }).start();
+    }
+
+    private void cambiato() {
+        aggiorna();
         // Un solo invio anche se si scorrono più stili di fila.
         h.removeCallbacks(inviaStile);
         h.postDelayed(inviaStile, 2_000);
@@ -564,10 +712,9 @@ public final class PaginaPrincipale extends Activity {
         long adesso = System.currentTimeMillis();
         Archivio a = Deposito.apri(this);
         Dati d = a.istantanea(adesso);
-        polso.mostra(d, 0);
-        vista.mostra(d, 0);
         Passo p = passo();
         mostra(p);
+        disegna(d, adesso);
 
         boolean attivo = ServizioOrologio.attivo(this), insieme = ServizioOrologio.insieme(this), ceduto = ServizioOrologio.ceduto(this);
         long inviata = ServizioOrologio.scelte(this).getLong("inviata", 0);
@@ -578,60 +725,64 @@ public final class PaginaPrincipale extends Activity {
                 + (dati ? "" : "AAPS non manda dati da " + quando(a.ricevutoStato, adesso) + ": aprilo e controlla\n")
                 + "Ultimo quadrante mandato: " + quando(inviata, adesso));
         codice.setVisibility(ServizioOrologio.chiedeCodice ? View.VISIBLE : View.GONE);
-        this.adesso.setEnabled(!ServizioOrologio.alLavoro);
-        long pausa = ServizioOrologio.pausa(this);
-        allenamento.setVisibility(attivo ? View.VISIBLE : View.GONE);
-        allenamento.setText(pausa > 0 ? "Riprendi ora" : "Pausa per allenamento (1 ora)");
-        vivo.setText(attivo ? "Sospendi" : "Riprendi gli aggiornamenti");
-        altro.setText(opzioni.getVisibility() == View.VISIBLE ? "Nascondi le altre opzioni" : "Altre opzioni");
 
-        dettagli.setText("Glicemia e IOB da AAPS: " + quando(a.ricevutoStato, adesso)
-                + "\nBoli e SMB da AAPS: " + quando(a.ricevutoBoli, adesso)
-                + "\nUltimo avviso di glicemia: " + quando(Notifiche.scelte(this).getLong("inviata", 0), adesso));
+        this.adesso.vista.setEnabled(!ServizioOrologio.alLavoro);
+        this.adesso.nome.setAlpha(ServizioOrologio.alLavoro ? .4f : 1);
+        vivo.acceso(attivo);
+        allenamento.mostra(attivo);
+        allenamento.nome.setText(ServizioOrologio.pausa(this) > 0 ? "Riprendi ora" : "Pausa per allenamento (1 ora)");
+        int ritmo = Consumo.ritmo(this);
+        notaRitmo.setText(ritmo == Ritmo.EQUILIBRATO ? "A ogni lettura, cioè ogni 5 minuti, se la glicemia si muove o è fuori da 70–140. Se è ferma, ogni 10. Di notte come Risparmio."
+                : ritmo == Ritmo.OGNI_LETTURA ? "Sempre ogni 5 minuti: il più puntuale e quello che consuma di più."
+                : "Ogni 10 minuti, ma a ogni lettura se la glicemia è bassa o sta per esserlo.");
+
+        int percento = Consumo.carica(this);
+        carica.valore(percento < 0 ? "ancora ignota" : percento + "%");
+        consumo.valore(Consumo.testo(this));
+        invii.valore(String.valueOf(Consumo.invii(this)));
+        glicemia.valore(quando(a.ricevutoStato, adesso));
+        boli.valore(quando(a.ricevutoBoli, adesso));
+
+        convivenza.acceso(insieme);
+        turno.mostra(attivo && !insieme);
+        turno.nome.setText(ceduto ? "Riprendi il quadrante" : "Passa a Huawei Health");
+        uso.mostra(!ServizioOrologio.vedeHuaweiHealth(this));
+        inoltro.mostra(attivo && !insieme && !InoltroNotifiche.concesso(this));
+        avvisi.acceso(accese());
+        cadenza.mostra(accese());
+        cadenza.valore(attivo ? "se esco o rientro dalle soglie" : Messaggio.nomeCadenza(Notifiche.cadenza(this)));
+        cadenza.vista.setEnabled(!attivo);
+        ultimoAvviso.valore(quando(Notifiche.scelte(this).getLong("inviata", 0), adesso));
+        agenda.acceso(Agenda.attiva(this));
         String nome = ServizioOrologio.scelte(this).getString("nome", "");
-        orologio.setText(nome.isEmpty() ? "Scegli l'orologio" : "Orologio: " + nome);
-        orologio.setEnabled(ServizioOrologio.consentito(this) && !attivo);
-        batteria.setVisibility(batteriaLibera() ? View.GONE : View.VISIBLE);
-        modo.setText(insieme ? "Modo: convivenza con Huawei Health" : "Modo: a turni con Huawei Health");
-        turno.setVisibility(attivo && !insieme ? View.VISIBLE : View.GONE);
-        turno.setText(ceduto ? "Riprendi il quadrante" : "Passa a Huawei Health");
-        uso.setVisibility(ServizioOrologio.vedeHuaweiHealth(this) ? View.GONE : View.VISIBLE);
-        inoltro.setVisibility(attivo && !insieme && !InoltroNotifiche.concesso(this) ? View.VISIBLE : View.GONE);
-        avvisi.setText(accese() ? "Avvisi di glicemia: attivi" : "Avvisi di glicemia: sospesi");
-        cadenza.setText(attivo ? "Avvisi: solo se esco o rientro dalle soglie" : "Avvisi: " + Messaggio.nomeCadenza(Notifiche.cadenza(this)));
-        cadenza.setEnabled(!attivo);
-        agenda.setText(Agenda.attiva(this) ? "Togli la glicemia dal calendario" : "Scrivi la glicemia nel calendario");
+        orologio.valore(nome.isEmpty() ? "scegli" : nome);
+        orologio.vista.setEnabled(ServizioOrologio.consentito(this) && !attivo);
+        batteria.mostra(!batteriaLibera());
         h.postDelayed(aggiorna, 1_000);
+    }
+
+    /** Ridisegna anteprima e miniature solo quando cambia qualcosa: sono sedici quadranti interi. */
+    private void disegna(Dati d, long adesso) {
+        if (anteprima.getVisibility() != View.VISIBLE) return;
+        int stile = Notifiche.stile(this), altro = Notifiche.secondo(this), ore = Notifiche.ore(this);
+        String firma = stile + "/" + altro + "/" + mostraSecondo + "/" + ore + "/" + adesso / Archivio.MINUTO + "/" + d.bgTempo + "/"
+                + d.boli.length + "/" + d.previste.length;
+        if (firma.equals(disegnato)) return;
+        disegnato = firma;
+        polso.stile(mostraSecondo && altro >= 0 ? altro : stile);
+        polso.mostra(d, ore);
+        nomeStile.setText(polso.nomeStile());
+        for (int i = 0; i < Stili.QUANTI; i++) {
+            miniature[i].mostra(d, ore);
+            nomi[i].setTextColor(i == stile ? k.blu : k.tenue);
+            nomi[i].setTypeface(i == stile ? k.medio : k.normale);
+            ((View) miniature[i].getParent()).setBackground(i == stile ? Mattoni.tondo(k.blu, k.px(40)) : null);
+        }
+        altroStile.valore(altro < 0 ? "nessuno" : miniature[altro].nomeStile());
     }
 
     private static String quando(long t, long adesso) {
         long minuti = (adesso - t) / Archivio.MINUTO;
         return t == 0 ? "mai" : minuti < 1 ? "ora" : minuti + " min fa";
-    }
-
-    // ---- mattoni della pagina ----
-
-    private LinearLayout colonna() {
-        LinearLayout l = new LinearLayout(this);
-        l.setOrientation(LinearLayout.VERTICAL);
-        return l;
-    }
-
-    private TextView scritta(LinearLayout l, float corpo, int sopra) {
-        TextView t = new TextView(this);
-        t.setTextSize(corpo);
-        t.setLineSpacing(0, 1.25f);
-        t.setPadding(0, sopra, 0, sopra / 2);
-        l.addView(t);
-        return t;
-    }
-
-    private Button pulsante(LinearLayout l, String nome, Runnable r) {
-        Button b = new Button(this);
-        b.setText(nome);
-        b.setAllCaps(false);
-        b.setOnClickListener(v -> r.run());
-        l.addView(b);
-        return b;
     }
 }

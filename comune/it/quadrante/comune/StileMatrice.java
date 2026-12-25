@@ -5,6 +5,10 @@ import android.graphics.Canvas;
 /** Schermo a punti di ispirazione retrò: tutto, testi compresi, è fatto di punti accesi. */
 final class StileMatrice extends Stile {
 
+    StileMatrice() {
+        super(null, null, null);
+    }
+
     private static final String SEGNI = " 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ+–±:,.…ÈÀ";
     /** 5 colonne per segno, bit 0 in alto. */
     private static final int[][] PUNTI = {
@@ -28,45 +32,18 @@ final class StileMatrice extends Stile {
     }
 
     @Override
-    public float[] pulsanti() {
-        return new float[]{96, 84, 370, 84};
-    }
-
-    @Override
     void corpo(Canvas c) {
-        scritta(c, dataTesto, C, 30, 3, TENUE);
-        scritta(c, oraTesto, C, 62, 5.4f, ACCESO);
-
         int colore = stato(ACCESO, 0xFFFF6B6B, 0xFFFFC23D, 0xFF8E897A);
-        glicemia(c, colore, 117);
-        scritta(c, riga(), C, 219, 3, vecchio && !assente ? 0xFFFFC23D : colore);
-
-        scritta(c, "IOB " + iobTesto, C - 98, 252, 3, ACCESO);
-        scritta(c, "SMB " + smbTesto, C + 98, 252, 3, ACCESO);
-        riempi(IOB);
-        c.drawRect(C - 172, 277, C - 24, 280, p);
-        riempi(SMB);
-        c.drawRect(C + 24, 277, C + 172, 280, p);
-        grafici(c, 44, C - 154, 287, 361);
-        scritta(c, ore + (ore == 1 ? " ORA" : " ORE"), C, 407, 3, TENUE);
-
-        float[] q = pulsanti();
-        traccia(0xFF6D6859, 2, false);
-        c.drawCircle(q[0], q[1], 21, p);
-        c.drawCircle(q[2], q[3], 21, p);
-        disegno(c, q[0], q[1], new int[]{0x7F, 0x55, 0x45, 0x55, 0x45, 0x55, 0x7F}, 3.2f);
-        disegno(c, q[2], q[3], new int[]{0x20, 0x24, 0x12, 0x0E, 0x3D, 0x45, 0x04}, 3.2f);
-    }
-
-    @Override
-    void corpoPolso(Canvas c) {
-        int colore = stato(ACCESO, 0xFFFF6B6B, 0xFFFFC23D, 0xFF8E897A);
-        glicemia(c, colore, 38);
-        scritta(c, rigaPolso(), C, 135, 3, vecchio ? 0xFFFFC23D : colore);
-        scritta(c, validita(), C, 163, 3, IOB);
-        scritta(c, "IOB " + iobTesto, 88, 204, 2.4f, ACCESO);
-        scritta(c, "SMB " + smbTesto, 88, 244, 2.4f, 0xFFFFA678);
-        grafici(c, 39, 166, 194, 240);
+        glicemia(c, colore, 34);
+        scritta(c, riga(), C, 130, 3, vecchio ? 0xFFFFC23D : colore);
+        scritta(c, validita(), C, 157, 2.8f, IOB);
+        grafici(c, 57, C - 57 * G / 2, 187, 240);
+        scritta(c, "IOB", SINISTRA, 298, 2.6f, IOB);
+        scritta(c, iobTesto.replace(" U", ""), SINISTRA, 326, 3.2f, ACCESO);
+        scritta(c, "SMB", DESTRA, 298, 2.6f, SMB);
+        scritta(c, smbTesto.replace(" U", ""), DESTRA, 326, 3.2f, ACCESO);
+        scritta(c, smbOra, DESTRA, 358, 2.4f, TENUE);
+        scritta(c, previsione().split(" alle")[0], C, 418, 2.6f, ACCESO);
     }
 
     private void glicemia(Canvas c, int colore, float y) {
@@ -95,63 +72,32 @@ final class StileMatrice extends Stile {
         }
     }
 
+    /** In alto la glicemia, una colonna per intervallo, poi gli SMB; i puntini oltre l'ultima lettura sono la previsione. */
     private void grafici(Canvas c, int n, float x0, float y0, float y1) {
-        int alti = Math.round((y1 - y0 - 11) / G), bassi = alti > 7 ? 5 : 4;
+        int alti = Math.round((y1 - y0 - 4) / G), bassi = 4;
         double[] smb = smbColonne(n);
         double max = 0;
         for (double v : smb) max = Math.max(max, v);
-        int zero = (int) Math.round(-iobFondo / (iobTetto - iobFondo) * alti);
         for (int i = 0; i < n; i++) {
-            double u = iobA(inizio + (adesso - inizio) * (2 * i + 1) / (2 * n));
-            int livello = Double.isNaN(u) ? zero : (int) Math.round((u - iobFondo) / (iobTetto - iobFondo) * alti);
+            long t = inizio + (fine - inizio) * (2 * i + 1) / (2 * n);
+            boolean futuro = t > adesso && !vecchio;
+            double v = futuro ? d.prevista(t) : vicino(d.letture, t);
+            int riga = Double.isNaN(v) ? -1 : Math.min(alti - 1, (int) (quantaGlicemia(v) * alti));
             for (int j = 0; j < alti; j++) {
-                boolean acceso = j >= Math.min(zero, livello) && j < Math.max(zero, livello);
-                punto(c, x0 + i * G, y0 + (alti - 1 - j) * G, acceso ? IOB : SPENTO);
+                boolean acceso = futuro ? j == riga : j <= riga;
+                punto(c, x0 + i * G, y0 + (alti - 1 - j) * G, acceso ? zona(v, 0xFF7ED957) : SPENTO);
             }
             int h = smb[i] > 0 ? (int) Math.max(1, Math.round(smb[i] / max * bassi)) : 0;
             for (int j = 0; j < bassi; j++) punto(c, x0 + i * G, y1 + (bassi - 1 - j) * G, j < h ? SMB : SPENTO);
         }
-        // Boli non SMB: colonna bianca con la dose; quelli vicini condividono una somma, "2+8".
-        int i = d.boli.length - 1;
-        while (i >= 0) {
-            Dati.Bolo b = d.boli[i--];
-            if (b.smb || !dentro(b.t)) continue;
-            int destra = colonna(c, b, n, x0, y0, alti), sinistra = destra;
-            String s = Formati.numero(b.u);
-            double somma = b.u;
-            int quanti = 1;
-            for (; i >= 0 && dentro(d.boli[i].t); i--) {
-                if (d.boli[i].smb) continue;
-                int k = (int) Math.min(n - 1, (d.boli[i].t - inizio) * n / (adesso - inizio));
-                if (sinistra - k > 11) break;
-                sinistra = colonna(c, d.boli[i], n, x0, y0, alti);
-                somma += d.boli[i].u;
-                s = Formati.dosi(s, d.boli[i].u, somma, ++quanti);
-            }
-            float w = larghezza(s, 2.7f), x = x0 + sinistra * G - 6 - w;
-            if (x < x0) x = x0 + destra * G + G + 6;
-            riempi(NERO);
-            c.drawRect(x - 3, y0 - 2, x + w + 2, y0 + 23, p);
-            scritta(c, s, x + w / 2, y0 + 1, 2.7f, ACCESO);
-        }
-    }
-
-    private int colonna(Canvas c, Dati.Bolo b, int n, float x0, float y0, int alti) {
-        int k = (int) Math.min(n - 1, (b.t - inizio) * n / (adesso - inizio));
-        for (int j = 0; j < alti; j++) punto(c, x0 + k * G, y0 + j * G, ACCESO);
-        return k;
+        for (Dati.Bolo b : d.boli) // boli non SMB: colonna bianca
+            if (!b.smb && dentro(b.t))
+                for (int j = 0; j < bassi; j++) punto(c, x0 + Math.min(n - 1, (int) (quando(b.t) * n)) * G, y1 + j * G, ACCESO);
     }
 
     private void punto(Canvas c, float x, float y, int colore) {
         riempi(colore);
         c.drawCircle(x + G / 2, y + G / 2, 2.7f, p);
-    }
-
-    private void disegno(Canvas c, float x, float y, int[] colonne, float g) {
-        riempi(ACCESO);
-        for (int i = 0; i < 7; i++)
-            for (int j = 0; j < 7; j++)
-                if ((colonne[i] >> j & 1) == 1) c.drawCircle(x + (i - 3) * g, y + (j - 3) * g, g * .46f, p);
     }
 
     private static int[] segno(char s) {
@@ -172,6 +118,7 @@ final class StileMatrice extends Stile {
     /** Testo a punti centrato in x, con il bordo superiore in y. */
     private void scritta(Canvas c, String s, float x, float y, float g, int colore) {
         s = s.replaceAll(" +", " ");
+        if (s.isEmpty()) return;
         float w = larghezza(s, g), massimo = 2 * (float) Math.sqrt(222 * 222 - Math.pow(Math.max(Math.abs(y - C), Math.abs(y + 7 * g - C)), 2));
         if (w > massimo) {
             g *= massimo / w;

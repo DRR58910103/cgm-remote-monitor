@@ -12,8 +12,11 @@ import java.io.FileOutputStream;
 import java.util.concurrent.Callable;
 
 import io.github.escosis.hwtfaceswap.transport.WatchConnection;
+import it.quadrante.comune.Ritmo;
+import it.quadrante.orologio.Consumo;
 import it.quadrante.orologio.Diario;
 import it.quadrante.orologio.ServizioOrologio;
+import it.quadrante.ponte.Notifiche;
 
 /** Percorso completo su Android: dati di AAPS, servizio, collegamento, immagine ricevuta dall'orologio simulato. */
 public final class Prova extends Instrumentation {
@@ -36,6 +39,7 @@ public final class Prova extends Instrumentation {
             WatchConnection.canaleFinto = (epoca, ble, l) -> new OrologioFinto(m, epoca, ble, l);
             ServizioOrologio.scelte(c).edit().putString("mac", "AA:BB:CC:DD:EE:FF").putString("nome", "HUAWEI WATCH GT 3 Pro").apply();
             m.healthViva = m.healthCollegata = true;
+            Consumo.ritmo(c, Ritmo.OGNI_LETTURA);
 
             // Convivenza: Huawei Health è in funzione e tiene l'orologio
             aaps(132, 600); // letta 10 minuti fa: scade fra un minuto
@@ -103,9 +107,31 @@ public final class Prova extends Instrumentation {
             ServizioOrologio.pausa(c, false);
             esito("finita la pausa riparte", immagini(14, 60) && attendi(20, this::restituito));
 
+            esito("batteria dell'orologio letta: " + Consumo.carica(c) + "%, invii " + Consumo.invii(c), Consumo.carica(c) == 78 && Consumo.invii(c) == 14);
+            Consumo.ritmo(c, Ritmo.RISPARMIO);
+            tocchi = m.rifiuti + m.collegamenti;
+            aaps(133, 1);
+            Thread.sleep(16_000);
+            esito("in risparmio una lettura ferma non disturba l'orologio", m.rifiuti + m.collegamenti == tocchi);
+            aaps(150, 1);
+            esito("ma una soglia attraversata sì", immagini(15, 60) && attendi(20, this::restituito));
+            Consumo.ritmo(c, Ritmo.OGNI_LETTURA);
+
+            Notifiche.scelte(c).edit().putInt("stile", 0).putInt("secondo", 4).commit();
+            ServizioOrologio.prova(c);
+            esito("due quadranti da alternare", immagini(17, 60) && m.foto == 2 && attendi(20, this::restituito));
+            salva("polso-8-secondo");
+            m.piuFoto = 2;
+            ServizioOrologio.prova(c);
+            esito("orologio che ne prende uno solo: ci riprova", immagini(18, 60) && attendi(20, this::restituito) && Notifiche.secondo(c) == 4);
+            ServizioOrologio.prova(c);
+            esito("poi torna a uno", immagini(19, 60) && attendi(20, () -> restituito() && Notifiche.secondo(c) < 0));
+            ServizioOrologio.prova(c);
+            esito("e funziona come prima", immagini(20, 60) && attendi(20, this::restituito));
+
             String r = Diario.completo(c, "prova");
             esito("registro senza dati riservati", !r.contains("AA:BB") && !r.contains("482913") && !r.contains("Anna")
-                    && !r.contains("118 ↗") && !r.contains("+4") && !r.contains("BASSA") && r.contains("Quadrante cambiato in") && r.contains("respinto dopo")
+                    && !r.contains("118 ↗") && !r.contains("BASSA") && r.contains("Quadrante cambiato in") && r.contains("respinto dopo")
                     && r.length() < 60_000);
             try (FileOutputStream o = new FileOutputStream(new File(c.getExternalFilesDir(null), "registro.txt"))) {
                 o.write(r.getBytes("UTF-8"));

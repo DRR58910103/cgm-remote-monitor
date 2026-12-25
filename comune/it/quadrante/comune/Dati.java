@@ -46,9 +46,18 @@ public final class Dati {
     public final boolean mmol;
     public final Punto[] iob;
     public final Bolo[] boli;
+    /** Glicemie ricevute, in mg/dL. */
+    public final Punto[] letture;
+    /** Glicemie previste dal loop di AAPS, una ogni 5 minuti; vuoto se mancano. */
+    public final Punto[] previste;
 
     public Dati(long adesso, double bg, long bgTempo, double delta, String freccia,
                 double bassa, double alta, boolean mmol, Punto[] iob, Bolo[] boli) {
+        this(adesso, bg, bgTempo, delta, freccia, bassa, alta, mmol, iob, boli, new Punto[0], new Punto[0]);
+    }
+
+    public Dati(long adesso, double bg, long bgTempo, double delta, String freccia,
+                double bassa, double alta, boolean mmol, Punto[] iob, Bolo[] boli, Punto[] letture, Punto[] previste) {
         this.adesso = adesso;
         this.bg = bg;
         this.bgTempo = bgTempo;
@@ -59,6 +68,17 @@ public final class Dati {
         this.mmol = mmol;
         this.iob = iob;
         this.boli = boli;
+        this.letture = letture;
+        this.previste = previste;
+    }
+
+    /** Glicemia prevista da AAPS all'istante t, NaN se la previsione non ci arriva. */
+    public double prevista(long t) {
+        for (int i = 1; i < previste.length; i++) {
+            Punto a = previste[i - 1], b = previste[i];
+            if (t >= a.t && t <= b.t) return a.u + (b.u - a.u) * (t - a.t) / (b.t - a.t);
+        }
+        return Double.NaN;
     }
 
     public static Dati vuoti(long adesso) {

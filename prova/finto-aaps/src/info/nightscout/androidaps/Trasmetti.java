@@ -21,6 +21,12 @@ public final class Trasmetti extends Activity {
                     .append(ora - i * 300_000L).append(",\"type\":\"").append(smb ? "SMB" : "NORMAL")
                     .append("\",\"isValid\":true,\"isSMB\":").append(smb).append('}');
         }
+        // Storia delle ultime tre ore: attraversa entrambe le soglie.
+        StringBuilder g = new StringBuilder("[");
+        for (int i = 36; i >= 1; i--)
+            g.append("{\"mills\":").append(ora - eta - i * 300_000L).append(",\"mgdl\":").append(Math.round(110 + 55 * Math.sin(i / 5.0)))
+                    .append(",\"isValid\":true,\"direction\":\"Flat\"}").append(i > 1 ? "," : "]");
+        manda(new Intent("info.nightscout.client.NEW_SGV").putExtra("sgvs", g.toString()));
         manda(new Intent("info.nightscout.client.NEW_FOOD").putExtra("treatments", t.append(']').toString()));
         Bundle s = new Bundle();
         s.putDouble("glucoseMgdl", bg);
@@ -31,6 +37,10 @@ public final class Trasmetti extends Activity {
         s.putDouble("low", 72);
         s.putDouble("high", 180);
         s.putDouble("iob", 1.85);
+        // Come RT di AAPS 4: una previsione ogni 5 minuti dal calcolo del loop.
+        s.putLong("suggestedTimeStamp", ora);
+        s.putString("suggested", "{\"bg\":" + bg + ",\"predBGs\":{\"IOB\":[" + bg + "," + (bg + 3) + "," + (bg + 6) + "," + (bg + 8) + ","
+                + (bg + 9) + "," + (bg + 9) + "],\"ZT\":[" + bg + ",90,80,70,60,50]}}");
         manda(new Intent("info.nightscout.androidaps.status").putExtras(s));
         finish();
     }

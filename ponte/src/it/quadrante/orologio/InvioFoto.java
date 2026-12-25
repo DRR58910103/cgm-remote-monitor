@@ -59,9 +59,12 @@ public final class InvioFoto {
 
     private final Filo filo;
     private Fase fase = Fase.FERMO;
-    private Immagine immagine;
+    private Immagine[] immagini = new Immagine[0];
+    private String[] nomi = new String[0];
+    private boolean[] arrivate = new boolean[0];
     private Esito esito;
-    private String nome = "";
+    private boolean contate;
+    private int corrente;
     private int turno;
 
     // Impostazioni lette dall'orologio, da restituire uguali
@@ -89,12 +92,27 @@ public final class InvioFoto {
         return fase != Fase.FERMO;
     }
 
-    public void invia(Immagine i, Esito e) {
+    /** Quante delle foto annunciate l'orologio ha davvero preso. */
+    public int prese() {
+        int n = 0;
+        for (boolean a : arrivate) if (a) n++;
+        return n;
+    }
+
+    /**
+     * Più immagini diventano più foto della Galleria, che si alternano toccando il quadrante.
+     *
+     * @param contate se nel primo campo dell'annuncio va il numero di foto; Huawei non lo documenta, si prova
+     */
+    public void invia(Immagine[] i, boolean contate, Esito e) {
         if (occupato()) {
             e.fatto(false, "Invio precedente ancora in corso");
             return;
         }
-        immagine = i;
+        immagini = i;
+        nomi = new String[i.length];
+        arrivate = new boolean[i.length];
+        this.contate = contate;
         esito = e;
         richieste.clear();
         file = null;
@@ -128,7 +146,7 @@ public final class InvioFoto {
             } else if (servizio == QUADRANTI && comando == 0x05 && caricata) {
                 // L'orologio annuncia di aver cambiato la foto: non serve aspettare oltre.
                 conferma = Core.hex(corpo);
-                concludi(400);
+                if (prese() == immagini.length) concludi(400);
             } else if (servizio == FILE && fase == Fase.CARICO) caricamento(comando, c);
         } catch (IOException x) {
             chiudi(false, x instanceof Rifiuto ? x.getMessage()
@@ -155,14 +173,18 @@ public final class InvioFoto {
         // Stile 6 = solo foto, senza ora: con un dato che invecchia l'ora deve sempre esserci.
         if (stileOra == 6) stileOra = 0;
         descrizione = "tipo=" + tipoImmagine + " formato=" + formato + " posizione=" + posizione + " stile=" + stileOra
-                + " valore=" + valore;
-        nome = new SimpleDateFormat("yyyyMMddHHmmssSSS", Locale.ROOT).format(new Date()) + ".png";
-        byte[] foto = unisci(tlv(4, 0), tlv(5, nome.getBytes(StandardCharsets.UTF_8)),
-                tlv(0x0A, 1), // sul GT 3 Pro mette data, ora e dato in basso: vedi Stile.SOPRA_ORA
-                tlv(0x0B, 0), tlv(0x0C, coloreStile), tlv(0x0D, coloreOra), tlv(0x0E, coloreSfondo),
-                tlv(0x29, misuraOra), tlv(0x15, 0), tlv(0x16, 0), tlv(0x17, 0), tlv(0x1C, 0));
+                + " valore=" + valore + " massimo=" + numero(c, 1, 0);
+        byte[] foto = new byte[0];
+        long ora = System.currentTimeMillis();
+        for (int i = 0; i < nomi.length; i++) {
+            nomi[i] = new SimpleDateFormat("yyyyMMddHHmmssSSS", Locale.ROOT).format(new Date(ora + i)) + ".png";
+            foto = unisci(foto, tlv(0x83, unisci(tlv(4, i), tlv(5, nomi[i].getBytes(StandardCharsets.UTF_8)),
+                    tlv(0x0A, 1), // sul GT 3 Pro mette data, ora e dato in basso: vedi Stile.SOPRA_ORA
+                    tlv(0x0B, 0), tlv(0x0C, coloreStile), tlv(0x0D, coloreOra), tlv(0x0E, coloreSfondo),
+                    tlv(0x29, misuraOra), tlv(0x15, 0), tlv(0x16, 0), tlv(0x17, 0), tlv(0x1C, 0))));
+        }
         passa(Fase.ANNUNCIO);
-        filo.controllo(QUADRANTI, 0x09, unisci(tlv(1, 1), tlv(0x82, tlv(0x83, foto)), tlv(6, posizione),
+        filo.controllo(QUADRANTI, 0x09, unisci(tlv(1, contate ? nomi.length : 1), tlv(0x82, foto), tlv(6, posizione),
                 tlv(7, stileOra), tlv(9, valore), tlv(0x0F, 0), tlv(0x10, 0), tlv(0x1C, 0)));
     }
 
@@ -171,7 +193,8 @@ public final class InvioFoto {
         List<TlvView.Part> c = TlvView.decode(corpo);
         String chiesto = new String(valore(c, 1), StandardCharsets.UTF_8);
         int tipo = numero(c, 2, TIPO_FOTO);
-        if (!occupato() || !chiesto.equals(nome)) {
+        int quale = Arrays.asList(nomi).indexOf(chiesto);
+        if (!occupato() || quale < 0) {
             filo.controllo(FILE, 0x01, unisci(tlv(1, valore(c, 1)), tlv(2, tipo), tlv(0x7F, quattro(SCONOSCIUTO))));
             return;
         }
@@ -185,7 +208,8 @@ public final class InvioFoto {
         filo.controllo(FILE, 0x01, unisci(r, tlv(0x7F, quattro(OK))));
 
         caricata = false;
-        file = risorsa == 1 || tipoImmagine != 2 ? immagine.png() : immagine.bin(formato);
+        corrente = quale;
+        file = risorsa == 1 || tipoImmagine != 2 ? immagini[quale].png() : immagini[quale].bin(formato);
         unita = 0;
         idFile = 0;
         cifrato = true;
@@ -215,9 +239,9 @@ public final class InvioFoto {
             case 0x07:
                 filo.controllo(FILE, 0x07, unisci(tlv(0x7F, quattro(OK)), tlv(1, idFile)));
                 passa(Fase.ATTESA);
-                caricata = true;
+                caricata = arrivate[corrente] = true;
                 // Può chiedere subito anche la seconda copia (PNG): si aspetta un attimo.
-                if (richieste.isEmpty()) concludi(2_500);
+                if (richieste.isEmpty()) concludi(prese() < immagini.length ? 5_000 : 2_500);
                 else richiestaFile(richieste.poll());
                 break;
             case 0x08:

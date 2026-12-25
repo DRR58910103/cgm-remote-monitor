@@ -10,7 +10,7 @@ import java.util.List;
 /** 已证认证后初始化报文布局，独立实现，不代表用户已同意协议。 */
 public final class WristInitialization {
     private WristInitialization() {}
-    public static final long OPTIONAL_WAIT_MS=1500;
+    public static final long OPTIONAL_WAIT_MS=400; // era 1500: il GT 3 Pro non risponde mai a 01/3E (Ponte Quadrante)
     public static final String AGREEMENT_VERSION="20230508-20230508-0-0";
     public static final String AGREEMENT_MESSAGE="腕连的此步会向手表声明接受三项协议：软件更新服务声明、设备信息管理、用户许可协议。\n\n协议版本字段为 "+AGREEMENT_VERSION+"。本应用没有取得协议全文，不会替你默认同意。只有你已在官方渠道阅读并同意相应条款时，才选择发送；否则请选择跳过。跳过不会发送 01/30，也不会清除配对或密钥。";
     public static byte[] emptyTags(int... tags)throws IOException{ByteArrayOutputStream out=new ByteArrayOutputStream();for(int tag:tags)out.write(Core.tlv(tag,new byte[0]));return out.toByteArray();}

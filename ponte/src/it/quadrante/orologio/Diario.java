@@ -21,6 +21,7 @@ import java.util.Date;
 import java.util.Locale;
 
 import it.quadrante.comune.Archivio;
+import it.quadrante.comune.Ritmo;
 import it.quadrante.ponte.Deposito;
 import it.quadrante.ponte.Notifiche;
 
@@ -82,7 +83,10 @@ public final class Diario {
         riga(b, "Bluetooth", bm == null || bm.getAdapter() == null ? "assente" : bm.getAdapter().isEnabled() ? "acceso" : "spento");
         riga(b, "Orologio", s.getString("mac", "").isEmpty() ? "non scelto" : s.getString("nome", "senza nome"));
         riga(b, "Modo", (ServizioOrologio.insieme(c) ? "convivenza" : "esclusivo") + ", attivo=" + ServizioOrologio.attivo(c)
-                + ", ceduto=" + ServizioOrologio.ceduto(c) + ", pausa=" + (ServizioOrologio.pausa(c) > 0) + ", stile=" + Notifiche.stile(c));
+                + ", ceduto=" + ServizioOrologio.ceduto(c) + ", pausa=" + (ServizioOrologio.pausa(c) > 0) + ", quadrante=" + ServizioOrologio.aspetto(c)
+                + ", ritmo=" + Ritmo.NOMI[Consumo.ritmo(c)]);
+        riga(b, "Batteria orologio", (Consumo.carica(c) < 0 ? "ignota" : Consumo.carica(c) + "%") + ", consumo " + Consumo.testo(c)
+                + ", invii oggi " + Consumo.invii(c) + ", ieri " + Consumo.inviiIeri(c));
         riga(b, "Dati AAPS", "glicemia e IOB " + fa(a.ricevutoStato, adesso) + ", boli " + fa(a.ricevutoBoli, adesso));
         riga(b, "Ultimo invio al polso", fa(s.getLong("inviata", 0), adesso));
         riga(b, "Stato", ServizioOrologio.stato);

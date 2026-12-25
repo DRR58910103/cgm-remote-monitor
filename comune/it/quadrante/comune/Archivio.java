@@ -13,7 +13,7 @@ import org.json.JSONObject;
  * Raccoglie i messaggi locali di AAPS e ne ricava le istantanee per il quadrante.
  *
  * Due sorgenti, entrambe interne al telefono:
- *  - modulo "Samsung Tizen" di AAPS: glicemia, freccia, delta, IOB totale, soglie;
+ *  - modulo "Samsung Tizen" di AAPS: glicemia, freccia, delta, IOB totale, soglie, previsione del loop;
  *  - modulo "xDrip+" di AAPS: elenco dei boli con l'indicazione SMB, più la glicemia grezza.
  */
 public final class Archivio {
@@ -37,6 +37,7 @@ public final class Archivio {
     private final TreeMap<Long, Double> letture = new TreeMap<>();
     private final TreeMap<Long, Double> iob = new TreeMap<>();
     private final TreeMap<Long, Dati.Bolo> boli = new TreeMap<>();
+    private Dati.Punto[] previste = new Dati.Punto[0];
 
     /** Ultima ricezione dei due moduli, per la diagnostica. 0 = mai. */
     public long ricevutoStato;
@@ -66,6 +67,21 @@ public final class Archivio {
             iob.put(adesso, iobTotale);
         }
         pulisci(adesso);
+    }
+
+    /**
+     * Previsione del loop di AAPS (extra "suggested"): AAPS calcola più curve, una ogni 5 minuti dal calcolo.
+     * Con carboidrati attivi vale quella che li considera, poi quella dei pasti non annunciati, poi quella della sola insulina.
+     */
+    public synchronized void previsione(String json, long calcolata, long adesso) throws JSONException {
+        if (calcolata <= 0 || calcolata > adesso + FUTURO_AMMESSO) return;
+        JSONObject curve = new JSONObject(json).optJSONObject("predBGs");
+        JSONArray a = null;
+        for (String nome : new String[]{"COB", "UAM", "IOB"})
+            if (a == null && curve != null) a = curve.optJSONArray(nome);
+        int n = a == null ? 0 : Math.min(a.length(), 13); // un'ora basta
+        previste = new Dati.Punto[n];
+        for (int i = 0; i < n; i++) previste[i] = new Dati.Punto(calcolata + i * 5 * MINUTO, a.getDouble(i));
     }
 
     /** Messaggio NEW_SGV del modulo "xDrip+": serve se il modulo Tizen è in ritardo o spento. */
@@ -110,8 +126,13 @@ public final class Archivio {
         pulisci(adesso);
         List<Dati.Punto> p = new ArrayList<>();
         for (Map.Entry<Long, Double> e : iob.entrySet()) p.add(new Dati.Punto(e.getKey(), e.getValue()));
+        List<Dati.Punto> g = new ArrayList<>();
+        for (Map.Entry<Long, Double> e : letture.entrySet()) g.add(new Dati.Punto(e.getKey(), e.getValue()));
+        // Una previsione di un ciclo precedente non descrive più la lettura che si sta mostrando.
+        boolean attuale = previste.length > 0 && previste[0].t >= bgTempo - 6 * MINUTO && previste[0].t <= bgTempo + 10 * MINUTO;
         return new Dati(adesso, bg, bgTempo, delta, freccia, bassa, alta, mmol,
-                p.toArray(new Dati.Punto[0]), boli.values().toArray(new Dati.Bolo[0]));
+                p.toArray(new Dati.Punto[0]), boli.values().toArray(new Dati.Bolo[0]),
+                g.toArray(new Dati.Punto[0]), attuale ? previste : new Dati.Punto[0]);
     }
 
     public synchronized String salva(long adesso) {
@@ -119,9 +140,12 @@ public final class Archivio {
             JSONArray l = new JSONArray();
             for (Map.Entry<Long, Double> e : letture.entrySet())
                 l.put(new JSONArray().put(e.getKey()).put(e.getValue()));
+            JSONArray v = new JSONArray();
+            for (Dati.Punto q : previste) v.put(new JSONArray().put(q.t).put(q.u));
             return new JSONObject()
                     .put("dati", new JSONObject(istantanea(adesso).inJson()))
                     .put("letture", l)
+                    .put("previste", v)
                     .put("bgDaStato", bgDaStato)
                     .put("ricevutoStato", ricevutoStato)
                     .put("ricevutoBoli", ricevutoBoli)
@@ -150,6 +174,10 @@ public final class Archivio {
         JSONArray l = o.getJSONArray("letture");
         for (int i = 0; i < l.length(); i++)
             letture.put(l.getJSONArray(i).getLong(0), l.getJSONArray(i).getDouble(1));
+        JSONArray v = o.optJSONArray("previste"); // assente negli archivi della versione 7
+        previste = new Dati.Punto[v == null ? 0 : v.length()];
+        for (int i = 0; i < previste.length; i++)
+            previste[i] = new Dati.Punto(v.getJSONArray(i).getLong(0), v.getJSONArray(i).getDouble(1));
         for (Dati.Punto p : d.iob) iob.put(p.t, p.u);
         for (Dati.Bolo b : d.boli) boli.put(b.t, b);
         pulisci(adesso);

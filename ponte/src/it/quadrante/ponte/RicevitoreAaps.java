@@ -9,11 +9,23 @@ import android.util.Log;
 import org.json.JSONException;
 
 import it.quadrante.comune.Archivio;
+import it.quadrante.comune.Dati;
 import it.quadrante.orologio.Diario;
 import it.quadrante.orologio.ServizioOrologio;
 
 /** Riceve i dati che AAPS trasmette alle altre app dello stesso telefono. */
 public final class RicevitoreAaps extends BroadcastReceiver {
+
+    private static long ultima;
+
+    /** Se manca o è illeggibile il quadrante resta senza previsione, il resto vale lo stesso. */
+    private static void prevedi(Archivio a, Bundle b, long adesso) {
+        try {
+            a.previsione(b.getString("suggested"), b.getLong("suggestedTimeStamp", 0), adesso);
+        } catch (JSONException e) {
+            Log.w(Deposito.TAG, "Previsione di AAPS non leggibile", e);
+        }
+    }
 
     @Override
     public void onReceive(Context c, Intent i) {
@@ -28,6 +40,7 @@ public final class RicevitoreAaps extends BroadcastReceiver {
                             b.getString("slopeArrow"), b.getDouble("deltaMgdl", Double.NaN),
                             b.getString("units"), b.getDouble("low", Double.NaN), b.getDouble("high", Double.NaN),
                             b.getDouble("iob", Double.NaN), adesso);
+                    if (b.getString("suggested") != null) prevedi(a, b, adesso);
                     break;
                 case "info.nightscout.client.NEW_SGV":
                     if (b.getString("sgvs") != null) a.glicemie(b.getString("sgvs"), adesso);
@@ -38,10 +51,14 @@ public final class RicevitoreAaps extends BroadcastReceiver {
                     break;
             }
             Deposito.salva(c);
-            Diario.scrivi(c, "Dati da AAPS: " + i.getAction().substring(i.getAction().lastIndexOf('.') + 1));
-            Notifiche.valuta(c, a.istantanea(adesso));
+            Dati d = a.istantanea(adesso);
+            Notifiche.valuta(c, d);
+            Agenda.scrivi(c, d);
+            // AAPS ripete lo stesso stato più volte: l'orologio va svegliato solo per una lettura nuova.
+            if (d.bgTempo == ultima && !ServizioOrologio.esclusivo(c)) return;
+            if (d.bgTempo != ultima) Diario.scrivi(c, "Nuova lettura da AAPS, previsione " + (d.previste.length > 0 ? "presente" : "assente"));
+            ultima = d.bgTempo;
             ServizioOrologio.dato(c);
-            Agenda.scrivi(c, a.istantanea(adesso));
         } catch (JSONException e) {
             Log.w(Deposito.TAG, "Messaggio di AAPS non leggibile", e);
             Diario.scrivi(c, "Messaggio di AAPS non leggibile: " + i.getAction() + " " + e.getClass().getSimpleName());

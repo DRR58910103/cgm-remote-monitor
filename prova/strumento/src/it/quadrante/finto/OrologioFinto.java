@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -53,6 +54,9 @@ public final class OrologioFinto implements LinkChannel {
         public final List<String> notifiche = Collections.synchronizedList(new ArrayList<>());
         public volatile String fotoAttuale = "vecchia.png";
         public volatile OrologioFinto attuale;
+        /** Più foto: 0 le prende tutte, 1 solo se il primo campo dice quante sono, 2 mai. */
+        public volatile int piuFoto;
+        public volatile int foto = 1;
     }
 
     private final Memoria m;
@@ -73,6 +77,7 @@ public final class OrologioFinto implements LinkChannel {
     private byte[] file, impronta;
     private int ricevuti, fineFinestra, sequenza;
     private boolean secondaCopia;
+    private final ArrayDeque<String> inCoda = new ArrayDeque<>();
 
     public OrologioFinto(Memoria m, long epoca, boolean ble, Listener l) {
         this.m = m;
@@ -238,6 +243,9 @@ public final class OrologioFinto implements LinkChannel {
             case 0x07:
                 rispondi(1, c, unisci(tlv(7, "4.0.0.120(C00M08)".getBytes()), tlv(9, "ABC123".getBytes()), tlv(0x0A, "FRG-B19".getBytes())));
                 break;
+            case 0x08:
+                rispondi(1, c, tlv(1, 78));
+                break;
             case 0x30:
                 m.anomalie.add("accettate condizioni a nome dell'utente");
                 break;
@@ -313,11 +321,19 @@ public final class OrologioFinto implements LinkChannel {
         if (c == 0x08) {
             byte[] foto = unisci(tlv(6, 0), tlv(7, m.fotoAttuale.getBytes()), tlv(0x0C, 2), tlv(0x0D, 0), tlv(0x0E, 3),
                     tlv(0x0F, "#FFFFFF".getBytes()), tlv(0x10, "#000000".getBytes()), tlv(0x29, 1));
-            byte[] r = unisci(tlv(1, 1), tlv(3, m.tipoImmagine), tlv(0x84, tlv(0x85, foto)), tlv(8, 1), tlv(9, 6), tlv(0x0A, 8));
+            byte[] r = unisci(tlv(1, 20), tlv(3, m.tipoImmagine), tlv(0x84, tlv(0x85, foto)), tlv(8, 1), tlv(9, 6), tlv(0x0A, 8));
             rispondi(0x27, c, m.opzione < 0 ? r : unisci(r, tlv(0x0B, m.opzione)));
         } else if (c == 0x09) {
-            List<TlvView.Part> foto = TlvView.decode(valore(TlvView.decode(valore(f, 0x82)), 0x83));
-            nome = new String(valore(foto, 5), StandardCharsets.UTF_8);
+            inCoda.clear();
+            List<TlvView.Part> elenco = TlvView.decode(valore(f, 0x82)), foto = TlvView.decode(valore(elenco, 0x83));
+            for (TlvView.Part q : elenco) {
+                if (inCoda.size() == 1 && (m.piuFoto == 2 || m.piuFoto == 1 && valore(f, 1)[0] != elenco.size())) break;
+                List<TlvView.Part> una = TlvView.decode(q.value);
+                if (valore(una, 4)[0] != inCoda.size()) m.anomalie.add("ordine delle foto");
+                inCoda.add(new String(valore(una, 5), StandardCharsets.UTF_8));
+            }
+            m.foto = inCoda.size();
+            nome = inCoda.poll();
             if (!nome.matches("[0-9]{17}\\.png")) m.anomalie.add("nome foto " + nome);
             if (valore(foto, 0x0A)[0] != 1) m.anomalie.add("ora non in alto");
             if (valore(f, 7)[0] == 6) m.anomalie.add("foto senza ora");
@@ -364,6 +380,10 @@ public final class OrologioFinto implements LinkChannel {
                 if (!secondaCopia && m.chiedePng) {
                     secondaCopia = true;
                     chiedi(1);
+                } else if (!inCoda.isEmpty()) {
+                    nome = inCoda.poll();
+                    secondaCopia = false;
+                    chiedi(0);
                 }
                 break;
             default:
