@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Compila e firma le due app con il solo Android SDK (nessuna libreria esterna).
+# Compila e firma l'app con il solo Android SDK (nessuna libreria esterna).
 # Serve ANDROID_HOME con una "platform" 34 o successiva e i relativi build-tools, più un JDK 17+.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -21,12 +21,10 @@ fi
 
 rm -rf costruzione && mkdir -p costruzione apk
 costruisci() { # cartella, versione minima di Android, nome dell'APK
-  local app=$1 min=$2 apk=$3 out=costruzione/$1
+  local app=$1 min=$2 apk=$3 out=$PWD/costruzione/$1
   mkdir -p "$out/classi" "$out/dex"
   "$BT/aapt2" compile --dir "$app/res" -o "$out/res.zip"
   mkdir -p "$out/assets" && cp comune/assets/* "$out/assets/"
-  # L'app del telefono contiene quella dell'orologio, così se ne scarica una sola.
-  [ "$app" = ponte ] && cp apk/orologio-quadrante.apk "$out/assets/orologio.apk"
   "$BT/aapt2" link -I "$JAR" --manifest "$app/AndroidManifest.xml" -A "$out/assets" -o "$out/base.apk" "$out/res.zip"
   javac -nowarn -encoding UTF-8 -source 8 -target 8 -bootclasspath "$JAR:$LAMBDA" -d "$out/classi" \
     $(find comune "$app/src" -name '*.java') 2> >(grep -vE "bootstrap|obsolete|suppress|warning" >&2 || true)
@@ -38,6 +36,6 @@ costruisci() { # cartella, versione minima di Android, nome dell'APK
   "$BT/apksigner" verify "apk/$apk"
   echo "Pronto: apk/$apk"
 }
-costruisci orologio 27 orologio-quadrante.apk
-costruisci ponte 31 telefono-ponte.apk
+costruisci ponte 31 Ponte-Quadrante.apk
+[ "${1:-}" = prova ] && costruisci prova/finto-aaps 31 Finto-Aaps.apk
 rm -f apk/*.idsig

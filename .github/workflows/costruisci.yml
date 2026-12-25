@@ -1,4 +1,4 @@
-name: Costruisci APK
+name: Costruisci e prova
 on:
   workflow_dispatch:
   push:
@@ -8,19 +8,35 @@ permissions:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
-      - run: bash costruisci.sh 2>&1 | tee costruzione.log
+      - run: bash costruisci.sh prova 2>&1 | tee costruzione.log
         shell: bash -eo pipefail {0}
-      - name: Pubblica gli APK (o il registro degli errori) nel ramo "quadrante-apk"
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Prova su emulatore
+        run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          I="system-images;android-35;google_apis;x86_64"
+          yes | sdkmanager --install "$I" emulator platform-tools > /dev/null
+          echo no | avdmanager create avd -n t -k "$I" -d pixel_6 > /dev/null
+          (emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -camera-back none > emulatore.log 2>&1 &)
+          timeout 400 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done'
+          sleep 20
+          bash prova/prova.sh 2>&1 | tee prova.log
+        shell: bash -eo pipefail {0}
+      - name: Pubblica APK e risultati nel ramo "quadrante-apk"
         if: always()
         run: |
-          mkdir -p /tmp/apk && cp costruzione.log /tmp/apk/
-          cp apk/*.apk /tmp/apk/ || true
-          cd /tmp/apk && git init -q -b quadrante-apk && git add . 
+          mkdir -p /tmp/apk && cp costruzione.log apk/Ponte-Quadrante.apk /tmp/apk/ || true
+          cp -r prova.log risultati /tmp/apk/ || true
+          tail -30 emulatore.log > /tmp/apk/emulatore.log || true
+          cd /tmp/apk && git init -q -b quadrante-apk && git add .
           git -c user.name=costruttore -c user.email=costruttore@localhost commit -qm "Costruzione ${{ github.sha }}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" quadrante-apk

@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Prova su emulatore: installa le app, trasmette dati come AAPS e controlla notifiche e schermate.
+P=it.quadrante.ponte; F=info.nightscout.androidaps; R=risultati; mkdir -p $R; guasti=0
+esito() { if [ "$1" = 0 ]; then echo "OK      $2"; else echo "FALLITA $2"; guasti=$((guasti+1)); fi; }
+notifica() { adb shell dumpsys notification --noredact | tr -d '\r' | awk "/NotificationRecord.*pkg=$P/{f=1} f&&/android.title=|android.text=/{print} /NotificationRecord/&&!/pkg=$P/{f=0}"; }
+manda() { adb shell am start -W -n $F/.Trasmetti --ei bg "$1" >/dev/null; sleep 6; }
+adb install -r apk/Ponte-Quadrante.apk; esito $? "installazione"
+adb install -r apk/Finto-Aaps.apk >/dev/null; esito $? "installazione finto AAPS"
+adb shell pm grant $P android.permission.POST_NOTIFICATIONS
+adb logcat -c
+adb shell am start -W -n $P/.PaginaPrincipale | grep -q "Status: ok"; esito $? "apertura"
+sleep 4; adb exec-out screencap -p > $R/1-vuota.png
+adb shell input keyevent HOME; sleep 2; adb shell am kill $P; sleep 1
+[ -z "$(adb shell pidof $P)" ]; esito $? "app chiusa prima dei dati"
+manda 118; N=$(notifica); echo "$N"
+echo "$N" | grep -q "118 ↗ +4"; esito $? "ad app chiusa, i dati di AAPS diventano notifica"
+echo "$N" | grep -q "IOB 1,85 U, SMB 0,10 U alle"; esito $? "testo con IOB e ultimo SMB"
+manda 121; notifica | grep -q "118 ↗ +4"; esito $? "nessun nuovo invio prima della cadenza"
+manda 64; N=$(notifica); echo "$N"; echo "$N" | grep -q "BASSA 64 ↓ –7"; esito $? "invio immediato sotto soglia"
+adb shell cmd statusbar expand-notifications; sleep 3; adb exec-out screencap -p > $R/2-notifica.png; adb shell cmd statusbar collapse
+adb shell am start -W -n $P/.PaginaPrincipale >/dev/null; sleep 4; adb exec-out screencap -p > $R/3-dati.png
+tocca() { # testo del pulsante
+  adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml | tr '>' '\n' | grep -F "text=\"$1" | head -1 | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/' | { read a b c d; [ -n "$d" ] && adb shell input tap $(((a+c)/2)) $(((b+d)/2)); }; }
+tocca "Invia una prova"; sleep 3; notifica | grep -q "android.title=String (Prova)"; esito $? "pulsante di prova"
+tocca "Invio:"; sleep 2; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml | grep -q "ogni 30 minuti"; esito $? "cambio cadenza"
+for i in 1 2 3; do adb shell input swipe 500 1500 500 300 300; done; sleep 2; adb exec-out screencap -p > $R/4-quadrante.png
+for s in 5 6 7 8; do tocca "Stile:"; sleep 2; adb exec-out screencap -p > $R/$s-stile.png; done
+adb logcat -d | tr -d '\r' > /tmp/log; grep -E "FintoAaps|PonteQuadrante" /tmp/log | cut -c1-200
+! grep -A12 "FATAL EXCEPTION" /tmp/log | tee $R/arresti.txt | grep -q "Process: $P"; esito $? "nessun arresto anomalo"
+echo "Prove fallite: $guasti"; exit $guasti

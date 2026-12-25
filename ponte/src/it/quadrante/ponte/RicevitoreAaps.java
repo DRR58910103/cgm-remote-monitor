@@ -36,9 +36,9 @@ public final class RicevitoreAaps extends BroadcastReceiver {
                     break;
             }
             Deposito.salva(c);
+            Notifiche.valuta(c, a.istantanea(adesso));
         } catch (JSONException e) {
             Log.w(Deposito.TAG, "Messaggio di AAPS non leggibile: " + i.getAction(), e);
         }
-        Ponte.avvia(c);
     }
 }

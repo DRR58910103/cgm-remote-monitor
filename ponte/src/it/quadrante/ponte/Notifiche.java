@@ -1,0 +1,59 @@
+package it.quadrante.ponte;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+
+import it.quadrante.comune.Archivio;
+import it.quadrante.comune.Dati;
+import it.quadrante.comune.Messaggio;
+
+/** Notifiche che Huawei Health inoltra all'orologio. Sul telefono sono silenziose. */
+final class Notifiche {
+
+    private static final String CANALE = "orologio";
+
+    private Notifiche() { }
+
+    static SharedPreferences scelte(Context c) {
+        return c.getSharedPreferences("notifiche", Context.MODE_PRIVATE);
+    }
+
+    static int cadenza(Context c) {
+        return scelte(c).getInt("cadenza", Messaggio.CADENZE[0]);
+    }
+
+    /** Da chiamare a ogni dato ricevuto: decide da sola se è il momento di inviare. */
+    static synchronized void valuta(Context c, Dati d) {
+        SharedPreferences s = scelte(c);
+        if (!s.getBoolean("attive", true)) return;
+        if (!Messaggio.daInviare(d, s.getLong("lettura", 0), s.getInt("stato", 0), cadenza(c))) return;
+        invia(c, Messaggio.titolo(d), Messaggio.testo(d));
+        s.edit().putLong("lettura", d.bgTempo).putInt("stato", Messaggio.stato(d))
+                .putLong("inviata", d.adesso).apply();
+    }
+
+    static void invia(Context c, String titolo, String testo) {
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
+        NotificationChannel k = new NotificationChannel(CANALE, "Glicemia sull'orologio",
+                NotificationManager.IMPORTANCE_DEFAULT);
+        k.setSound(null, null);
+        k.enableVibration(false);
+        nm.createNotificationChannel(k);
+        PendingIntent apri = PendingIntent.getActivity(c, 0, new Intent(c, PaginaPrincipale.class),
+                PendingIntent.FLAG_IMMUTABLE);
+        nm.cancel(1); // una notifica solo aggiornata non verrebbe mostrata di nuovo al polso
+        nm.notify(1, new Notification.Builder(c, CANALE)
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setContentTitle(titolo)
+                .setContentText(testo)
+                .setContentIntent(apri)
+                .setAutoCancel(true)
+                .setTimeoutAfter(35 * Archivio.MINUTO)
+                .build());
+    }
+}

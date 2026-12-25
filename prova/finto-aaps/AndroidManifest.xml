@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Solo per le prove automatiche: trasmette come AAPS, con le stesse regole di visibilità. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="info.nightscout.androidaps" android:versionCode="1" android:versionName="1">
+    <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="35" />
+    <queries>
+        <intent><action android:name="android.intent.action.MAIN" /></intent>
+        <intent><action android:name="info.nightscout.client.NEW_TREATMENT" /></intent>
+        <intent><action android:name="info.nightscout.client.NEW_SGV" /></intent>
+    </queries>
+    <application android:label="@string/nome">
+        <activity android:name=".Trasmetti" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
