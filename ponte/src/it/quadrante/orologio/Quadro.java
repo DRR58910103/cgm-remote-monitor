@@ -25,11 +25,15 @@ final class Quadro implements InvioFoto.Immagine {
         s.disegnaPolso(new Canvas(b), LATO, d, adesso, ORE, pausa);
     }
 
-    /** Cambia quando sull'orologio andrebbe mostrato altro. */
-    static String firma(Dati d, int stile, long adesso) {
+    /**
+     * Cambia quando sull'orologio andrebbe mostrato altro.
+     *
+     * @param boli se anche un nuovo bolo fra due letture merita un invio
+     */
+    static String firma(Dati d, int stile, long adesso, boolean boli) {
         boolean vecchio = Double.isNaN(d.bg) || adesso - d.bgTempo > Stile.SCADENZA;
         long bolo = d.boli.length == 0 ? 0 : d.boli[d.boli.length - 1].t;
-        return stile + "|" + d.bgTempo + "|" + vecchio + (vecchio ? "" : "|" + bolo);
+        return stile + "|" + d.bgTempo + "|" + vecchio + (vecchio || !boli ? "" : "|" + bolo);
     }
 
     @Override

@@ -7,9 +7,14 @@ import android.app.AlertDialog;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothManager;
+import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -22,6 +27,7 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,88 +37,100 @@ import it.quadrante.comune.Archivio;
 import it.quadrante.comune.Dati;
 import it.quadrante.comune.Messaggio;
 import it.quadrante.comune.VistaQuadrante;
+import it.quadrante.orologio.Diario;
 import it.quadrante.orologio.InoltroNotifiche;
 import it.quadrante.orologio.ServizioOrologio;
 
-/** Guida a passi con verifica dal vivo, anteprima per l'orologio e quadrante completo per il telefono. */
+/**
+ * Guida un passo alla volta: mostra solo la prossima cosa da fare e avanza da sola appena si accorge che è fatta.
+ * Finita la guida, la stessa pagina diventa il pannello di controllo.
+ */
 public final class PaginaPrincipale extends Activity {
 
     private static final String HUAWEI_HEALTH = "com.huawei.health";
 
+    private enum Passo {
+        PERMESSI, BATTERIA, AVVIO, GLICEMIA, BOLI, OROLOGIO, PROVA, GALLERIA, HEALTH, FINITO
+    }
+
     private final Handler h = new Handler(Looper.getMainLooper());
     private final Runnable aggiorna = this::aggiorna;
+    private final Runnable inviaStile = () -> {
+        if (ServizioOrologio.scelte(this).getLong("inviata", 0) > 0) ServizioOrologio.prova(this);
+    };
+    private Passo mostrato;
     private VistaQuadrante polso, vista;
-    private TextView passo1, passo2, passo3, passo4;
-    private Button permessi, batteria, aaps, orologio, prova, vivo, turno, automatici, insieme, inoltro, codice, riabbina, cadenza, attive, agenda;
+    private TextView titolo, testo, stato, dettagli;
+    private Button primo, secondo, stile, adesso, vivo, codice, altro;
+    private Button modo, turno, uso, inoltro, orologio, batteria, cadenza, avvisi, agenda;
+    private LinearLayout pannello, opzioni;
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         int m = Math.round(20 * getResources().getDisplayMetrics().density);
-        LinearLayout l = new LinearLayout(this);
-        l.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout l = colonna();
         l.setPadding(m, 2 * m, m, 2 * m);
 
-        passo1 = testo(l, m);
-        permessi = pulsante(l, "Consenti notifiche e Bluetooth", () -> requestPermissions(
-                new String[]{Manifest.permission.POST_NOTIFICATIONS, Manifest.permission.BLUETOOTH_CONNECT}, 1));
-        batteria = pulsante(l, "Togli le restrizioni batteria", this::chiediBatteria);
-
-        passo2 = testo(l, m);
-        aaps = pulsante(l, "Apri AAPS", this::apriAaps);
-
-        passo3 = testo(l, m);
+        titolo = scritta(l, 24, 0);
+        testo = scritta(l, 17, m / 2);
+        stato = scritta(l, 15, m / 2);
         codice = pulsante(l, "Scrivi il codice dell'orologio", this::chiediCodice);
-        riabbina = pulsante(l, "Abbina di nuovo", this::chiediRiabbina);
-        orologio = pulsante(l, "", this::scegliOrologio);
-        pulsante(l, "Chiudi Huawei Health", () -> startActivity(new Intent(
-                Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + HUAWEI_HEALTH))));
-        prova = pulsante(l, "Prova il quadrante", this::provaQuadrante);
-        vivo = pulsante(l, "", () -> {
-            ServizioOrologio.attiva(this, !ServizioOrologio.attivo(this));
-            aggiorna();
-        });
-        turno = pulsante(l, "", () -> {
-            if (ServizioOrologio.ceduto(this)) ServizioOrologio.riprendi(this);
-            else passaAHuaweiHealth();
-        });
-        automatici = pulsante(l, "Rendi i turni automatici", this::chiediTurni);
-        insieme = pulsante(l, "", this::provaInsieme);
-        inoltro = pulsante(l, "Porta sull'orologio le notifiche del telefono", this::chiediInoltro);
+        primo = pulsante(l, "", () -> premi(true));
+        secondo = pulsante(l, "", () -> premi(false));
+
         polso = new VistaQuadrante(this);
         polso.polso(true);
         polso.stile(Notifiche.stile(this));
-        l.addView(polso, new LinearLayout.LayoutParams(-1, -2));
-        Button stile = new Button(this);
-        stile.setAllCaps(false);
-        stile.setText("Stile: " + polso.nomeStile());
-        stile.setOnClickListener(v -> {
-            polso.stile(polso.stile() + 1);
-            vista.stile(polso.stile());
-            Notifiche.scelte(this).edit().putInt("stile", polso.stile()).apply();
-            stile.setText("Stile: " + polso.nomeStile());
-            ServizioOrologio.dato(this);
-        });
-        l.addView(stile);
-        pulsante(l, "Condividi la diagnosi", () -> startActivity(Intent.createChooser(
-                new Intent(Intent.ACTION_SEND).setType("text/plain")
-                        .putExtra(Intent.EXTRA_TEXT, ServizioOrologio.diagnosi(this)), "Diagnosi")));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+        p.topMargin = m;
+        l.addView(polso, p);
+        stile = pulsante(l, "Stile: " + polso.nomeStile(), this::cambiaStile);
 
-        passo4 = testo(l, m);
-        pulsante(l, "Invia una prova all'orologio", () -> Notifiche.invia(this, "Prova", "Se la leggi al polso, funziona"));
-        cadenza = pulsante(l, "", () -> {
+        pannello = colonna();
+        l.addView(pannello);
+        adesso = pulsante(pannello, "Aggiorna l'orologio adesso", () -> ServizioOrologio.prova(this));
+        vivo = pulsante(pannello, "", () -> ServizioOrologio.attiva(this, !ServizioOrologio.attivo(this)));
+
+        scritta(l, 17, m).setText("Qualcosa non va?");
+        pulsante(l, "Copia il registro", this::copiaRegistro);
+        pulsante(l, "Invia il registro", this::inviaRegistro);
+        altro = pulsante(l, "Altre opzioni", () -> {
+            opzioni.setVisibility(opzioni.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
+            aggiorna();
+        });
+
+        opzioni = colonna();
+        opzioni.setVisibility(View.GONE);
+        l.addView(opzioni);
+        dettagli = scritta(opzioni, 15, m / 2);
+        orologio = pulsante(opzioni, "", this::scegliOrologio);
+        batteria = pulsante(opzioni, "Togli le restrizioni batteria", this::chiediBatteria);
+        modo = pulsante(opzioni, "", this::cambiaModo);
+        turno = pulsante(opzioni, "", () -> {
+            if (ServizioOrologio.ceduto(this)) ServizioOrologio.riprendi(this);
+            else passaAHuaweiHealth();
+        });
+        uso = pulsante(opzioni, "Accorgiti da sola quando apro Huawei Health", this::chiediUso);
+        inoltro = pulsante(opzioni, "Porta sull'orologio le notifiche del telefono", this::chiediInoltro);
+        avvisi = pulsante(opzioni, "", () -> {
+            Notifiche.scelte(this).edit().putBoolean("attive", !accese()).apply();
+            aggiorna();
+        });
+        cadenza = pulsante(opzioni, "", () -> {
             int ora = Notifiche.cadenza(this), i = 0;
             while (i < Messaggio.CADENZE.length && Messaggio.CADENZE[i] != ora) i++;
             Notifiche.scelte(this).edit().putInt("cadenza", Messaggio.CADENZE[(i + 1) % Messaggio.CADENZE.length]).apply();
             aggiorna();
         });
-        attive = pulsante(l, "", () -> {
-            Notifiche.scelte(this).edit().putBoolean("attive", !accese()).apply();
+        pulsante(opzioni, "Invia una notifica di prova", () -> Notifiche.invia(this, "Prova", "Se la leggi al polso, funziona"));
+        agenda = pulsante(opzioni, "", this::cambiaAgenda);
+        pulsante(opzioni, "Ricomincia la guida", () -> {
+            ServizioOrologio.scelte(this).edit().remove("vista").remove("health").remove("consenso").remove("inviata").apply();
+            Notifiche.scelte(this).edit().remove("avvio").remove("senzaBoli").apply();
             aggiorna();
         });
-        agenda = pulsante(l, "", this::cambiaAgenda);
-
-        testo(l, m).setText("Quadrante sul telefono\nTocca il grafico per 3, 6 o 1 ora. I due pulsanti piccoli aprono AAPS.");
+        scritta(opzioni, 15, m / 2).setText("Quadrante sul telefono\nTocca il grafico per 3, 6 o 1 ora. I due pulsanti piccoli aprono AAPS.");
         vista = new VistaQuadrante(this);
         vista.stile(Notifiche.stile(this));
         vista.comandi(new VistaQuadrante.Comandi() {
@@ -126,7 +144,7 @@ public final class PaginaPrincipale extends Activity {
                 apriAaps();
             }
         });
-        l.addView(vista, new LinearLayout.LayoutParams(-1, -2));
+        opzioni.addView(vista, new LinearLayout.LayoutParams(-1, -2));
 
         ScrollView s = new ScrollView(this);
         s.setFillViewport(true);
@@ -160,22 +178,210 @@ public final class PaginaPrincipale extends Activity {
         super.onPause();
     }
 
-    private TextView testo(LinearLayout l, int m) {
-        TextView t = new TextView(this);
-        t.setTextSize(16);
-        t.setLineSpacing(0, 1.25f);
-        t.setPadding(0, m, 0, m / 3);
-        l.addView(t);
-        return t;
+    // ---- guida ----
+
+    private Passo passo() {
+        SharedPreferences n = Notifiche.scelte(this), o = ServizioOrologio.scelte(this);
+        Archivio a = Deposito.apri(this);
+        boolean guidaFinita = o.contains("health");
+        if (!notifiche() || !ServizioOrologio.consentito(this)) return Passo.PERMESSI;
+        if (guidaFinita) return Passo.FINITO; // da qui in poi un dato mancante è un problema, non un passo
+        if (!batteriaLibera()) return Passo.BATTERIA;
+        if (xiaomi() && !n.getBoolean("avvio", false)) return Passo.AVVIO;
+        if (a.ricevutoStato == 0) return Passo.GLICEMIA;
+        if (a.ricevutoBoli == 0 && !n.getBoolean("senzaBoli", false)) return Passo.BOLI;
+        if (o.getString("mac", "").isEmpty() && !scegliDaSola()) return Passo.OROLOGIO;
+        if (!o.getBoolean("consenso", false) || o.getLong("inviata", 0) == 0) return Passo.PROVA;
+        if (!o.getBoolean("vista", false)) return Passo.GALLERIA;
+        return Passo.HEALTH;
     }
 
-    private Button pulsante(LinearLayout l, String nome, Runnable r) {
-        Button b = new Button(this);
-        b.setText(nome);
-        b.setAllCaps(false);
-        b.setOnClickListener(v -> r.run());
-        l.addView(b);
-        return b;
+    private void mostra(Passo p) {
+        if (p != mostrato) {
+            Diario.scrivi(this, "Guida: " + p);
+            mostrato = p;
+        }
+        boolean lavoro = ServizioOrologio.alLavoro;
+        String t = "", x = "", uno = "", due = "";
+        switch (p) {
+            case PERMESSI:
+                t = "Permessi";
+                x = "Servono le notifiche e il Bluetooth. Tocca il pulsante e scegli Consenti a ogni domanda.";
+                uno = "Consenti";
+                break;
+            case BATTERIA:
+                t = "Batteria";
+                x = "Senza questa autorizzazione il telefono ferma l'app dopo pochi minuti. Tocca il pulsante e scegli Consenti.";
+                uno = "Togli le restrizioni batteria";
+                break;
+            case AVVIO:
+                t = "Avvio automatico";
+                x = "Il tuo telefono chiude le app che non hanno questo permesso. Nell'elenco che si apre attiva Ponte Quadrante, poi torna qui.";
+                uno = "Apri l'elenco";
+                due = "Fatto, è attivo";
+                break;
+            case GLICEMIA:
+                t = "Glicemia da AAPS";
+                x = "In AAPS apri Configurazione, poi Sincronizzazione, e attiva \"App companion esterne\".\n\n"
+                        + "Torna qui: vado avanti da sola alla prossima lettura, entro 5 minuti.";
+                uno = "Apri AAPS";
+                break;
+            case BOLI:
+                t = "Boli e SMB da AAPS";
+                x = "Nello stesso elenco di AAPS attiva \"xDrip+\". Poi apri la sua scheda e lancia \"Sincronizzazione completa\".";
+                uno = "Apri AAPS";
+                due = "Vai avanti senza SMB";
+                break;
+            case OROLOGIO:
+                t = "Orologio";
+                x = "Non trovo un orologio Huawei tra i dispositivi associati. Accendi il Bluetooth e controlla che compaia nell'elenco.";
+                uno = "Apri il Bluetooth";
+                due = "Scegli dall'elenco";
+                break;
+            case PROVA:
+                t = "Primo quadrante";
+                x = lavoro ? "Sto parlando con l'orologio, ci vogliono circa 10 secondi. Tienilo vicino."
+                        : "Mando il quadrante all'orologio. Huawei Health può restare aperta.";
+                uno = ServizioOrologio.problema.isEmpty() ? "Manda il quadrante" : "Riprova";
+                break;
+            case GALLERIA:
+                t = "Guarda l'orologio";
+                x = "Tieni premuto il dito sul quadrante, scorri fino a Galleria e toccalo.\n\nVedi il quadrante disegnato qui sotto?";
+                uno = "Sì, lo vedo";
+                due = "No, non lo vedo";
+                break;
+            case HEALTH:
+                t = "Controllo con Huawei Health";
+                x = "Da ora il quadrante si aggiorna da solo a ogni lettura.\n\nApri Huawei Health e aspetta un minuto: l'orologio torna collegato?";
+                uno = "Sì, è collegato";
+                due = "No, resta scollegato";
+                break;
+            default:
+                t = !ServizioOrologio.attivo(this) ? "Quadrante sospeso" : ServizioOrologio.problema.isEmpty() ? "Tutto a posto" : "C'è un problema";
+                break;
+        }
+        titolo.setText(p == Passo.FINITO ? t : "Passo " + (p.ordinal() + 1) + " di " + Passo.FINITO.ordinal() + ". " + t);
+        testo.setText(x);
+        testo.setVisibility(x.isEmpty() ? View.GONE : View.VISIBLE);
+        primo.setText(uno);
+        primo.setVisibility(uno.isEmpty() ? View.GONE : View.VISIBLE);
+        primo.setEnabled(p != Passo.PROVA || !lavoro);
+        secondo.setText(due);
+        secondo.setVisibility(due.isEmpty() ? View.GONE : View.VISIBLE);
+        boolean orologio = p.ordinal() >= Passo.PROVA.ordinal();
+        polso.setVisibility(orologio ? View.VISIBLE : View.GONE);
+        stile.setVisibility(orologio ? View.VISIBLE : View.GONE);
+        pannello.setVisibility(p == Passo.FINITO ? View.VISIBLE : View.GONE);
+    }
+
+    private void premi(boolean si) {
+        SharedPreferences.Editor n = Notifiche.scelte(this).edit(), o = ServizioOrologio.scelte(this).edit();
+        Diario.scrivi(this, "Guida " + mostrato + ": toccato \"" + (si ? primo : secondo).getText() + "\"");
+        switch (mostrato) {
+            case PERMESSI:
+                requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS, Manifest.permission.BLUETOOTH_CONNECT}, 1);
+                break;
+            case BATTERIA:
+                chiediBatteria();
+                break;
+            case AVVIO:
+                if (si) apriAvvioAutomatico();
+                else n.putBoolean("avvio", true).apply();
+                break;
+            case GLICEMIA:
+                apriAaps();
+                break;
+            case BOLI:
+                if (si) apriAaps();
+                else n.putBoolean("senzaBoli", true).apply();
+                break;
+            case OROLOGIO:
+                if (si) startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS));
+                else scegliOrologio();
+                break;
+            case PROVA:
+                mandaIlPrimo();
+                break;
+            case GALLERIA:
+                if (si) {
+                    o.putBoolean("vista", true).apply();
+                    ServizioOrologio.attiva(this, true);
+                } else {
+                    new AlertDialog.Builder(this).setTitle("Proviamo ancora")
+                            .setMessage("Mando di nuovo il quadrante. Quando qui leggi \"Quadrante aggiornato\", passa a un altro quadrante "
+                                    + "dell'orologio e poi torna su Galleria.\n\nSe non compare, tocca Copia il registro e incollalo nella chat.")
+                            .setPositiveButton("Manda di nuovo", (x, y) -> ServizioOrologio.prova(this))
+                            .setNegativeButton("Chiudi", null).show();
+                }
+                break;
+            case HEALTH:
+                if (si) {
+                    o.putString("health", "insieme").apply();
+                } else {
+                    new AlertDialog.Builder(this).setTitle("Huawei Health non torna collegata")
+                            .setMessage("Se nella scheda dell'orologio c'è un pulsante per riconnettere, toccalo e aspetta un altro minuto.\n\n"
+                                    + "Se non basta uso il modo a turni: l'app tiene l'orologio e lo lascia a Huawei Health solo quando vuoi sincronizzare.")
+                            .setPositiveButton("Ora è collegato", (x, y) -> o.putString("health", "insieme").apply())
+                            .setNegativeButton("Usa i turni", (x, y) -> {
+                                o.putString("health", "turni").apply();
+                                ServizioOrologio.modo(this, false);
+                            }).show();
+                }
+                break;
+            default:
+                break;
+        }
+        aggiorna();
+    }
+
+    private void mandaIlPrimo() {
+        if (ServizioOrologio.scelte(this).getBoolean("consenso", false)) {
+            ServizioOrologio.prova(this);
+            return;
+        }
+        new AlertDialog.Builder(this).setTitle("Prima di cominciare")
+                .setMessage("L'app parla con l'orologio con un metodo non ufficiale.\n\n"
+                        + "• A ogni lettura prende l'orologio per pochi secondi e lo restituisce a Huawei Health. In quei secondi non arrivano notifiche.\n"
+                        + "• Ogni volta rinnova da sola l'abbinamento. Nel caso peggiore l'orologio va riassociato a Huawei Health o ripristinato.\n"
+                        + "• Prima di aggiornare il firmware dell'orologio tocca Sospendi.\n"
+                        + "• L'immagine sostituisce la foto del quadrante Galleria.\n"
+                        + "• Se il telefono si allontana, al polso resta l'ultima glicemia: confronta sempre \"vale fino alle\" con l'ora. "
+                        + "Non usare il quadrante per decidere le dosi.")
+                .setPositiveButton("Ho capito, vai", (x, y) -> {
+                    ServizioOrologio.scelte(this).edit().putBoolean("consenso", true).apply();
+                    Diario.scrivi(this, "Consenso dato");
+                    ServizioOrologio.prova(this);
+                    aggiorna();
+                }).setNegativeButton("Annulla", null).show();
+    }
+
+    private boolean notifiche() {
+        // Prima di Android 13 il permesso non esiste e le notifiche sono già consentite.
+        return Build.VERSION.SDK_INT < 33
+                || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private boolean batteriaLibera() {
+        return getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName());
+    }
+
+    private static boolean xiaomi() {
+        String s = Build.MANUFACTURER.toLowerCase(Locale.ROOT);
+        return s.contains("xiaomi") || s.contains("redmi") || s.contains("poco");
+    }
+
+    @SuppressLint("BatteryLife")
+    private void chiediBatteria() {
+        startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName())));
+    }
+
+    private void apriAvvioAutomatico() {
+        try {
+            startActivity(new Intent().setClassName("com.miui.securitycenter",
+                    "com.miui.permcenter.autostart.AutoStartManagementActivity"));
+        } catch (ActivityNotFoundException | SecurityException e) {
+            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
+        }
     }
 
     private void apriAaps() {
@@ -183,63 +389,104 @@ public final class PaginaPrincipale extends Activity {
         if (i != null) startActivity(i);
     }
 
-    private boolean accese() {
-        return Notifiche.scelte(this).getBoolean("attive", true);
-    }
-
-    @SuppressLint("BatteryLife")
-    private void chiediBatteria() {
-        startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-                Uri.parse("package:" + getPackageName())));
-    }
-
     // ---- orologio ----
 
     @SuppressLint("MissingPermission")
-    private void scegliOrologio() {
+    private List<BluetoothDevice> associati() {
         BluetoothManager bm = getSystemService(BluetoothManager.class);
         BluetoothAdapter a = bm == null ? null : bm.getAdapter();
-        List<BluetoothDevice> trovati = new ArrayList<>();
-        if (a != null && a.isEnabled()) {
-            for (BluetoothDevice d : a.getBondedDevices()) if (nome(d).contains("HUAWEI WATCH")) trovati.add(d);
-            if (trovati.isEmpty()) trovati.addAll(a.getBondedDevices());
+        return a == null || !a.isEnabled() || a.getBondedDevices() == null ? new ArrayList<>() : new ArrayList<>(a.getBondedDevices());
+    }
+
+    /** Se c'è un solo orologio Huawei associato non serve chiedere. */
+    private boolean scegliDaSola() {
+        BluetoothDevice trovato = null;
+        for (BluetoothDevice d : associati()) {
+            if (!nome(d).toUpperCase(Locale.ROOT).contains("HUAWEI WATCH")) continue;
+            if (trovato != null) return false;
+            trovato = d;
         }
+        if (trovato == null) return false;
+        ricorda(trovato);
+        return true;
+    }
+
+    private void ricorda(BluetoothDevice d) {
+        ServizioOrologio.scelte(this).edit().putString("mac", d.getAddress()).putString("nome", nome(d)).apply();
+        Diario.scrivi(this, "Orologio scelto: " + nome(d));
+    }
+
+    private void scegliOrologio() {
+        List<BluetoothDevice> trovati = associati();
         if (trovati.isEmpty()) {
             new AlertDialog.Builder(this).setTitle("Nessun orologio trovato")
-                    .setMessage("Attiva il Bluetooth. L'orologio deve comparire tra i dispositivi associati nelle impostazioni Bluetooth del telefono.")
-                    .setPositiveButton("Apri Bluetooth", (x, y) -> startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)))
+                    .setMessage("Il Bluetooth è spento oppure non ci sono dispositivi associati.")
+                    .setPositiveButton("Apri il Bluetooth", (x, y) -> startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)))
                     .setNegativeButton("Chiudi", null).show();
             return;
         }
         CharSequence[] nomi = new CharSequence[trovati.size()];
-        for (int i = 0; i < nomi.length; i++) nomi[i] = trovati.get(i).getName() == null ? "Senza nome" : trovati.get(i).getName();
+        for (int i = 0; i < nomi.length; i++) nomi[i] = nome(trovati.get(i));
         new AlertDialog.Builder(this).setTitle("Qual è il tuo orologio?").setItems(nomi, (x, i) -> {
-            ServizioOrologio.scelte(this).edit().putString("mac", trovati.get(i).getAddress())
-                    .putString("nome", nomi[i].toString()).apply();
+            ricorda(trovati.get(i));
             aggiorna();
         }).show();
     }
 
     @SuppressLint("MissingPermission")
     private static String nome(BluetoothDevice d) {
-        return d.getName() == null ? "" : d.getName().toUpperCase(Locale.ROOT);
+        return d.getName() == null ? "Senza nome" : d.getName();
     }
 
-    private void provaQuadrante() {
-        if (ServizioOrologio.scelte(this).getBoolean("avvisato", false)) {
-            ServizioOrologio.prova(this);
-            return;
-        }
-        new AlertDialog.Builder(this).setTitle("Prima di provare")
-                .setMessage("L'app parla con l'orologio al posto di Huawei Health, con un metodo non ufficiale.\n\n"
-                        + "• Finché è collegata, Huawei Health non riceve dati e non inoltra notifiche.\n"
-                        + "• L'orologio può chiedere di confermare l'abbinamento. Nel caso peggiore va riassociato a Huawei Health o ripristinato.\n"
-                        + "• L'immagine sostituisce la foto del quadrante Galleria.\n"
-                        + "• Se il telefono si allontana, al polso resta l'ultima glicemia: confronta sempre \"vale fino alle\" con l'ora. "
-                        + "Non usare il quadrante per decidere le dosi.")
-                .setPositiveButton("Ho capito, prova", (x, y) -> {
-                    ServizioOrologio.scelte(this).edit().putBoolean("avvisato", true).apply();
-                    ServizioOrologio.prova(this);
+    private void cambiaStile() {
+        polso.stile(polso.stile() + 1);
+        vista.stile(polso.stile());
+        Notifiche.scelte(this).edit().putInt("stile", polso.stile()).apply();
+        stile.setText("Stile: " + polso.nomeStile());
+        // Un solo invio anche se si scorrono più stili di fila.
+        h.removeCallbacks(inviaStile);
+        h.postDelayed(inviaStile, 2_000);
+    }
+
+    private void chiediCodice() {
+        EditText campo = new EditText(this);
+        campo.setInputType(InputType.TYPE_CLASS_TEXT);
+        new AlertDialog.Builder(this).setTitle("Codice sull'orologio").setView(campo)
+                .setPositiveButton("Conferma", (x, y) -> ServizioOrologio.codice(this, campo.getText().toString().trim()))
+                .setNegativeButton("Annulla", null).show();
+    }
+
+    // ---- registro ----
+
+    private String registro() {
+        return Diario.completo(this, mostrato == Passo.FINITO ? "finita" : "passo " + mostrato);
+    }
+
+    private void copiaRegistro() {
+        getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Registro", registro()));
+        Toast.makeText(this, "Registro copiato: incollalo nella chat", Toast.LENGTH_LONG).show();
+    }
+
+    private void inviaRegistro() {
+        startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain")
+                .putExtra(Intent.EXTRA_SUBJECT, "Registro Ponte Quadrante").putExtra(Intent.EXTRA_TEXT, registro()), "Invia il registro"));
+    }
+
+    // ---- altre opzioni ----
+
+    private boolean accese() {
+        return Notifiche.scelte(this).getBoolean("attive", true);
+    }
+
+    private void cambiaModo() {
+        boolean insieme = !ServizioOrologio.insieme(this);
+        new AlertDialog.Builder(this).setTitle(insieme ? "Convivenza" : "Modo a turni")
+                .setMessage(insieme ? "A ogni lettura l'app prende l'orologio per pochi secondi e lo restituisce a Huawei Health."
+                        : "L'app tiene sempre l'orologio e lo lascia a Huawei Health solo quando la apri. "
+                        + "Finché lo tiene, le notifiche del telefono può portarle lei.")
+                .setPositiveButton("Usa questo", (x, y) -> {
+                    ServizioOrologio.modo(this, insieme);
+                    aggiorna();
                 }).setNegativeButton("Annulla", null).show();
     }
 
@@ -260,19 +507,23 @@ public final class PaginaPrincipale extends Activity {
         });
     }
 
-    private void provaInsieme() {
-        if (ServizioOrologio.insieme(this)) {
-            ServizioOrologio.soloTurni(this);
-            aggiorna();
-            return;
-        }
-        new AlertDialog.Builder(this).setTitle("Prova di convivenza")
-                .setMessage("Apri Huawei Health e aspetta che l'orologio risulti collegato. Poi torna qui e avvia la prova: l'app tenta di "
-                        + "entrare in Bluetooth LE senza far uscire Huawei Health.\n\nNon è detto che il tuo orologio lo accetti. Se rifiuta, restano i turni.")
-                .setPositiveButton("Avvia la prova", (x, y) -> ServizioOrologio.provaInsieme(this))
-                .setNeutralButton("Apri Huawei Health", (x, y) -> passaAHuaweiHealth())
+    private void chiediUso() {
+        new AlertDialog.Builder(this).setTitle("Accesso ai dati di utilizzo")
+                .setMessage("Con questo permesso l'app non interrompe Huawei Health mentre la stai guardando, e nel modo a turni le lascia l'orologio da sola."
+                        + LIMITATE)
+                .setPositiveButton("Continua", (x, y) -> startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)))
                 .setNegativeButton("Annulla", null).show();
     }
+
+    private void chiediInoltro() {
+        new AlertDialog.Builder(this).setTitle("Notifiche sull'orologio")
+                .setMessage("Mentre tiene l'orologio, l'app gli passa le notifiche del telefono. Non va in rete e non le salva." + LIMITATE)
+                .setPositiveButton("Continua", (x, y) -> startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)))
+                .setNegativeButton("Annulla", null).show();
+    }
+
+    private static final String LIMITATE = "\n\nSe l'interruttore è bloccato: Impostazioni, App, Ponte Quadrante, menu con i tre puntini, "
+            + "Consenti impostazioni con limitazioni.";
 
     private void cambiaAgenda() {
         if (Agenda.attiva(this)) {
@@ -282,7 +533,7 @@ public final class PaginaPrincipale extends Activity {
         }
         new AlertDialog.Builder(this).setTitle("Glicemia nel calendario")
                 .setMessage("L'app tiene la glicemia in un evento del calendario \"Glicemia\", solo sul telefono e non sincronizzato in rete. "
-                        + "App come EasyCalendarGT possono portarlo sull'orologio lasciando collegata Huawei Health: vedrai testo, non i nostri quadranti.\n\n"
+                        + "App come EasyCalendarGT possono portarlo sull'orologio: vedrai testo, non i nostri quadranti.\n\n"
                         + "Le app che possono leggere il calendario vedranno anche la glicemia.")
                 .setPositiveButton("Attiva", (x, y) -> requestPermissions(
                         new String[]{Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR}, 2))
@@ -292,119 +543,91 @@ public final class PaginaPrincipale extends Activity {
     @Override
     public void onRequestPermissionsResult(int richiesta, String[] nomi, int[] esiti) {
         super.onRequestPermissionsResult(richiesta, nomi, esiti);
-        if (richiesta != 2 || !Agenda.permessa(this)) return;
-        Agenda.attiva(this, true);
-        Agenda.scrivi(this, Deposito.apri(this).istantanea(System.currentTimeMillis()));
+        if (richiesta == 2 && Agenda.permessa(this)) {
+            Agenda.attiva(this, true);
+            Agenda.scrivi(this, Deposito.apri(this).istantanea(System.currentTimeMillis()));
+        } else if (richiesta == 1 && !(notifiche() && ServizioOrologio.consentito(this))
+                && !shouldShowRequestPermissionRationale(Manifest.permission.BLUETOOTH_CONNECT)
+                && !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) {
+            // Dopo due rifiuti Android non mostra più la domanda: resta solo la pagina delle impostazioni.
+            Toast.makeText(this, "Apri Autorizzazioni e consenti Notifiche e Dispositivi nelle vicinanze", Toast.LENGTH_LONG).show();
+            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
+        }
         aggiorna();
     }
 
-    private void chiediTurni() {
-        new AlertDialog.Builder(this).setTitle("Turni automatici")
-                .setMessage("Concedi a Ponte Quadrante l'accesso ai dati di utilizzo: quando apri Huawei Health l'orologio passa a lei da solo.\n\n"
-                        + "Per farlo tornare al quadrante da solo, in Impostazioni, App, Huawei Health imposta Risparmio batteria su "
-                        + "\"Limita app in background\" e togli Avvio automatico: così si chiude quando non la usi.\n\n"
-                        + "Se l'interruttore è bloccato: Impostazioni, App, Ponte Quadrante, menu con i tre puntini, Consenti impostazioni con limitazioni.")
-                .setPositiveButton("Continua", (x, y) -> startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)))
-                .setNegativeButton("Annulla", null).show();
-    }
-
-    private void chiediInoltro() {
-        new AlertDialog.Builder(this).setTitle("Notifiche sull'orologio")
-                .setMessage("Mentre Huawei Health è scollegata, l'app passa all'orologio le notifiche del telefono. Android chiede di "
-                        + "concederle l'accesso alle notifiche; l'app non va in rete e non le salva.\n\nSe l'interruttore è bloccato: "
-                        + "Impostazioni, App, Ponte Quadrante, menu con i tre puntini, Consenti impostazioni con limitazioni.")
-                .setPositiveButton("Continua", (x, y) -> startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)))
-                .setNegativeButton("Annulla", null).show();
-    }
-
-    private void chiediCodice() {
-        EditText campo = new EditText(this);
-        campo.setInputType(InputType.TYPE_CLASS_TEXT);
-        new AlertDialog.Builder(this).setTitle("Codice sull'orologio").setView(campo)
-                .setPositiveButton("Conferma", (x, y) -> ServizioOrologio.codice(this, campo.getText().toString().trim()))
-                .setNegativeButton("Annulla", null).show();
-    }
-
-    private void chiediRiabbina() {
-        new AlertDialog.Builder(this).setTitle("Abbinare di nuovo?")
-                .setMessage("L'orologio non riconosce più la chiave di questa app. Creandone una nuova, Huawei Health potrebbe chiederti di riassociare l'orologio.")
-                .setPositiveButton("Abbina", (x, y) -> ServizioOrologio.riabbina(this))
-                .setNegativeButton("Annulla", null).show();
-    }
-
-    // ---- stato ----
+    // ---- aggiornamento della pagina ----
 
     private void aggiorna() {
         h.removeCallbacks(aggiorna);
         long adesso = System.currentTimeMillis();
         Archivio a = Deposito.apri(this);
         Dati d = a.istantanea(adesso);
-        vista.mostra(d, 0);
         polso.mostra(d, 0);
+        vista.mostra(d, 0);
+        Passo p = passo();
+        mostra(p);
 
-        // Prima di Android 13 il permesso non esiste e le notifiche sono già consentite.
-        boolean notifiche = android.os.Build.VERSION.SDK_INT < 33
-                || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
-        boolean bluetooth = ServizioOrologio.consentito(this);
-        boolean libero = getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName());
-        permessi.setVisibility(notifiche && bluetooth ? View.GONE : View.VISIBLE);
-        batteria.setVisibility(libero ? View.GONE : View.VISIBLE);
-        passo1.setText(titolo(1, "Permessi", notifiche && bluetooth && libero)
-                + "Su Xiaomi e Poco attiva anche Avvio automatico per questa app.");
-
-        boolean stato = a.ricevutoStato > 0 && adesso - a.ricevutoStato < 15 * Archivio.MINUTO, boli = a.ricevutoBoli > 0;
-        aaps.setVisibility(stato && boli ? View.GONE : View.VISIBLE);
-        passo2.setText(titolo(2, "Dati da AAPS", stato && boli)
-                + (stato ? "✓ " : "✗ ") + "Glicemia e IOB: " + quando(a.ricevutoStato, adesso) + "\n"
-                + (boli ? "✓ " : "✗ ") + "Boli e SMB: " + quando(a.ricevutoBoli, adesso)
-                + (stato ? "" : "\nIn AAPS apri Configurazione, Sincronizzazione e attiva \"App companion esterne\".")
-                + (boli ? "" : "\nNello stesso elenco attiva \"xDrip+\", poi nella sua scheda lancia Sincronizzazione completa."));
-
-        String mac = ServizioOrologio.scelte(this).getString("mac", ""), problema = ServizioOrologio.problema;
-        boolean attivo = ServizioOrologio.attivo(this);
-        passo3.setText("3. Quadrante sull'orologio\n"
-                + (attivo && !ServizioOrologio.insieme(this) ? "Orologio a turni: " + (ServizioOrologio.turniAutomatici(this) ? "quando apri Huawei Health passa a lei da solo. "
-                : "\"Passa a Huawei Health\" lo libera per la sincronizzazione. ")
-                + "Quando Huawei Health viene chiusa, il quadrante riparte alla lettura successiva.\n"
-                : attivo ? "Huawei Health resta collegata; l'app entra solo per inviare il quadrante.\n"
-                : "Scegli l'orologio, chiudi Huawei Health (Termina), poi fai la prova. "
-                + "Sull'orologio tieni premuto il quadrante e scegli Galleria.\n")
-                + (ServizioOrologio.stato.isEmpty() ? "" : "Stato: " + ServizioOrologio.stato + "\n")
-                + (problema.isEmpty() ? "" : "Problema: " + problema + "\n")
-                + "Ultimo aggiornamento al polso: " + quando(ServizioOrologio.scelte(this).getLong("inviata", 0), adesso));
+        boolean attivo = ServizioOrologio.attivo(this), insieme = ServizioOrologio.insieme(this), ceduto = ServizioOrologio.ceduto(this);
+        long inviata = ServizioOrologio.scelte(this).getLong("inviata", 0);
+        boolean conOrologio = p.ordinal() >= Passo.PROVA.ordinal(), dati = adesso - a.ricevutoStato < 15 * Archivio.MINUTO;
+        stato.setVisibility(conOrologio ? View.VISIBLE : View.GONE);
+        stato.setText((ServizioOrologio.stato.isEmpty() ? "" : ServizioOrologio.stato + "\n")
+                + (ServizioOrologio.problema.isEmpty() ? "" : "Problema: " + ServizioOrologio.problema + "\n")
+                + (dati ? "" : "AAPS non manda dati da " + quando(a.ricevutoStato, adesso) + ": aprilo e controlla\n")
+                + "Ultimo quadrante mandato: " + quando(inviata, adesso));
         codice.setVisibility(ServizioOrologio.chiedeCodice ? View.VISIBLE : View.GONE);
-        riabbina.setVisibility(ServizioOrologio.chiedeRiabbina ? View.VISIBLE : View.GONE);
-        orologio.setText(mac.isEmpty() ? "Scegli l'orologio" : "Orologio: " + ServizioOrologio.scelte(this).getString("nome", ""));
-        orologio.setEnabled(bluetooth && !attivo);
-        prova.setEnabled(bluetooth && !mac.isEmpty());
-        // Il quadrante dal vivo si attiva solo dopo una prova arrivata al polso.
-        vivo.setEnabled(attivo || ServizioOrologio.scelte(this).getLong("inviata", 0) > 0);
-        vivo.setText(attivo ? "Disattiva il quadrante dal vivo" : "Attiva il quadrante dal vivo");
+        this.adesso.setEnabled(!ServizioOrologio.alLavoro);
+        vivo.setText(attivo ? "Sospendi" : "Riprendi gli aggiornamenti");
+        altro.setText(opzioni.getVisibility() == View.VISIBLE ? "Nascondi le altre opzioni" : "Altre opzioni");
 
-        boolean conviventi = ServizioOrologio.insieme(this), ceduto = ServizioOrologio.ceduto(this);
-        turno.setVisibility(attivo && !conviventi ? View.VISIBLE : View.GONE);
+        dettagli.setText("Glicemia e IOB da AAPS: " + quando(a.ricevutoStato, adesso)
+                + "\nBoli e SMB da AAPS: " + quando(a.ricevutoBoli, adesso)
+                + "\nUltimo avviso di glicemia: " + quando(Notifiche.scelte(this).getLong("inviata", 0), adesso));
+        String nome = ServizioOrologio.scelte(this).getString("nome", "");
+        orologio.setText(nome.isEmpty() ? "Scegli l'orologio" : "Orologio: " + nome);
+        orologio.setEnabled(ServizioOrologio.consentito(this) && !attivo);
+        batteria.setVisibility(batteriaLibera() ? View.GONE : View.VISIBLE);
+        modo.setText(insieme ? "Modo: convivenza con Huawei Health" : "Modo: a turni con Huawei Health");
+        turno.setVisibility(attivo && !insieme ? View.VISIBLE : View.GONE);
         turno.setText(ceduto ? "Riprendi il quadrante" : "Passa a Huawei Health");
-        automatici.setVisibility(attivo && !conviventi && !ServizioOrologio.turniAutomatici(this) ? View.VISIBLE : View.GONE);
-        insieme.setVisibility(vivo.isEnabled() ? View.VISIBLE : View.GONE);
-        insieme.setText(conviventi ? "Convivenza attiva: torna ai turni" : "Prova insieme a Huawei Health");
-        inoltro.setVisibility(attivo && !conviventi && !InoltroNotifiche.concesso(this) ? View.VISIBLE : View.GONE);
-
-        passo4.setText("4. Avvisi di glicemia\n" + (attivo && !ceduto ? "Con il quadrante dal vivo l'orologio avvisa solo quando esci o rientri dalle soglie."
-                : "In Huawei Health apri il tuo orologio, poi Notifiche, e attiva Ponte Quadrante. "
-                + "Tieni bloccato lo schermo del telefono durante la prova.\nUltima glicemia inviata: "
-                + quando(Notifiche.scelte(this).getLong("inviata", 0), adesso)));
-        cadenza.setText("Invio: " + Messaggio.nomeCadenza(Notifiche.cadenza(this)));
+        uso.setVisibility(ServizioOrologio.vedeHuaweiHealth(this) ? View.GONE : View.VISIBLE);
+        inoltro.setVisibility(attivo && !insieme && !InoltroNotifiche.concesso(this) ? View.VISIBLE : View.GONE);
+        avvisi.setText(accese() ? "Avvisi di glicemia: attivi" : "Avvisi di glicemia: sospesi");
+        cadenza.setText(attivo ? "Avvisi: solo se esco o rientro dalle soglie" : "Avvisi: " + Messaggio.nomeCadenza(Notifiche.cadenza(this)));
+        cadenza.setEnabled(!attivo);
         agenda.setText(Agenda.attiva(this) ? "Togli la glicemia dal calendario" : "Scrivi la glicemia nel calendario");
-        attive.setText(accese() ? "Sospendi le notifiche" : "Riprendi le notifiche");
-        h.postDelayed(aggiorna, 2_000);
-    }
-
-    private static String titolo(int n, String nome, boolean fatto) {
-        return n + ". " + nome + (fatto ? ": fatto\n" : "\n");
+        h.postDelayed(aggiorna, 1_000);
     }
 
     private static String quando(long t, long adesso) {
         long minuti = (adesso - t) / Archivio.MINUTO;
         return t == 0 ? "mai" : minuti < 1 ? "ora" : minuti + " min fa";
+    }
+
+    // ---- mattoni della pagina ----
+
+    private LinearLayout colonna() {
+        LinearLayout l = new LinearLayout(this);
+        l.setOrientation(LinearLayout.VERTICAL);
+        return l;
+    }
+
+    private TextView scritta(LinearLayout l, float corpo, int sopra) {
+        TextView t = new TextView(this);
+        t.setTextSize(corpo);
+        t.setLineSpacing(0, 1.25f);
+        t.setPadding(0, sopra, 0, sopra / 2);
+        l.addView(t);
+        return t;
+    }
+
+    private Button pulsante(LinearLayout l, String nome, Runnable r) {
+        Button b = new Button(this);
+        b.setText(nome);
+        b.setAllCaps(false);
+        b.setOnClickListener(v -> r.run());
+        l.addView(b);
+        return b;
     }
 }

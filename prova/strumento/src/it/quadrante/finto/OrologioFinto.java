@@ -40,17 +40,16 @@ public final class OrologioFinto implements LinkChannel {
         /** Cade una volta a metà del prossimo file. */
         public volatile boolean cadeAMeta;
         public volatile boolean senzaCifratura;
+        public volatile boolean annuncia = true;
         /** Abbinamento HiChain, quello del GT 3 SE; altrimenti la versione "Lite". */
         public volatile boolean hichain = true;
         /** Chiave rilasciata all'app: null se l'orologio non la riconosce più. */
         public volatile byte[] chiave;
         public volatile int codiciChiesti;
-        /** Huawei Health occupa il collegamento classico. */
-        public volatile boolean healthAperta;
-        /** L'orologio accetta un secondo collegamento in Bluetooth LE. */
-        public volatile boolean accettaBle;
+        /** Huawei Health è in funzione sul telefono; collegata; o tanto ostinata da non cedere mai il posto. */
+        public volatile boolean healthViva, healthCollegata, healthOstinata;
         public volatile boolean collegato;
-        public volatile int rifiuti, collegamentiBle;
+        public volatile int rifiuti;
         public final List<String> notifiche = Collections.synchronizedList(new ArrayList<>());
         public volatile String fotoAttuale = "vecchia.png";
         public volatile OrologioFinto attuale;
@@ -85,13 +84,14 @@ public final class OrologioFinto implements LinkChannel {
 
     @Override
     public void connect() {
-        if (ble ? !m.accettaBle : m.healthAperta) {
+        if (ble || m.healthOstinata || m.healthCollegata) {
+            // Come nel registro del GT 3 Pro vero: il primo tentativo cade, ma toglie il posto a Huawei Health.
+            m.healthCollegata = m.healthOstinata;
             m.rifiuti++;
             filo.execute(() -> l.onFailure(epoca, ble ? "GATT_TIMEOUT_CONNECT" : "RFCOMM_CONNECT_FAILED phase=CONNECT"));
             return;
         }
         m.collegamenti++;
-        if (ble) m.collegamentiBle++;
         m.collegato = true;
         m.attuale = this;
         filo.execute(() -> l.onOpen(epoca, "HUAWEI WATCH GT 3 Pro-F1A"));
@@ -117,7 +117,7 @@ public final class OrologioFinto implements LinkChannel {
 
     @Override
     public void close() {
-        if (!chiuso && m.attuale == this) m.collegato = false;
+        if (!chiuso && m.attuale == this && m.collegato) libero();
         chiuso = true;
         filo.shutdown();
     }
@@ -125,7 +125,16 @@ public final class OrologioFinto implements LinkChannel {
     public void cade() {
         if (chiuso) return;
         chiuso = true;
+        libero();
         l.onFailure(epoca, "RFCOMM_EOF phase=READ");
+    }
+
+    /** Appena l'orologio è libero Huawei Health si ricollega e, per farlo, sostituisce la chiave dell'app. */
+    private void libero() {
+        m.collegato = false;
+        if (!m.healthViva) return;
+        m.healthCollegata = true;
+        m.chiave = null;
     }
 
     // ---- messaggi ----
@@ -391,6 +400,8 @@ public final class OrologioFinto implements LinkChannel {
         m.immagini.add(file);
         m.fotoAttuale = nome;
         rispondi(0x28, 7, unisci(tlv(1, 9), tlv(2, 1)));
+        // Il GT 3 Pro vero annuncia due volte il cambio di quadrante.
+        for (int i = 0; m.annuncia && i < 2; i++) rispondi(0x27, 5, unisci(tlv(1, nome.getBytes()), tlv(3, 1)));
     }
 
     private void rispondi(int s, int c, byte[] corpo) throws IOException {

@@ -71,6 +71,9 @@ public final class InvioFoto {
 
     /** Impostazioni del quadrante Galleria, per la diagnosi. */
     public String descrizione = "";
+    /** Ultimo avviso di cambio quadrante dell'orologio, per la diagnosi. */
+    public String conferma = "";
+    private boolean caricata;
 
     // Caricamento in corso
     private byte[] file;
@@ -95,6 +98,8 @@ public final class InvioFoto {
         esito = e;
         richieste.clear();
         file = null;
+        caricata = false;
+        conferma = "";
         passa(Fase.LEGGO);
         try {
             filo.controllo(QUADRANTI, 0x08, unisci(tlv(1), tlv(2), tlv(3), tlv(4), tlv(8), tlv(9)));
@@ -120,6 +125,10 @@ public final class InvioFoto {
             else if (servizio == QUADRANTI && comando == 0x09 && fase == Fase.ANNUNCIO) {
                 if (errore(c) != OK) throw new Rifiuto("L'orologio ha rifiutato la nuova immagine (" + errore(c) + ")");
                 passa(Fase.ATTESA);
+            } else if (servizio == QUADRANTI && comando == 0x05 && caricata) {
+                // L'orologio annuncia di aver cambiato la foto: non serve aspettare oltre.
+                conferma = Core.hex(corpo);
+                concludi(400);
             } else if (servizio == FILE && fase == Fase.CARICO) caricamento(comando, c);
         } catch (IOException x) {
             chiudi(false, x instanceof Rifiuto ? x.getMessage()
@@ -175,6 +184,7 @@ public final class InvioFoto {
         if (TlvView.first(c, 5) != null) r = unisci(r, tlv(5, valore(c, 5)));
         filo.controllo(FILE, 0x01, unisci(r, tlv(0x7F, quattro(OK))));
 
+        caricata = false;
         file = risorsa == 1 || tipoImmagine != 2 ? immagine.png() : immagine.bin(formato);
         unita = 0;
         idFile = 0;
@@ -204,23 +214,24 @@ public final class InvioFoto {
                 break;
             case 0x07:
                 filo.controllo(FILE, 0x07, unisci(tlv(0x7F, quattro(OK)), tlv(1, idFile)));
-                if (richieste.isEmpty()) {
-                    // L'orologio può chiedere subito anche la seconda copia (PNG): si aspetta un attimo.
-                    passa(Fase.ATTESA);
-                    int mio = turno;
-                    filo.dopo(() -> {
-                        if (turno == mio && fase == Fase.ATTESA) chiudi(true, "Quadrante aggiornato");
-                    }, 2_500);
-                } else {
-                    passa(Fase.ATTESA);
-                    richiestaFile(richieste.poll());
-                }
+                passa(Fase.ATTESA);
+                caricata = true;
+                // Può chiedere subito anche la seconda copia (PNG): si aspetta un attimo.
+                if (richieste.isEmpty()) concludi(2_500);
+                else richiestaFile(richieste.poll());
                 break;
             case 0x08:
                 throw new Rifiuto(spiega(errore(c)));
             default:
                 break;
         }
+    }
+
+    private void concludi(long fra) {
+        int mio = turno;
+        filo.dopo(() -> {
+            if (turno == mio && fase == Fase.ATTESA) chiudi(true, "Quadrante aggiornato");
+        }, fra);
     }
 
     private void pezzi(int da, int quanti) throws IOException {

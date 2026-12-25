@@ -9,6 +9,7 @@ import android.util.Log;
 import org.json.JSONException;
 
 import it.quadrante.comune.Archivio;
+import it.quadrante.orologio.Diario;
 import it.quadrante.orologio.ServizioOrologio;
 
 /** Riceve i dati che AAPS trasmette alle altre app dello stesso telefono. */
@@ -37,11 +38,13 @@ public final class RicevitoreAaps extends BroadcastReceiver {
                     break;
             }
             Deposito.salva(c);
+            Diario.scrivi(c, "Dati da AAPS: " + i.getAction().substring(i.getAction().lastIndexOf('.') + 1));
             Notifiche.valuta(c, a.istantanea(adesso));
             ServizioOrologio.dato(c);
             Agenda.scrivi(c, a.istantanea(adesso));
         } catch (JSONException e) {
-            Log.w(Deposito.TAG, "Messaggio di AAPS non leggibile: " + i.getAction(), e);
+            Log.w(Deposito.TAG, "Messaggio di AAPS non leggibile", e);
+            Diario.scrivi(c, "Messaggio di AAPS non leggibile: " + i.getAction() + " " + e.getClass().getSimpleName());
         }
     }
 }

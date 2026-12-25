@@ -24,7 +24,7 @@ public final class InoltroNotifiche extends NotificationListenerService {
     @Override
     public void onListenerConnected() {
         collegato = true;
-        android.util.Log.i("PonteQuadrante", "Inoltro notifiche pronto");
+        Diario.scrivi(this, "Inoltro notifiche pronto");
     }
 
     @Override

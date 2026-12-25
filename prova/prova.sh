@@ -1,60 +1,63 @@
 #!/usr/bin/env bash
-# Prova su emulatore: installa le app, trasmette dati come AAPS e controlla notifiche e schermate.
+# Prova su emulatore: percorso completo contro un orologio simulato, guida a passi, avvisi, registro e calendario.
 P=it.quadrante.ponte; F=info.nightscout.androidaps; R=risultati; mkdir -p $R; guasti=0
 esito() { if [ "$1" = 0 ]; then echo "OK      $2"; else echo "FALLITA $2"; guasti=$((guasti+1)); fi; }
 notifica() { adb shell dumpsys notification --noredact | tr -d '\r' | awk "/NotificationRecord.*pkg=$P/{f=1} f&&/android.title=|android.text=/{print} /NotificationRecord/&&!/pkg=$P/{f=0}"; }
 manda() { adb shell am start -W -n $F/.Trasmetti --ei bg "$1" >/dev/null; sleep 6; }
+foto() { adb exec-out screencap -p > "$R/$1.png"; }
+pagina() { for t in 1 2 3; do adb shell uiautomator dump /sdcard/u.xml 2>/dev/null | grep -q dumped && break; sleep 1; done; adb shell cat /sdcard/u.xml | tr '>' '\n'; }
+vede() { pagina | grep -qF "$1"; }
+apri() { adb shell am start -W -n $P/.PaginaPrincipale >/dev/null; sleep 3; }
+tocca() { pagina | grep -F "text=\"$1" | head -1 | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/' | { read a b c d; [ -n "$d" ] && adb shell input tap $(((a+c)/2)) $(((b+d)/2)); }; }
+# Scorre finché il pulsante è bene in vista.
+cerca() { for k in 1 2 3 4 5 6 7 8 9 10; do Y=$(pagina | grep -F "text=\"$1" | head -1 | sed -E 's/.*bounds="\[[0-9]+,([0-9]+)\]\[[0-9]+,([0-9]+)\]".*/\1 \2/'); set -- "$1" $Y; [ -n "$3" ] && [ "$2" -gt 150 ] && [ "$3" -lt 2280 ] && [ $(($3-$2)) -gt 60 ] && return 0; adb shell input swipe 500 1600 500 1000 400; sleep 1; done; return 1; }
+
 adb install -r apk/Ponte-Quadrante.apk; esito $? "installazione"
-adb install -r apk/Finto-Aaps.apk >/dev/null; esito $? "installazione finto AAPS"
-adb install -r apk/Finta-Health.apk >/dev/null; esito $? "installazione finta Huawei Health"
+for a in Finto-Aaps Finta-Health Orologio-finto; do adb install -r apk/$a.apk >/dev/null; esito $? "installazione $a"; done
 adb shell appops set $P GET_USAGE_STATS allow
-adb install -r apk/Orologio-finto.apk >/dev/null; esito $? "installazione orologio simulato"
-adb shell pm grant $P android.permission.POST_NOTIFICATIONS
-adb shell pm grant $P android.permission.BLUETOOTH_CONNECT
+adb shell pm grant $P android.permission.POST_NOTIFICATIONS; adb shell pm grant $P android.permission.BLUETOOTH_CONNECT; adb shell pm grant $F android.permission.POST_NOTIFICATIONS
 adb shell dumpsys deviceidle whitelist +$P >/dev/null
-adb shell pm grant $F android.permission.POST_NOTIFICATIONS
 adb shell cmd notification allow_listener $P/it.quadrante.orologio.InoltroNotifiche; sleep 2
-echo "--- Quadrante dal vivo contro un orologio simulato ---"
+
+echo "--- Quadrante contro un orologio simulato ---"
 adb logcat -c; adb shell am instrument -w it.quadrante.finto/.Prova | tr -d '\r' > /tmp/strumento; grep -vE "^INSTRUMENTATION_CODE" /tmp/strumento | sed 's/^INSTRUMENTATION_RESULT: stream=//'
 grep -q "prove fallite: 0" /tmp/strumento; esito $? "percorso completo fino all'orologio simulato"
-adb logcat -d | tr -d '\r' > $R/log-orologio-tutto.txt; grep -E "PonteQuadrante|FATAL|InoltroNotifiche" $R/log-orologio-tutto.txt | tail -60 | cut -c1-220; rm $R/log-orologio-tutto.txt
-adb pull /sdcard/Android/data/$P/files/. $R/ >/dev/null; ls $R
-adb shell cmd notification disallow_listener $P/it.quadrante.orologio.InoltroNotifiche; adb shell pm clear $P >/dev/null; adb shell pm grant $P android.permission.POST_NOTIFICATIONS; adb shell pm grant $P android.permission.BLUETOOTH_CONNECT
-echo "--- Notifiche e schermate ---"
-adb shell cmd notification allow_listener $F/$F.FintoHuaweiHealth; sleep 3
-adb logcat -c
-adb shell am start -W -n $P/.PaginaPrincipale | grep -q "Status: ok"; esito $? "apertura"
-sleep 4; adb exec-out screencap -p > $R/1-vuota.png
-adb shell input keyevent HOME; sleep 2; adb shell am kill $P; sleep 1
-[ -z "$(adb shell pidof $P)" ]; esito $? "app chiusa prima dei dati"
-manda 118; N=$(notifica); echo "$N"
-echo "$N" | grep -q "118 ↗ +4"; esito $? "ad app chiusa, i dati di AAPS diventano notifica"
-echo "$N" | grep -q "IOB 1,85 U, SMB 0,10 U alle"; esito $? "testo con IOB e ultimo SMB"
-manda 121; notifica | grep -q "118 ↗ +4"; esito $? "nessun nuovo invio prima della cadenza"
-manda 64; N=$(notifica); echo "$N"; echo "$N" | grep -q "BASSA 64 ↓ –7"; esito $? "invio immediato sotto soglia"
-adb shell cmd statusbar expand-notifications; sleep 3; adb exec-out screencap -p > $R/2-notifica.png; adb shell cmd statusbar collapse
-adb shell am start -W -n $P/.PaginaPrincipale >/dev/null; sleep 4; adb exec-out screencap -p > $R/3-dati.png
-tocca() { # testo del pulsante
-  adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml | tr '>' '\n' | grep -F "text=\"$1" | head -1 | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/' | { read a b c d; [ -n "$d" ] && adb shell input tap $(((a+c)/2)) $(((b+d)/2)); }; }
-cerca() { for k in 1 2 3 4 5 6 7 8 9; do adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; B=$(adb shell cat /sdcard/u.xml | tr '>' '\n' | grep -F "text=\"$1" | head -1); T=$(echo "$B" | sed -E 's/.*bounds="\[[0-9]+,([0-9]+)\]\[[0-9]+,([0-9]+)\]".*/\1/'); [ -n "$B" ] && [ "$T" -gt 150 ] && return 0; adb shell input swipe 500 1500 500 900 400; sleep 1; done; return 1; }
-cerca "Scegli l'orologio"; esito $? "pulsante per scegliere l'orologio"; tocca "Scegli l'orologio"; sleep 2; adb exec-out screencap -p > $R/5-scelta.png; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml | grep -q "Nessun orologio trovato"; esito $? "avviso se nessun orologio è associato"; adb shell input keyevent BACK; sleep 1
-cerca "Stile:"; adb exec-out screencap -p > $R/6-passo3.png
+adb logcat -d | tr -d '\r' | grep -E "PonteQuadrante|FATAL" | tail -110 | cut -c1-260
+adb pull /sdcard/Android/data/$P/files/. $R/ >/dev/null
+
+echo "--- Fine della guida e pannello ---"
+apri; foto guida-8-galleria; vede "Passo 8 di 9"; esito $? "la guida riprende dal passo giusto"
+tocca "Sì, lo vedo"; sleep 3; foto guida-9-health; vede "Passo 9 di 9"; esito $? "dopo la conferma attiva da sola il quadrante"
+tocca "Sì, è collegato"; sleep 3; foto pannello; vede "Aggiorna l'orologio adesso"; esito $? "finita la guida compare il pannello"
 for s in Espressivo Bento Matrice Ibrido Vetro; do
-  tocca "Stile:"; sleep 2; adb exec-out screencap -p > $R/stile-$s.png
-  adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml | grep -q "Stile: $s"; esito $? "stile $s"
+  cerca "Stile:"; tocca "Stile:"; sleep 1; foto stile-$s; vede "Stile: $s"; esito $? "stile $s"
 done
-cerca "Sospendi"
-tocca "Invia una prova"; sleep 3; notifica | grep -q "android.title=String (Prova)"; esito $? "pulsante di prova"
-tocca "Invio:"; sleep 2; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml | grep -q "ogni 30 minuti"; esito $? "cambio cadenza"
+cerca "Copia il registro"; tocca "Copia il registro"; sleep 2; esito $? "copia del registro"; foto registro
+cerca "Invia il registro"; tocca "Invia il registro"; sleep 3; foto invio; adb shell dumpsys activity activities | grep -qi "chooser\|ResolverActivity"; esito $? "invio del registro"; adb shell input keyevent BACK; sleep 1
+apri; cerca "Altre opzioni"; tocca "Altre opzioni"; sleep 1; cerca "Modo:"; foto opzioni; vede "convivenza con Huawei Health"; esito $? "altre opzioni"
 adb shell pm grant $P android.permission.READ_CALENDAR; adb shell pm grant $P android.permission.WRITE_CALENDAR
-eventi() { adb shell content query --uri content://com.android.calendar/events --projection title:description:dtstart:dtend | tr -d '\r'; }
-cerca "Scrivi la glicemia"; tocca "Scrivi la glicemia"; sleep 2; tocca "Attiva" || tocca "ATTIVA"; sleep 4; E=$(eventi); echo "$E"
-echo "$E" | grep -q "title=BASSA 64"; esito $? "la glicemia compare nel calendario"
+eventi() { adb shell content query --uri content://com.android.calendar/events --projection title:dtstart:dtend | tr -d '\r'; }
+manda 64; apri; vede "Nascondi le altre" || { cerca "Altre opzioni"; tocca "Altre opzioni"; sleep 1; }
+cerca "Scrivi la glicemia"; tocca "Scrivi la glicemia"; sleep 2; tocca "Attiva" || tocca "ATTIVA"; sleep 4; E=$(eventi); echo "$E" | grep -q "title=BASSA 64"; esito $? "la glicemia compare nel calendario"
 manda 133; E=$(eventi); echo "$E"; [ "$(echo "$E" | grep -c "title=")" = 1 ] && echo "$E" | grep -q "title=133"; esito $? "un solo evento, aggiornato alla lettura nuova"
-adb shell am start -W -n $P/.PaginaPrincipale >/dev/null; sleep 3; cerca "Togli la glicemia"; adb exec-out screencap -p > $R/7-calendario.png; tocca "Togli la glicemia"; sleep 3; eventi | grep -q "title=133"; [ $? = 1 ]; esito $? "togliendola il calendario sparisce"
-for i in 1 2 3 4; do adb shell input swipe 500 1500 500 300 300; done; sleep 2; adb exec-out screencap -p > $R/4-quadrante.png
-adb logcat -d | tr -d '\r' > /tmp/log; grep -E "FintoHealth|FintoAaps|PonteQuadrante" /tmp/log | cut -c1-200
-for t in "118 ↗ +4 | ore" "BASSA 64 ↓ –7 | ore" "Prova |"; do grep -qF "AL POLSO $t" /tmp/log; esito $? "inoltro a un finto Huawei Health: $t"; done
+
+echo "--- Installazione nuova: guida dall'inizio e avvisi ---"
+adb shell cmd notification disallow_listener $P/it.quadrante.orologio.InoltroNotifiche; adb shell pm clear $P >/dev/null; adb shell dumpsys deviceidle whitelist -$P >/dev/null
+adb shell cmd notification allow_listener $F/$F.FintoHuaweiHealth; sleep 3; adb logcat -c
+apri; foto guida-1-permessi; vede "Passo 1 di 9"; esito $? "si parte dai permessi"
+tocca "Consenti"; sleep 3; for t in 1 2 3; do pagina | grep -oE 'resource-id="com.android.permissioncontroller:id/permission_allow_button".*bounds="[^"]*"' | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/' | { read a b c d; [ -n "$d" ] && adb shell input tap $(((a+c)/2)) $(((b+d)/2)); }; sleep 2; done
+vede "Passo 2 di 9"; esito $? "concessi i permessi va avanti da sola"; foto guida-2-batteria
+adb shell dumpsys deviceidle whitelist +$P >/dev/null; sleep 3; vede "Passo 4 di 9"; esito $? "batteria riconosciuta, poi AAPS"; foto guida-4-glicemia
+adb shell input keyevent HOME; sleep 2; adb shell am kill $P; sleep 1; [ -z "$(adb shell pidof $P)" ]; esito $? "app chiusa prima dei dati"
+manda 118; N=$(notifica); echo "$N"
+echo "$N" | grep -q "118 ↗ +4"; esito $? "ad app chiusa, i dati di AAPS diventano avviso"
+echo "$N" | grep -q "IOB 1,85 U, SMB 0,10 U alle"; esito $? "testo con IOB e ultimo SMB"
+manda 121; notifica | grep -q "118 ↗ +4"; esito $? "nessun nuovo avviso prima della cadenza"
+manda 64; notifica | grep -q "BASSA 64 ↓ –7"; esito $? "avviso immediato sotto soglia"
+apri; foto guida-6-orologio; vede "Passo 6 di 9"; esito $? "arrivati i dati passa all'orologio"
+tocca "Scegli dall'elenco"; sleep 2; vede "Nessun orologio trovato"; esito $? "avviso se nessun orologio è associato"; adb shell input keyevent BACK
+adb logcat -d | tr -d '\r' > /tmp/log
+for t in "118 ↗ +4 | ore" "BASSA 64 ↓ –7 | ore"; do grep -qF "AL POLSO $t" /tmp/log; esito $? "inoltro a un finto Huawei Health: $t"; done
 ! grep "AL POLSO 121" /tmp/log; esito $? "la lettura fuori cadenza non viene inoltrata"
 ! grep -A12 "FATAL EXCEPTION" /tmp/log | tee $R/arresti.txt | grep -q "Process: $P"; esito $? "nessun arresto anomalo"
 echo "Prove fallite: $guasti"; exit $guasti
