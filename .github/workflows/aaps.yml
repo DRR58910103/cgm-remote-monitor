@@ -19,6 +19,7 @@ jobs:
           git -C /tmp/aaps log -1 --format='%H %cd' | tee esito.log
           python3 aggiunta/applica.py /tmp/aaps | tee -a esito.log
           git -C /tmp/aaps diff --stat | tee -a esito.log
+          git -C /tmp/aaps add -A && git -C /tmp/aaps -c user.name=controllo -c user.email=controllo@localhost commit -qm 'Aggiunta per Ponte Quadrante'
       - name: Compila il modulo
         run: |
           set -o pipefail
