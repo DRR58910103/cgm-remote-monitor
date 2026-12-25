@@ -19,6 +19,7 @@ import android.util.Log;
 import java.io.IOException;
 
 import io.github.escosis.hwtfaceswap.protocol.LinkCapabilities;
+import io.github.escosis.hwtfaceswap.protocol.RebindPolicy;
 import io.github.escosis.hwtfaceswap.store.SafeLog;
 import io.github.escosis.hwtfaceswap.store.SecureStore;
 import io.github.escosis.hwtfaceswap.transport.WatchConnection;
@@ -53,7 +54,7 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
     private InvioFoto foto;
     private PowerManager.WakeLock sveglia;
     private boolean prova, collegando, inAttesa;
-    private int falliti, inviiFalliti, turno;
+    private int falliti, inviiFalliti, chiaviRifiutate, turno;
     private String inviata = "";
 
     // ---- comandi ----
@@ -178,7 +179,7 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
                 chiedeRiabbina = false;
                 problema = "";
                 prova = true;
-                falliti = 0;
+                falliti = chiaviRifiutate = 0;
                 filo.rebind(mac(), false);
                 break;
             default:
@@ -269,8 +270,10 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
                 new Intent(this, ServizioOrologio.class).setAction(DATO), PendingIntent.FLAG_IMMUTABLE);
         AlarmManager a = getSystemService(AlarmManager.class);
         long quando = d.bgTempo + Stile.SCADENZA + 1_000;
-        if (quando > adesso) a.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, quando, p);
-        else a.cancel(p);
+        if (quando <= adesso) a.cancel(p);
+        // La sveglia precisa è concessa alle app senza restrizioni batteria.
+        else if (a.canScheduleExactAlarms()) a.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, quando, p);
+        else a.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, quando, p);
         if (sveglia.isHeld()) sveglia.release();
     }
 
@@ -318,6 +321,10 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
         chiedeCodice = false;
         Log.w(TAG, "Collegamento fallito: " + codice);
         if (!attivo(this) && !prova) return;
+        if (RebindPolicy.savedKeyRejection(codice) && ++chiaviRifiutate >= 2) {
+            onRebind("");
+            return;
+        }
         if (!attivo(this) && falliti >= 2) {
             spegni("Prova non riuscita");
             return;
@@ -330,7 +337,7 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
     @Override
     public void onReady(long epoca, LinkCapabilities c) {
         collegando = false;
-        falliti = 0;
+        falliti = chiaviRifiutate = 0;
         problema = "";
         registro.record("GALLERIA", "leggi=" + c.hasCommand(0x27, 8) + " scrivi=" + c.hasCommand(0x27, 9));
         // Mentre il collegamento mancava, Huawei Health può aver cambiato quadrante o foto.
@@ -363,7 +370,9 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
     public void onRebind(String messaggio) {
         chiedeRiabbina = true;
         collegando = false;
+        problema = "L'orologio non riconosce più la chiave di questa app: tocca Abbina di nuovo";
         avvisa("L'orologio chiede un nuovo abbinamento: apri l'app");
+        filo.disconnect(); // aspetta la scelta senza insistere
     }
 
     private static String spiega(String codice) {

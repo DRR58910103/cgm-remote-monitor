@@ -121,10 +121,10 @@ public final class IsoAuth implements AutoCloseable {
             seed = fresh(32);
             key = HuaweiCrypto.hmac(base, seed);
             Map<String, Object> payload = versionPayload();
-            payload.put("isoSalt", Core.hex(salt));
-            payload.put("peerAuthId", Core.hex(selfId));
+            payload.put("isoSalt", esa(salt));
+            payload.put("peerAuthId", esa(selfId));
             payload.put("operationCode", operation);
-            payload.put("seed", Core.hex(seed));
+            payload.put("seed", esa(seed));
             payload.put("peerUserType", 0);
             if (operation == 2) {
                 payload.put("pkgName", "com.huawei.devicegroupmanage");
@@ -163,6 +163,9 @@ public final class IsoAuth implements AutoCloseable {
         try {
             Map<String, Object> root = snapshotJson(peer);
             checkPeerError(root);
+            // Ponte Quadrante: così l'orologio dice di non conoscere più la chiave salvata, di solito perché
+            // nel frattempo è stato riabbinato a Huawei Health (osservato da HuaSideload). Il numero non serve.
+            if (operation == 2 && root.containsKey("groupErrorMsg")) throw new PeerError(-1);
             Map<String, Object> payload = MiniJson.object(root, "payload");
             checkPeerError(payload);
             validateEchoes(root, payload);
@@ -354,8 +357,8 @@ public final class IsoAuth implements AutoCloseable {
             }
             replyToken = hmacJoined(psk, clientSalt, salt, identity, selfId);
             Map<String, Object> nextPayload = versionPayload();
-            nextPayload.put("peerAuthId", Core.hex(selfId));
-            nextPayload.put("token", Core.hex(replyToken));
+            nextPayload.put("peerAuthId", esa(selfId));
+            nextPayload.put("token", esa(replyToken));
             Map<String, Object> next = issue(nextPayload, 2);
             serverSalt = salt;
             salt = null;
@@ -388,14 +391,14 @@ public final class IsoAuth implements AutoCloseable {
             key = derive(psk, SESSION_INFO);
             nonce = fresh(ISO_NONCE_BYTES);
             Map<String, Object> nextPayload = versionPayload();
-            nextPayload.put("nonce", Core.hex(nonce));
+            nextPayload.put("nonce", esa(nonce));
             if (operation == 1) {
                 nextChallenge = fresh(CHALLENGE_BYTES);
                 encrypted = HuaweiCrypto.aesGcmEncrypt(key, nonce, nextChallenge, EXCHANGE_AAD);
-                nextPayload.put("encData", Core.hex(encrypted));
+                nextPayload.put("encData", esa(encrypted));
             } else {
                 encrypted = HuaweiCrypto.aesGcmEncrypt(key, nonce, SUCCESS_RESULT, RESULT_AAD);
-                nextPayload.put("encResult", Core.hex(encrypted));
+                nextPayload.put("encResult", esa(encrypted));
                 nextPayload.put("operationCode", operation);
             }
             Map<String, Object> next = issue(nextPayload, 3);
@@ -452,8 +455,8 @@ public final class IsoAuth implements AutoCloseable {
             }
             result = HuaweiCrypto.aesGcmEncrypt(isoKey, resultNonce, SUCCESS_RESULT, RESULT_AAD);
             Map<String, Object> nextPayload = versionPayload();
-            nextPayload.put("nonce", Core.hex(resultNonce));
-            nextPayload.put("encResult", Core.hex(result));
+            nextPayload.put("nonce", esa(resultNonce));
+            nextPayload.put("encResult", esa(result));
             nextPayload.put("operationCode", operation);
             Map<String, Object> next = issue(nextPayload, 4);
             wipe(exchangeNonce);
@@ -732,6 +735,8 @@ public final class IsoAuth implements AutoCloseable {
         random = null;
     }
 
+    /** Ponte Quadrante: maiuscolo come HuaSideload, provato su GT 3 SE. */
+    private static String esa(byte[] value) { return Core.hex(value).toUpperCase(java.util.Locale.ROOT); }
     private static byte[] utf8(String value) { return value.getBytes(StandardCharsets.UTF_8); }
     private static void wipe(byte[] value) { if (value != null) Arrays.fill(value, (byte) 0); }
 }

@@ -44,7 +44,7 @@ public final class Prova extends Instrumentation {
 
             ServizioOrologio.attiva(c, true);
             esito("attivazione dal vivo", immagini(2, 40));
-            esito("alla scadenza l'immagine viene sostituita da sola", immagini(3, 170));
+            esito("alla scadenza l'immagine viene sostituita da sola", immagini(3, 75));
             salva("polso-2-scaduta");
 
             aaps(118, 1);
@@ -64,11 +64,19 @@ public final class Prova extends Instrumentation {
             esito("caduta durante l'invio, poi recupero", immagini(7, 90));
             salva("polso-5-recupero");
 
+            m.chiave = null;
+            m.attuale.cade();
+            esito("chiave dimenticata dall'orologio: chiede il consenso", attendi(60, () -> ServizioOrologio.chiedeRiabbina));
+            Thread.sleep(3_000);
+            esito("senza consenso non riabbina", m.immagini.size() == 7 && m.chiave == null);
+            ServizioOrologio.riabbina(c);
+            esito("con il consenso riparte", immagini(8, 60));
+
             m.erroreFile = 140009;
             aaps(122, 1);
             esito("orologio pieno: si ferma e lo dice", attendi(60, () -> !ServizioOrologio.attivo(c))
                     && ServizioOrologio.problema.startsWith("Spazio"));
-            esito("nessuna anomalia vista dall'orologio " + m.anomalie, m.anomalie.isEmpty());
+            esito("nessuna anomalia vista dall'orologio " + m.anomalie + ", codici chiesti " + m.codiciChiesti, m.anomalie.isEmpty() && m.codiciChiesti == 2);
         } catch (Throwable t) {
             esito("eccezione " + t, false);
         }

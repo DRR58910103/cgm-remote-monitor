@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -16,6 +17,7 @@ import io.github.escosis.hwtfaceswap.protocol.Core;
 import io.github.escosis.hwtfaceswap.protocol.CryptoSession;
 import io.github.escosis.hwtfaceswap.protocol.FrameCodec;
 import io.github.escosis.hwtfaceswap.protocol.HuaweiCrypto;
+import io.github.escosis.hwtfaceswap.protocol.MiniJson;
 import io.github.escosis.hwtfaceswap.protocol.TlvView;
 import io.github.escosis.hwtfaceswap.transport.LinkChannel;
 
@@ -38,6 +40,11 @@ public final class OrologioFinto implements LinkChannel {
         /** Cade una volta a metà del prossimo file. */
         public volatile boolean cadeAMeta;
         public volatile boolean senzaCifratura;
+        /** Abbinamento HiChain, quello del GT 3 SE; altrimenti la versione "Lite". */
+        public volatile boolean hichain = true;
+        /** Chiave rilasciata all'app: null se l'orologio non la riconosce più. */
+        public volatile byte[] chiave;
+        public volatile int codiciChiesti;
         public volatile String fotoAttuale = "vecchia.png";
         public volatile OrologioFinto attuale;
     }
@@ -50,7 +57,8 @@ public final class OrologioFinto implements LinkChannel {
     private final SecureRandom caso = new SecureRandom();
     private final byte[] nonce = new byte[16];
     private final byte[] codice = "482913".getBytes(StandardCharsets.US_ASCII);
-    private byte[] chiaveScambio;
+    private static final byte[] ID = "b1946ac92492d2347c6235b4d2611184".getBytes();
+    private byte[] chiaveScambio, idApp, psk, saleApp, saleMio, chiaveIso, nuovaChiave;
     private CryptoSession sessione;
     private volatile boolean chiuso;
 
@@ -139,9 +147,14 @@ public final class OrologioFinto implements LinkChannel {
                 rispondi(1, c, tlv(1, 1));
                 break;
             case 0x33:
-                rispondi(1, c, unisci(tlv(1, 0), tlv(2, 1)));
+                idApp = valore(f, 5);
+                rispondi(1, c, m.hichain ? tlv(1, 1) : unisci(tlv(1, 0), tlv(2, 1)));
+                break;
+            case 0x28:
+                hichain(f);
                 break;
             case 0x2C:
+                m.codiciChiesti++;
                 byte[] iv = new byte[16];
                 caso.nextBytes(iv);
                 rispondi(1, c, unisci(tlv(1, HuaweiCrypto.aesGcmEncrypt(HuaweiCrypto.pinMagic(3), iv, codice, null)), tlv(2, iv)));
@@ -195,6 +208,69 @@ public final class OrologioFinto implements LinkChannel {
             default:
                 rispondi(1, c, ok());
         }
+    }
+
+    /** I quattro passi descritti da HuaSideload, visti dal lato dell'orologio; operazione 1 = abbina, 2 = apri sessione. */
+    private void hichain(List<TlvView.Part> f) throws Exception {
+        Map<String, Object> msg = MiniJson.parseObject(valore(f, 1));
+        @SuppressWarnings("unchecked") Map<String, Object> p = (Map<String, Object>) msg.get("payload");
+        int op = valore(f, 2)[0], passo = ((Long) msg.get("message")).intValue() & 0x0F;
+        if (op == 2 != ((Long) msg.get("message") & 0x10) > 0) m.anomalie.add("operazione e messaggio discordi");
+        if (passo == 1) {
+            if (op == 2 && m.chiave == null) {
+                rispondi(1, 0x28, unisci(tlv(1, "{\"groupErrorMsg\":4098}\0".getBytes()), tlv(4, 0)));
+                return;
+            }
+            byte[] base = op == 2 ? m.chiave : MessageDigest.getInstance("SHA-256").digest(Core.hex(codice).toUpperCase().getBytes());
+            psk = mac(base, esa(p, "seed"));
+            saleApp = esa(p, "isoSalt");
+            saleMio = new byte[16];
+            caso.nextBytes(saleMio);
+            if (!Arrays.equals(esa(p, "peerAuthId"), idApp)) m.anomalie.add("identità diversa da quella dichiarata");
+            json(1, op, "\"isoSalt\":\"" + Core.hex(saleMio) + "\",\"peerAuthId\":\"" + Core.hex(ID) + "\",\"token\":\""
+                    + Core.hex(mac(psk, unisci(saleMio, saleApp, idApp, ID))) + "\"");
+        } else if (passo == 2) {
+            if (!Arrays.equals(esa(p, "token"), mac(psk, unisci(saleApp, saleMio, ID, idApp)))) throw new IOException("token dell'app errato");
+            byte[] prk = mac(unisci(saleApp, saleMio), psk);
+            chiaveIso = mac(prk, unisci("hichain_iso_session_key".getBytes(), new byte[]{1}));
+            json(2, op, "\"returnCodeMac\":\"" + Core.hex(mac(psk, new byte[4])) + "\"");
+        } else if (p.containsKey("encData")) {
+            byte[] sfida = gcm(false, esa(p, "nonce"), esa(p, "encData"), "hichain_iso_exchange".getBytes()), n = new byte[12];
+            nuovaChiave = new byte[16];
+            caso.nextBytes(nuovaChiave);
+            caso.nextBytes(n);
+            json(3, op, "\"nonce\":\"" + Core.hex(n) + "\",\"encAuthToken\":\"" + Core.hex(gcm(true, n, nuovaChiave, sfida)) + "\"");
+        } else {
+            if (!Arrays.equals(new byte[4], gcm(false, esa(p, "nonce"), esa(p, "encResult"), "hichain_iso_result".getBytes())))
+                throw new IOException("esito errato");
+            rispondi(1, 0x28, unisci(tlv(1, "ok".getBytes()), tlv(4, 1)));
+            if (op == 1) m.chiave = nuovaChiave;
+            else sessione = new CryptoSession(mac(mac(unisci(saleApp, saleMio), chiaveIso),
+                    unisci("hichain_return_key".getBytes(), new byte[]{1})), 1, 1, 100, caso);
+        }
+    }
+
+    private void json(int passo, int op, String campi) throws IOException {
+        // Come i messaggi veri, finisce con uno zero.
+        rispondi(1, 0x28, unisci(tlv(1, ("{\"authForm\":0,\"payload\":{" + campi + "},\"message\":" + (0x8000 | passo | (op == 2 ? 0x10 : 0))
+                + "}\0").getBytes()), tlv(4, 0)));
+    }
+
+    private byte[] gcm(boolean cifra, byte[] n, byte[] dati, byte[] aad) throws Exception {
+        javax.crypto.Cipher k = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+        k.init(cifra ? 1 : 2, new javax.crypto.spec.SecretKeySpec(chiaveIso, "AES"), new javax.crypto.spec.GCMParameterSpec(128, n));
+        k.updateAAD(aad);
+        return k.doFinal(dati);
+    }
+
+    private static byte[] mac(byte[] chiave, byte[] dati) throws Exception {
+        javax.crypto.Mac k = javax.crypto.Mac.getInstance("HmacSHA256");
+        k.init(new javax.crypto.spec.SecretKeySpec(chiave, "HmacSHA256"));
+        return k.doFinal(dati);
+    }
+
+    private static byte[] esa(Map<String, Object> p, String campo) throws IOException {
+        return Core.unhex((String) p.get(campo));
     }
 
     private void quadranti(int c, List<TlvView.Part> f) throws Exception {
