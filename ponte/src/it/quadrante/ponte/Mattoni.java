@@ -195,6 +195,7 @@ final class Mattoni {
             c.addView(v, new LinearLayout.LayoutParams(px(42), px(42)));
             TextView t = scritta(c, nomi[i], 12, colori[i] == attuale ? medio : normale, testo);
             t.setPadding(0, px(4), 0, 0);
+            t.setGravity(Gravity.CENTER);
             c.setContentDescription(nomi[i]);
             c.setOnClickListener(x -> s.scelto(quale));
             fila.addView(c, new LinearLayout.LayoutParams(0, -2, 1));

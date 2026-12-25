@@ -61,6 +61,7 @@ final class Spiegazioni {
             {"Glicemia nel calendario", "Scrive l'ultima glicemia in un evento del telefono, per le app che portano il calendario sull'orologio. Le app che leggono il calendario la vedranno."},
 
             {"Registro"},
+            {"Codice dell'orologio per Huawei", "Il numero con cui Huawei riconosce il tuo orologio. Serve solo per firmare un'app fatta per lui: lo si incolla nel sito per sviluppatori."},
             {"Copia e invia il registro", "Raccoglie che cosa ha fatto l'app e che cosa ha risposto l'orologio. Non contiene glicemie, dosi, testi delle notifiche, indirizzi o codici."},
     };
 }

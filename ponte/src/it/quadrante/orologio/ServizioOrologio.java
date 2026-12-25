@@ -635,6 +635,7 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
         problema = "";
         Diario.scrivi(this, "Collegato in " + secondi() + ", galleria leggi=" + c.hasCommand(0x27, 8) + " scrivi=" + c.hasCommand(0x27, 9) + " passi=" + c.hasCommand(7, 3));
         passiDaChiedere = passiPossibili = c.hasCommand(7, 3);
+        if (!WatchConnection.codiceOrologio.isEmpty()) scelte(this).edit().putString("codiceHuawei", WatchConnection.codiceOrologio).apply();
         if (ceduto(this)) {
             scelte(this).edit().remove("ceduto").apply();
             Diario.scrivi(this, "Orologio ripreso");

@@ -207,7 +207,7 @@ public final class WatchConnection implements LinkChannel.Listener {
             selfId=store.identity(address);stored=store.authKey(address);usedSavedKey=stored!=null;
             stage("SECURITY","协商设备认证算法",15000);sendPlain(1,0x33,caps.securityRequest(selfId,Build.MODEL));return;
         }
-        if(service==1&&command==0x33&&phase.equals("SECURITY")){caps.parseSecurity(body);if(!caps.iso()&&!caps.lite())throw new Core.Fault("AUTH_TYPE_UNSUPPORTED");if(caps.iso()&&stored!=null)startIso(false,stored);else if(caps.lite()&&caps.authVersion==2)startLite();else requestPin();return;}
+        if(service==1&&command==0x33&&phase.equals("SECURITY")){leggiCodice(body);caps.parseSecurity(body);if(!caps.iso()&&!caps.lite())throw new Core.Fault("AUTH_TYPE_UNSUPPORTED");if(caps.iso()&&stored!=null)startIso(false,stored);else if(caps.lite()&&caps.authVersion==2)startLite();else requestPin();return;}
         if(service==1&&command==0x2c&&phase.equals("PIN_REQUEST")){
             TlvView.Part ct=Wire.unique(fields,1),iv=Wire.unique(fields,2);byte[] magic=null,decoded=null;
             try{if(ct==null||iv==null)throw new Core.Fault("PIN_REPLY_MISSING");magic=HuaweiCrypto.pinMagic(caps.authVersion);decoded=caps.encryptMethod==1?HuaweiCrypto.aesGcmDecrypt(magic,iv.value,ct.value,null):HuaweiCrypto.aesCbcDecrypt(magic,iv.value,ct.value);if(decoded.length==0||decoded.length>64)throw new Core.Fault("PIN_REPLY_LENGTH");}
@@ -526,6 +526,9 @@ public final class WatchConnection implements LinkChannel.Listener {
             log.record("DEVICE_STATS_UNAVAILABLE","service=37 command=4 code="+Core.code(e)+" retry=false ready_gate=false");
         }
     }
+    /** Ponte Quadrante: codice con cui Huawei riconosce questo orologio (UDID), serve per firmare un'app fatta per lui. */
+    public static volatile String codiceOrologio="";
+    private static void leggiCodice(byte[] body){try{TlvView.Part p=TlvView.first(TlvView.decode(body),5);if(p==null)return;String s=new String(p.value,StandardCharsets.UTF_8).trim();if(s.matches("[0-9A-Fa-f]{64}"))codiceOrologio=s.toUpperCase(Locale.ROOT);}catch(IOException e){/* facoltativo */}}
     public void sendControl(int service,int command,byte[] body)throws IOException{sendWatchface(service,command,body,true);}
     public void sendFile(int command,byte[] body,boolean wrapChunk)throws IOException{sendWatchface(FileTransfer.SERVICE,command,body,wrapChunk);}
     private void sendWatchface(int service,int command,byte[] body,boolean wrapChunk)throws IOException{

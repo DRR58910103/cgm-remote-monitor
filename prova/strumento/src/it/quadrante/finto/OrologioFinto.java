@@ -200,7 +200,7 @@ public final class OrologioFinto implements LinkChannel {
                 break;
             case 0x33:
                 idApp = valore(f, 5);
-                rispondi(1, c, m.hichain ? tlv(1, 1) : unisci(tlv(1, 0), tlv(2, 1)));
+                rispondi(1, c, m.hichain ? unisci(tlv(1, 1), tlv(5, new String(new char[8]).replace("\0", "0A1B2C3D").getBytes())) : unisci(tlv(1, 0), tlv(2, 1)));
                 break;
             case 0x28:
                 hichain(f);

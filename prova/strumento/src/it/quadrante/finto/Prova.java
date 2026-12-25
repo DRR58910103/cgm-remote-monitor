@@ -163,6 +163,7 @@ public final class Prova extends Instrumentation {
             Notifiche.scelte(c).edit().remove("passiOrologio").commit();
 
             String r = Diario.completo(c, "prova");
+            esito("codice dell'orologio letto e fuori dal registro", ServizioOrologio.scelte(c).getString("codiceHuawei", "").length() == 64 && !r.contains("0A1B2C3D"));
             esito("registro senza dati riservati", !r.contains("AA:BB") && !r.contains("482913")
                     && !r.contains("118 ↗") && !r.contains("BASSA") && r.contains("Quadrante cambiato in") && r.contains("respinto dopo")
                     && r.length() < 60_000);

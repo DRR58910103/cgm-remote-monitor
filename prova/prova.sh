@@ -43,7 +43,7 @@ cerca "Soglie e colori"; cerca "Torna ai valori iniziali"; foto soglie; vede "Da
 tocca "Bassa"; sleep 1; foto soglia; tocca "Imposta" || tocca "IMPOSTA"; sleep 1; vede "Da 70 a 140"; esito $? "impostare la soglia che c'è non cambia niente"
 tocca "Da 70 a 140"; sleep 1; foto tavolozza; vede 'text="Azzurro"'; esito $? "tavolozza"; tocca "Azzurro"; sleep 2; ! vede 'text="Azzurro"'; esito $? "colore scelto"; foto soglie-2
 tocca "Torna ai valori iniziali"; sleep 2; vede "Da 70 a 140"; esito $? "valori iniziali"
-cerca "Ritmo"; tocca "Risparmio"; sleep 1; foto ritmo; vede "Ogni 10 minuti, ma"; esito $? "scelta del ritmo"; tocca "Equilibrato"
+cerca "Risparmio"; tocca "Risparmio"; sleep 1; cerca "Ogni 10 minuti, ma"; foto ritmo; vede "Ogni 10 minuti, ma"; esito $? "scelta del ritmo"; tocca "Equilibrato"
 cerca "Consumo"; foto batteria; vede "78%"; esito $? "batteria dell'orologio nella pagina"
 cerca "Guida alle funzioni"; tocca "Guida alle funzioni"; sleep 2; foto spiegazioni; vede "Numero e freccia"; esito $? "spiegazione delle funzioni"; tocca "Chiudi"; sleep 1
 cerca "Copia il registro"; tocca "Copia il registro"; sleep 2; esito $? "copia del registro"; foto registro

@@ -78,7 +78,7 @@ public final class PaginaPrincipale extends Activity {
     private View punto, anteprima, pannello;
     private TextView titolo, testo, stato, primo, secondo, codice, nomeStile, notaRitmo;
     private final Mattoni.Riga[] soglie = new Mattoni.Riga[3], colori = new Mattoni.Riga[4];
-    private Mattoni.Riga galleria, passi, terapia, adesso, vivo, allenamento, carica, consumo, invii, glicemia, boli;
+    private Mattoni.Riga codiceHuawei, galleria, passi, terapia, adesso, vivo, allenamento, carica, consumo, invii, glicemia, boli;
     private Mattoni.Riga convivenza, turno, uso, avvisi, cadenza, ultimoAvviso, agenda, orologio, batteria;
 
     @Override
@@ -124,6 +124,7 @@ public final class PaginaPrincipale extends Activity {
         k.riga(aiuto, "Copia il registro", null, this::copiaRegistro);
         k.riga(aiuto, "Invia il registro", null, this::inviaRegistro);
         orologio = k.riga(aiuto, "Orologio", "", this::scegliOrologio);
+        codiceHuawei = k.riga(aiuto, "Codice dell'orologio per Huawei", "", this::copiaCodice);
         batteria = k.riga(aiuto, "Togli le restrizioni batteria", null, this::chiediBatteria);
         k.riga(aiuto, "Ricomincia la guida", null, () -> {
             ServizioOrologio.scelte(this).edit().remove("vista").remove("health").remove("consenso").remove("inviata").apply();
@@ -693,6 +694,13 @@ public final class PaginaPrincipale extends Activity {
         Toast.makeText(this, "Registro copiato: incollalo nella chat", Toast.LENGTH_LONG).show();
     }
 
+    /** Solo negli appunti: identifica l'orologio, quindi non finisce nel registro. */
+    private void copiaCodice() {
+        getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Codice dell'orologio",
+                ServizioOrologio.scelte(this).getString("codiceHuawei", "")));
+        Toast.makeText(this, "Codice copiato: incollalo nel sito Huawei", Toast.LENGTH_LONG).show();
+    }
+
     private void inviaRegistro() {
         startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain")
                 .putExtra(Intent.EXTRA_SUBJECT, "Registro Ponte Quadrante").putExtra(Intent.EXTRA_TEXT, registro()), "Invia il registro"));
@@ -832,6 +840,8 @@ public final class PaginaPrincipale extends Activity {
         cadenza.vista.setEnabled(!attivo);
         ultimoAvviso.valore(quando(Notifiche.scelte(this).getLong("inviata", 0), adesso));
         agenda.acceso(Agenda.attiva(this));
+        codiceHuawei.mostra(!ServizioOrologio.scelte(this).getString("codiceHuawei", "").isEmpty());
+        codiceHuawei.valore("copia");
         String nome = ServizioOrologio.scelte(this).getString("nome", "");
         orologio.valore(nome.isEmpty() ? "scegli" : nome);
         orologio.vista.setEnabled(ServizioOrologio.consentito(this) && !attivo);

@@ -23,7 +23,7 @@ public final class Trasmetti extends Activity {
         }
         t.append(",{\"eventType\":\"Meal Bolus\",\"carbs\":45,\"isValid\":true,\"date\":").append(tacca - 60 * 60_000L).append('}');
         t.append(",{\"eventType\":\"Temporary Target\",\"duration\":90,\"durationInMilliseconds\":5400000,\"isValid\":true,\"timestamp\":")
-                .append(tacca - 20 * 60_000L).append(",\"targetBottom\":140,\"targetTop\":140,\"units\":\"mg/dl\"}");
+                .append(ora - ora % 3_600_000L - 600_000L).append(",\"targetBottom\":140,\"targetTop\":140,\"units\":\"mg/dl\"}");
         manda(new Intent("info.nightscout.client.NEW_FOOD").putExtra("treatments", t.append(']').toString()));
         Bundle s = new Bundle();
         s.putDouble("glucoseMgdl", bg);
