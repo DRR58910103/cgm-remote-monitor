@@ -1,0 +1,26 @@
+name: Costruisci APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [quadrante]
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: bash costruisci.sh 2>&1 | tee costruzione.log
+        shell: bash -eo pipefail {0}
+      - name: Pubblica gli APK (o il registro degli errori) nel ramo "quadrante-apk"
+        if: always()
+        run: |
+          mkdir -p /tmp/apk && cp costruzione.log /tmp/apk/
+          cp apk/*.apk /tmp/apk/ || true
+          cd /tmp/apk && git init -q -b quadrante-apk && git add . 
+          git -c user.name=costruttore -c user.email=costruttore@localhost commit -qm "Costruzione ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" quadrante-apk
