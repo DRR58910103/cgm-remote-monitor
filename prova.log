@@ -1,0 +1,215 @@
+Performing Streamed Install
+Success
+OK      installazione
+OK      installazione Finto-Aaps
+OK      installazione Finta-Health
+OK      installazione Orologio-finto
+OK      non chiede di leggere le notifiche
+--- Quadrante contro un orologio simulato ---
+OK      con Huawei Health collegata il primo quadrante arriva
+OK      subito dopo l'orologio torna a Huawei Health
+OK      attivazione dal vivo
+OK      alla scadenza l'immagine viene sostituita da sola
+OK      una nuova lettura aggiorna l'orologio
+OK      lettura bassa
+OK      senza novità non disturba l'orologio
+OK      caduta durante l'invio, poi recupero
+OK      se l'orologio non lascia entrare lo dice
+OK      appena può recupera da sola
+OK      a turni: rinnova da sola la chiave e tiene l'orologio
+OK      avviso di soglia al polso
+OK      aprendo Huawei Health toglie la glicemia e le lascia l'orologio
+OK      mentre Huawei Health è sullo schermo non la disturba
+OK      chiusa Huawei Health il quadrante riparte da solo
+OK      ritorno alla convivenza
+OK      pausa per allenamento: toglie la glicemia e lascia l'orologio
+OK      durante la pausa non tocca mai l'orologio, nemmeno per un avviso
+OK      finita la pausa riparte
+OK      batteria dell'orologio letta: 78%, invii 12
+OK      la stessa lettura ripetuta non fa un secondo invio
+OK      in risparmio una lettura ferma non disturba l'orologio
+OK      ma una soglia attraversata sì
+OK      si accorge delle foto accumulate: 16
+OK      dopo il consenso resta una foto sola
+OK      cambiato stile resta una foto sola
+OK      ora in basso e niente passi dell'orologio
+OK      orologio che non lascia togliere: il quadrante arriva e l'app lo dice
+OK      impostazioni rovinate rimesse a posto
+OK      notifica di prova in convivenza
+OK      pagina dei grafici con soglie e colori scelti
+OK      passi, target e basale: 5581, 140.0, 120%
+OK      orologio che non dice i passi: il quadrante arriva lo stesso
+OK      passi scritti dall'orologio
+OK      codice dell'orologio letto e fuori dal registro
+OK      registro senza dati riservati
+OK      orologio pieno: si ferma e lo dice
+OK      nessuna anomalia vista dall'orologio []
+Orologio simulato, prove fallite: 0
+
+OK      percorso completo fino all'orologio simulato
+12-25 19:40:10.906  3296  3516 I PonteQuadrante: Quadrante cambiato in 2,8 s | Galleria tipo=2 formato=-1 posizione=0 stile=0 valore=0 massimo=20, 2 foto (da 20261225194006873 a vecchia), mando 0/0/0, poi 3 foto e 0/0/0 | conferma 01093130313435323634390208322
+12-25 19:41:08.983  3296  3516 I PonteQuadrante: Tentativo 1 respinto dopo 0,8 s: RFCOMM_CONNECT_FAILED
+12-25 19:41:09.834  3296  3516 I PonteQuadrante: Collegato in 1,7 s, galleria leggi=true scrivi=true passi=true
+12-25 19:41:10.179  3296  3296 I PonteQuadrante: Nuova lettura da AAPS, previsione presente
+12-25 19:41:10.283  3296  3516 I PonteQuadrante: Quadrante cambiato in 2,1 s | Galleria tipo=2 formato=-1 posizione=0 stile=0 valore=0 massimo=20, 3 foto (da 20261225194006873 a vecchia), mando 0/0/0, poi 4 foto e 0/0/0 | conferma 01093130313435323634390208322
+12-25 19:41:11.685  3296  3516 I PonteQuadrante: Tentativo 1 respinto dopo 0,9 s: RFCOMM_CONNECT_FAILED
+12-25 19:41:12.530  3296  3516 I PonteQuadrante: Collegato in 1,7 s, galleria leggi=true scrivi=true passi=true
+12-25 19:41:12.965  3296  3516 I PonteQuadrante: Quadrante cambiato in 2,2 s | Galleria tipo=2 formato=-1 posizione=0 stile=0 valore=0 massimo=20, 4 foto (da 20261225194006873 a vecchia), mando 0/0/0, poi 5 foto e 0/0/0 | conferma 01093130313435323634390208322
+12-25 19:41:13.173  3296  3296 I PonteQuadrante: Nuova lettura da AAPS, previsione presente
+12-25 19:41:14.243  3296  3516 I PonteQuadrante: Tentativo 1 respinto dopo 1,0 s: RFCOMM_CONNECT_FAILED
+12-25 19:41:15.203  3296  3516 I PonteQuadrante: Collegato in 1,9 s, galleria leggi=true scrivi=true passi=true
+12-25 19:41:15.208  3296  3516 I PonteQuadrante: Notifica mandata direttamente all'orologio
+12-25 19:41:15.660  3296  3516 I PonteQuadrante: Quadrante cambiato in 2,4 s | Galleria tipo=2 formato=-1 posizione=0 stile=0 valore=0 massimo=20, 5 foto (da 20261225194006873 a vecchia), mando 0/0/0, poi 6 foto e 0/0/0 | conferma 01093130313435323634390208322
+12-25 19:41:31.152  3296  3296 I PonteQuadrante: Nuova lettura da AAPS, previsione presente
+12-25 19:41:32.229  3296  3516 I PonteQuadrante: Tentativo 1 respinto dopo 0,8 s: RFCOMM_CONNECT_FAILED
+12-25 19:41:33.250  3296  3516 I PonteQuadrante: Collegato in 1,9 s, galleria leggi=true scrivi=true passi=true
+12-25 19:41:33.259  3296  3516 I PonteQuadrante: Notifica mandata direttamente all'orologio
+12-25 19:41:33.500  3296  3516 I PonteQuadrante: Tentativo 2 respinto dopo 2,1 s: RFCOMM_EOF
+12-25 19:41:33.500  3296  3516 I PonteQuadrante: Quadrante non cambiato dopo 2,1 s: Collegamento interrotto
+12-25 19:41:34.304  3296  3516 I PonteQuadrante: Collegamento non riuscito dopo 2,9 s: RFCOMM_CONNECT_FAILED phase=CONNECT
+12-25 19:41:40.389  3296  3516 I PonteQuadrante: Collegato in 1,0 s, galleria leggi=true scrivi=true passi=true
+12-25 19:41:40.839  3296  3516 I PonteQuadrante: Quadrante cambiato in 1,4 s | Galleria tipo=2 formato=-1 posizione=0 stile=0 valore=0 massimo=20, 6 foto (da 20261225194006873 a vecchia), mando 0/0/0, poi 7 foto e 0/0/0 | conferma 01093130313435323634390208322
+12-25 19:41:41.003  3296  3296 I PonteQuadrante: Nuova lettura da AAPS, previsione presente
+12-25 19:41:49.876  3296  3516 I PonteQuadrante: Tentativo 1 respinto dopo 0,8 s: RFCOMM_CONNECT_FAILED
+12-25 19:41:50.681  3296  3516 I PonteQuadrante: Tentativo 2 respinto dopo 1,7 s: RFCOMM_CONNECT_FAILED
+12-25 19:41:51.884  3296  3516 I PonteQuadrante: Collegamento non riuscito dopo 2,9 s: RFCOMM_CONNECT_FAILED phase=CONNECT
+12-25 19:42:07.698  3296  3516 I PonteQuadrante: Tentativo 1 respinto dopo 0,8 s: RFCOMM_CONNECT_FAILED
+12-25 19:42:08.543  3296  3516 I PonteQuadrante: Collegato in 1,7 s, galleria leggi=true scrivi=true passi=true
+12-25 19:42:08.979  3296  3516 I PonteQuadrante: Quadrante cambiato in 2,1 s | Galleria tipo=2 formato=-1 posizione=0 stile=0 valore=0 massimo=20, 7 foto (da 20261225194006873 a vecchia), mando 0/0/0, poi 8 foto e 0/0/0 | conferma 01093130313435323634390208322
+12-25 19:42:09.100  3296  3329 I PonteQuadrante: Modo scelto: esclusivo
+12-25 19:42:09.116  3296  3516 I PonteQuadrante: Tentativo 1 respinto dopo 0,0 s: RFCOMM_CONNECT_FAILED
+12-25 19:42:09.926  3296  3516 I PonteQuadrante: Chiave sostituita da Huawei Health, rinnovo
+12-25 19:42:11.234  3296  3516 I PonteQuadrante: Tentativo 1 respinto dopo 0,8 s: RFCOMM_CONNECT_FAILED
+12-25 19:42:12.078  3296  3516 I PonteQuadrante: Collegato in 1,7 s, galleria leggi=true scrivi=true passi=true
+12-25 19:42:12.515  3296  3516 I PonteQuadrante: Quadrante cambiato in 2,1 s | Galleria tipo=2 formato=-1 posizione=0 stile=0 valore=0 massimo=20, 8 foto (da 20261225194006873 a vecchia), mando 0/0/0, poi 9 foto e 0/0/0 | conferma 01093130313435323634390208322
+12-25 19:42:12.600  3296  3296 I PonteQuadrante: Nuova lettura da AAPS, previsione presente
+12-25 19:42:13.230  3296  3516 I PonteQuadrante: Quadrante cambiato in 2,8 s | Galleria tipo=2 formato=-1 posizione=0 stile=0 valore=0 massimo=20, 9 foto (da 20261225194006873 a vecchia), mando 0/0/0, poi 10 foto e 0/0/0 | conferma 0109313031343532363439020832
+12-25 19:42:13.260  3296  3516 I PonteQuadrante: Notifica mandata direttamente all'orologio
+12-25 19:42:15.879  3296  3516 I PonteQuadrante: Huawei Health aperta dall'utente
+12-25 19:42:16.298  3296  3516 I PonteQuadrante: Orologio ceduto a Huawei Health
+12-25 19:42:16.486  3296  3296 I PonteQuadrante: Nuova lettura da AAPS, previsione presente
+12-25 19:42:35.506  3296  3296 I PonteQuadrante: Nuova lettura da AAPS, previsione presente
+12-25 19:42:36.258  3296  3516 I PonteQuadrante: Tentativo 1 respinto dopo 0,1 s: RFCOMM_CONNECT_FAILED
+12-25 19:42:37.107  3296  3516 I PonteQuadrante: Chiave sostituita da Huawei Health, rinnovo
+12-25 19:42:38.435  3296  3516 I PonteQuadrante: Tentativo 1 respinto dopo 0,8 s: RFCOMM_CONNECT_FAILED
+12-25 19:42:39.589  3296  3516 I PonteQuadrante: Collegato in 2,0 s, galleria leggi=true scrivi=true passi=true
+12-25 19:42:39.590  3296  3516 I PonteQuadrante: Orologio ripreso
+12-25 19:42:39.769  3296  3329 I PonteQuadrante: Modo scelto: convivenza
+12-25 19:42:39.780  3296  3516 I PonteQuadrante: Quadrante non cambiato dopo 2,2 s: Collegamento interrotto
+12-25 19:42:40.633  3296  3516 I PonteQuadrante: Tentativo 1 respinto dopo 0,9 s: RFCOMM_CONNECT_FAILED
+12-25 19:42:41.908  3296  3516 I PonteQuadrante: Collegato in 2,1 s, galleria leggi=true scrivi=true passi=true
+12-25 19:42:42.494  3296  3516 I PonteQuadrante: Quadrante cambiato in 2,7 s | Galleria tipo=2 formato=-1 posizione=0 stile=0 valore=0 massimo=20, 12 foto (da 20261225194006873 a vecchia), mando 0/0/0, poi 13 foto e 0/0/0 | conferma 010931303134353236343902083
+12-25 19:42:42.588  3296  3516 I PonteQuadrante: Pausa di un'ora
+12-25 19:42:43.404  3296  3516 I PonteQuadrante: Tentativo 1 respinto dopo 0,8 s: RFCOMM_CONNECT_FAILED
+12-25 19:42:44.347  3296  3516 I PonteQuadrante: Collegato in 1,8 s, galleria leggi=true scrivi=true passi=true
+12-25 19:42:44.770  3296  3516 I PonteQuadrante: Quadrante cambiato in 2,2 s | Galleria tipo=2 formato=-1 posizione=0 stile=0 valore=0 massimo=20, 13 foto (da 20261225194006873 a vecchia), mando 0/0/0, poi 14 foto e 0/0/0 | conferma 010931303134353236343902083
+12-25 19:42:44.942  3296  3296 I PonteQuadrante: Nuova lettura da AAPS, previsione presente
+12-25 19:42:49.031  3296  3296 I PonteQuadrante: Nuova lettura da AAPS, previsione presente
+12-25 19:43:04.863  3296  3516 I PonteQuadrante: Pausa finita
+12-25 19:43:05.672  3296  3516 I PonteQuadrante: Tentativo 1 respinto dopo 0,8 s: RFCOMM_CONNECT_FAILED
+12-25 19:43:06.519  3296  3516 I PonteQuadrante: Collegato in 1,7 s, galleria leggi=true scrivi=true passi=true
+12-25 19:43:06.951  3296  3516 I PonteQuadrante: Quadrante cambiato in 2,1 s | Galleria tipo=2 formato=-1 posizione=0 stile=0 valore=0 massimo=20, 14 foto (da 20261225194006873 a vecchia), mando 0/0/0, poi 15 foto e 0/0/0 | conferma 010931303134353236343902083
+12-25 19:43:07.231  3296  3296 I PonteQuadrante: Nuova lettura da AAPS, previsione presente
+12-25 19:43:15.437  3296  3516 I PonteQuadrante: Lettura saltata: glicemia ferma
+12-25 19:43:23.076  3296  3329 I PonteQuadrante: Ritmo scelto: Risparmio
+12-25 19:43:23.478  3296  3296 I PonteQuadrante: Nuova lettura da AAPS, previsione presente
+12-25 19:43:31.578  3296  3516 I PonteQuadrante: Lettura saltata: glicemia ferma
+12-25 19:43:39.185  3296  3296 I PonteQuadrante: Nuova lettura da AAPS, previsione presente
+12-25 19:43:48.070  3296  3516 I PonteQuadrante: Tentativo 1 respinto dopo 0,9 s: RFCOMM_CONNECT_FAILED
+12-25 19:43:48.919  3296  3516 I PonteQuadrante: Collegato in 1,7 s, galleria leggi=true scrivi=true passi=true
+12-25 19:43:49.392  3296  3516 I PonteQuadrante: Quadrante cambiato in 2,2 s | Galleria tipo=2 formato=-1 posizione=0 stile=0 valore=0 massimo=20, 15 foto (da 20261225194006873 a vecchia), mando 0/0/0, poi 16 foto e 0/0/0 | conferma 010931303134353236343902083
+12-25 19:43:49.436  3296  3329 I PonteQuadrante: Ritmo scelto: Ogni lettura
+12-25 19:43:49.447  3296  3516 I PonteQuadrante: Aggiornamento richiesto dall'utente
+12-25 19:43:50.287  3296  3516 I PonteQuadrante: Tentativo 1 respinto dopo 0,8 s: RFCOMM_CONNECT_FAILED
+12-25 19:43:51.130  3296  3516 I PonteQuadrante: Collegato in 1,7 s, galleria leggi=true scrivi=true passi=true
+12-25 19:43:51.575  3296  3516 I PonteQuadrante: Quadrante cambiato in 2,1 s | Galleria tipo=2 formato=-1 posizione=0 stile=0 valore=0 massimo=20, 16 foto (da 20261225194006873 a vecchia), mando 2/1/8, poi 1 foto e 2/1/8 | conferma 0109313031343532363439020832
+12-25 19:43:51.799  3296  3516 I PonteQuadrante: Aggiornamento richiesto dall'utente
+12-25 19:43:52.674  3296  3516 I PonteQuadrante: Tentativo 1 respinto dopo 0,9 s: RFCOMM_CONNECT_FAILED
+12-25 19:43:53.514  3296  3516 I PonteQuadrante: Collegato in 1,7 s, galleria leggi=true scrivi=true passi=true
+12-25 19:43:53.950  3296  3516 I PonteQuadrante: Quadrante cambiato in 2,2 s | Galleria tipo=2 formato=-1 posizione=2 stile=1 valore=8 massimo=20, 1 foto, mando 2/1/8, poi 1 foto e 2/1/8 | conferma 01093130313435323634390208322e312e39303034030104040100
+12-25 19:43:54.024  3296  3516 I PonteQuadrante: Aggiornamento richiesto dall'utente
+12-25 19:43:54.833  3296  3516 I PonteQuadrante: Tentativo 1 respinto dopo 0,8 s: RFCOMM_CONNECT_FAILED
+12-25 19:43:55.672  3296  3516 I PonteQuadrante: Collegato in 1,6 s, galleria leggi=true scrivi=true passi=true
+12-25 19:43:56.102  3296  3516 I PonteQuadrante: Quadrante cambiato in 2,1 s | Galleria tipo=2 formato=-1 posizione=2 stile=1 valore=8 massimo=20, 1 foto, mando 2/1/8, poi 2 foto e 2/1/8 | conferma 01093130313435323634390208322e312e39303034030104040100
+12-25 19:43:56.227  3296  3516 I PonteQuadrante: Aggiornamento richiesto dall'utente
+12-25 19:43:57.034  3296  3516 I PonteQuadrante: Tentativo 1 respinto dopo 0,8 s: RFCOMM_CONNECT_FAILED
+12-25 19:43:57.877  3296  3516 I PonteQuadrante: Collegato in 1,6 s, galleria leggi=true scrivi=true passi=true
+12-25 19:43:58.322  3296  3516 I PonteQuadrante: Quadrante cambiato in 2,1 s | Galleria tipo=2 formato=-1 posizione=0 stile=0 valore=0 massimo=20, impostazioni 50/49/49 rimesse a zero, 2 foto (da 20261225194353524 a 20261225194355680), mando 2/1/8, poi 1 foto 
+12-25 19:43:59.238  3296  3516 I PonteQuadrante: Tentativo 1 respinto dopo 0,8 s: RFCOMM_CONNECT_FAILED
+12-25 19:44:00.117  3296  3516 I PonteQuadrante: Collegato in 1,7 s, galleria leggi=true scrivi=true passi=true
+12-25 19:44:00.118  3296  3516 I PonteQuadrante: Notifica mandata direttamente all'orologio
+12-25 19:44:00.551  3296  3516 I PonteQuadrante: Quadrante cambiato in 2,1 s | Galleria tipo=2 formato=-1 posizione=2 stile=1 valore=8 massimo=20, 1 foto, mando 2/1/8, poi 1 foto e 2/1/8 | conferma 01093130313435323634390208322e312e39303034030104040100
+12-25 19:44:00.639  3296  3516 I PonteQuadrante: Aggiornamento richiesto dall'utente
+12-25 19:44:01.448  3296  3516 I PonteQuadrante: Tentativo 1 respinto dopo 0,8 s: RFCOMM_CONNECT_FAILED
+12-25 19:44:02.298  3296  3516 I PonteQuadrante: Collegato in 1,7 s, galleria leggi=true scrivi=true passi=true
+12-25 19:44:02.728  3296  3516 I PonteQuadrante: Quadrante cambiato in 2,1 s | Galleria tipo=2 formato=-1 posizione=2 stile=1 valore=8 massimo=20, 1 foto, mando 2/1/8, poi 1 foto e 2/1/8 | conferma 01093130313435323634390208322e312e39303034030104040100
+12-25 19:44:02.857  3296  3516 I PonteQuadrante: Aggiornamento richiesto dall'utente
+12-25 19:44:03.665  3296  3516 I PonteQuadrante: Tentativo 1 respinto dopo 0,8 s: RFCOMM_CONNECT_FAILED
+12-25 19:44:04.507  3296  3516 I PonteQuadrante: Collegato in 1,6 s, galleria leggi=true scrivi=true passi=true
+12-25 19:44:05.507  3296  3516 I PonteQuadrante: Passi: nessuna risposta
+12-25 19:44:05.939  3296  3516 I PonteQuadrante: Quadrante cambiato in 3,1 s | Galleria tipo=2 formato=-1 posizione=2 stile=1 valore=8 massimo=20, 1 foto, mando 2/1/8, poi 1 foto e 2/1/8 | conferma 01093130313435323634390208322e312e39303034030104040100
+12-25 19:44:06.062  3296  3516 I PonteQuadrante: Aggiornamento richiesto dall'utente
+12-25 19:44:06.871  3296  3516 I PonteQuadrante: Tentativo 1 respinto dopo 0,8 s: RFCOMM_CONNECT_FAILED
+12-25 19:44:07.718  3296  3516 I PonteQuadrante: Collegato in 1,7 s, galleria leggi=true scrivi=true passi=true
+12-25 19:44:08.148  3296  3516 I PonteQuadrante: Quadrante cambiato in 2,1 s | Galleria tipo=2 formato=-1 posizione=2 stile=1 valore=8 massimo=20, 1 foto, mando 2/1/1, poi 1 foto e 2/1/1 | conferma 01093130313435323634390208322e312e39303034030104040100
+12-25 19:44:08.683  3296  3296 I PonteQuadrante: Nuova lettura da AAPS, previsione presente
+12-25 19:44:17.788  3296  3516 I PonteQuadrante: Tentativo 1 respinto dopo 0,8 s: RFCOMM_CONNECT_FAILED
+12-25 19:44:18.627  3296  3516 I PonteQuadrante: Collegato in 1,7 s, galleria leggi=true scrivi=true passi=true
+12-25 19:44:18.641  3296  3516 I PonteQuadrante: Quadrante non cambiato dopo 1,7 s: Spazio esaurito sull'orologio
+12-25 19:44:18.645  3296  3296 I PonteQuadrante: Servizio chiuso
+/sdcard/Android/data/it.quadrante.ponte/files/./: 10 files pulled, 0 skipped. 2.0 MB/s (369773 bytes in 0.175s)
+--- Fine della guida e pannello ---
+OK      la guida riprende dal passo giusto
+OK      dopo la conferma attiva da sola il quadrante
+OK      finita la guida compare il pannello
+OK      stile Espressivo (dopo 1 s)
+OK      stile Bento (dopo 1 s)
+OK      stile Matrice (dopo 1 s)
+OK      stile Ibrido (dopo 1 s)
+OK      stile Anelli (dopo 1 s)
+OK      stile Orbita (dopo 1 s)
+OK      stile Onda (dopo 1 s)
+OK      stile Modulare (dopo 1 s)
+OK      stile Infografico (dopo 1 s)
+OK      stile Minimale (dopo 1 s)
+OK      stile Strumento (dopo 1 s)
+OK      stile Colonne (dopo 1 s)
+OK      stile Neon (dopo 1 s)
+OK      stile Notte (dopo 1 s)
+OK      la pagina dice che c'è una foto sola
+OK      con venti foto chiede da sola se toglierle
+OK      consenso dato
+OK      non lo chiede più
+OK      scelta della pagina
+OK      soglie e colori nella pagina
+OK      impostare la soglia che c'è non cambia niente
+OK      tavolozza
+OK      colore scelto
+OK      valori iniziali
+OK      scelta del ritmo
+OK      batteria dell'orologio nella pagina
+OK      spiegazione delle funzioni
+OK      copia del registro
+OK      invio del registro
+OK      aspetto scuro
+OK      la glicemia compare nel calendario
+Row: 0 title=133 ↗ +4, dtstart=1798228280456, dtend=1798228940456
+OK      un solo evento, aggiornato alla lettura nuova
+--- Installazione nuova: guida dall'inizio e avvisi ---
+OK      si parte dai permessi
+OK      concessi i permessi va avanti da sola
+OK      batteria riconosciuta, poi AAPS
+OK      app chiusa prima dei dati
+                android.title=String (118 ↗ +4)
+                android.text=String (ore 19:52, IOB 1,85 U, SMB 0,10 U alle 19:45)
+OK      ad app chiusa, i dati di AAPS diventano avviso
+OK      testo con IOB e ultimo SMB
+OK      nessun nuovo avviso prima della cadenza
+OK      avviso immediato sotto soglia
+OK      arrivati i dati passa all'orologio
+OK      avviso se nessun orologio è associato
+OK      inoltro a un finto Huawei Health: 118 ↗ +4 | ore
+OK      inoltro a un finto Huawei Health: BASSA 64 ↓ –7 | ore
+OK      la lettura fuori cadenza non viene inoltrata
+OK      nessun arresto anomalo
+Prove fallite: 0

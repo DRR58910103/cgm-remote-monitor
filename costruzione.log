@@ -1,0 +1,8 @@
+Build-tools: /usr/local/lib/android/sdk/build-tools/37.0.0
+Piattaforma: /usr/local/lib/android/sdk/platforms/android-37.2/android.jar
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Pronto: apk/Ponte-Quadrante.apk
+Pronto: apk/Finto-Aaps.apk
+Pronto: apk/Finta-Health.apk
+Pronto: apk/Orologio-finto.apk

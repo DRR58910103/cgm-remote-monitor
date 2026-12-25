@@ -1,0 +1,357 @@
+REGISTRO PONTE QUADRANTE
+App: 9.2, 25/12/2026 19:44:08
+Telefono: Google sdk_gphone64_x86_64, Android 15, sdk_gphone64_x86_64-userdebug 15 AE3A.240806.043 12960925 dev-keys
+Huawei Health: 1
+AAPS: 1
+Guida: prova
+Permessi: notifiche=true bluetooth=true batteria=true utilizzo=true calendario=false
+Bluetooth: acceso
+Orologio: HUAWEI WATCH GT 3 Pro
+Modo: convivenza, attivo=true, ceduto=false, pausa=false, quadrante=0/0/3/70,140,180,ffff453a,ff30d158,ffffd60a,ffff453a,false/2/1, ritmo=Ogni lettura
+Batteria orologio: 78%, consumo lo so dopo 6 ore di misura, invii oggi 21, ieri 0
+Galleria: 1 foto, pulizia=true, modo=0
+Altri dati: target=temporaneo, basale=temporanea, passi=true, carboidrati=true
+Dati AAPS: glicemia e IOB 29 s fa, boli 29 s fa
+Ultimo invio al polso: 0 s fa
+Stato: Quadrante aggiornato alle 19:44
+
+--- APP ---
+25/12 19:39:58  App avviata
+25/12 19:39:58  Ritmo scelto: Ogni lettura
+25/12 19:40:00  Nuova lettura da AAPS, previsione presente
+25/12 19:40:04  Servizio avviato
+25/12 19:40:04  Aggiornamento richiesto dall'utente
+25/12 19:40:05  Tentativo 1 respinto dopo 1,0 s: RFCOMM_CONNECT_FAILED
+25/12 19:40:06  Collegato in 2,5 s, galleria leggi=true scrivi=true passi=true
+25/12 19:40:07  Quadrante cambiato in 3,1 s | Galleria tipo=2 formato=-1 posizione=0 stile=0 valore=0 massimo=20, 1 foto, mando 0/0/0, poi 2 foto e 0/0/0 | conferma 01093130313435323634390208322e312e39303034030104040100
+25/12 19:40:07  Servizio chiuso
+25/12 19:40:07  Servizio avviato
+25/12 19:40:09  Tentativo 1 respinto dopo 0,9 s: RFCOMM_CONNECT_FAILED
+25/12 19:40:10  Collegato in 2,1 s, galleria leggi=true scrivi=true passi=true
+25/12 19:40:10  Quadrante cambiato in 2,8 s | Galleria tipo=2 formato=-1 posizione=0 stile=0 valore=0 massimo=20, 2 foto (da 20261225194006873 a vecchia), mando 0/0/0, poi 3 foto e 0/0/0 | conferma 01093130313435323634390208322e312e39303034030104040100
+25/12 19:41:08  Tentativo 1 respinto dopo 0,8 s: RFCOMM_CONNECT_FAILED
+25/12 19:41:09  Collegato in 1,7 s, galleria leggi=true scrivi=true passi=true
+25/12 19:41:10  Nuova lettura da AAPS, previsione presente
+25/12 19:41:10  Quadrante cambiato in 2,1 s | Galleria tipo=2 formato=-1 posizione=0 stile=0 valore=0 massimo=20, 3 foto (da 20261225194006873 a vecchia), mando 0/0/0, poi 4 foto e 0/0/0 | conferma 01093130313435323634390208322e312e39303034030104040100
+25/12 19:41:11  Tentativo 1 respinto dopo 0,9 s: RFCOMM_CONNECT_FAILED
+25/12 19:41:12  Collegato in 1,7 s, galleria leggi=true scrivi=true passi=true
+25/12 19:41:12  Quadrante cambiato in 2,2 s | Galleria tipo=2 formato=-1 posizione=0 stile=0 valore=0 massimo=20, 4 foto (da 20261225194006873 a vecchia), mando 0/0/0, poi 5 foto e 0/0/0 | conferma 01093130313435323634390208322e312e39303034030104040100
+25/12 19:41:13  Nuova lettura da AAPS, previsione presente
+25/12 19:41:14  Tentativo 1 respinto dopo 1,0 s: RFCOMM_CONNECT_FAILED
+25/12 19:41:15  Collegato in 1,9 s, galleria leggi=true scrivi=true passi=true
+25/12 19:41:15  Notifica mandata direttamente all'orologio
+25/12 19:41:15  Quadrante cambiato in 2,4 s | Galleria tipo=2 formato=-1 posizione=0 stile=0 valore=0 massimo=20, 5 foto (da 20261225194006873 a vecchia), mando 0/0/0, poi 6 foto e 0/0/0 | conferma 01093130313435323634390208322e312e39303034030104040100
+25/12 19:41:31  Nuova lettura da AAPS, previsione presente
+25/12 19:41:32  Tentativo 1 respinto dopo 0,8 s: RFCOMM_CONNECT_FAILED
+25/12 19:41:33  Collegato in 1,9 s, galleria leggi=true scrivi=true passi=true
+25/12 19:41:33  Notifica mandata direttamente all'orologio
+25/12 19:41:33  Tentativo 2 respinto dopo 2,1 s: RFCOMM_EOF
+25/12 19:41:33  Quadrante non cambiato dopo 2,1 s: Collegamento interrotto
+25/12 19:41:34  Collegamento non riuscito dopo 2,9 s: RFCOMM_CONNECT_FAILED phase=CONNECT
+25/12 19:41:40  Collegato in 1,0 s, galleria leggi=true scrivi=true passi=true
+25/12 19:41:40  Quadrante cambiato in 1,4 s | Galleria tipo=2 formato=-1 posizione=0 stile=0 valore=0 massimo=20, 6 foto (da 20261225194006873 a vecchia), mando 0/0/0, poi 7 foto e 0/0/0 | conferma 01093130313435323634390208322e312e39303034030104040100
+25/12 19:41:41  Nuova lettura da AAPS, previsione presente
+25/12 19:41:49  Tentativo 1 respinto dopo 0,8 s: RFCOMM_CONNECT_FAILED
+25/12 19:41:50  Tentativo 2 respinto dopo 1,7 s: RFCOMM_CONNECT_FAILED
+25/12 19:41:51  Collegamento non riuscito dopo 2,9 s: RFCOMM_CONNECT_FAILED phase=CONNECT
+25/12 19:42:07  Tentativo 1 respinto dopo 0,8 s: RFCOMM_CONNECT_FAILED
+25/12 19:42:08  Collegato in 1,7 s, galleria leggi=true scrivi=true passi=true
+25/12 19:42:08  Quadrante cambiato in 2,1 s | Galleria tipo=2 formato=-1 posizione=0 stile=0 valore=0 massimo=20, 7 foto (da 20261225194006873 a vecchia), mando 0/0/0, poi 8 foto e 0/0/0 | conferma 01093130313435323634390208322e312e39303034030104040100
+25/12 19:42:09  Modo scelto: esclusivo
+25/12 19:42:09  Tentativo 1 respinto dopo 0,0 s: RFCOMM_CONNECT_FAILED
+25/12 19:42:09  Chiave sostituita da Huawei Health, rinnovo
+25/12 19:42:11  Tentativo 1 respinto dopo 0,8 s: RFCOMM_CONNECT_FAILED
+25/12 19:42:12  Collegato in 1,7 s, galleria leggi=true scrivi=true passi=true
+25/12 19:42:12  Quadrante cambiato in 2,1 s | Galleria tipo=2 formato=-1 posizione=0 stile=0 valore=0 massimo=20, 8 foto (da 20261225194006873 a vecchia), mando 0/0/0, poi 9 foto e 0/0/0 | conferma 01093130313435323634390208322e312e39303034030104040100
+25/12 19:42:12  Nuova lettura da AAPS, previsione presente
+25/12 19:42:13  Quadrante cambiato in 2,8 s | Galleria tipo=2 formato=-1 posizione=0 stile=0 valore=0 massimo=20, 9 foto (da 20261225194006873 a vecchia), mando 0/0/0, poi 10 foto e 0/0/0 | conferma 01093130313435323634390208322e312e39303034030104040100
+25/12 19:42:13  Notifica mandata direttamente all'orologio
+25/12 19:42:15  Huawei Health aperta dall'utente
+25/12 19:42:16  Orologio ceduto a Huawei Health
+25/12 19:42:16  Nuova lettura da AAPS, previsione presente
+25/12 19:42:35  Nuova lettura da AAPS, previsione presente
+25/12 19:42:36  Tentativo 1 respinto dopo 0,1 s: RFCOMM_CONNECT_FAILED
+25/12 19:42:37  Chiave sostituita da Huawei Health, rinnovo
+25/12 19:42:38  Tentativo 1 respinto dopo 0,8 s: RFCOMM_CONNECT_FAILED
+25/12 19:42:39  Collegato in 2,0 s, galleria leggi=true scrivi=true passi=true
+25/12 19:42:39  Orologio ripreso
+25/12 19:42:39  Modo scelto: convivenza
+25/12 19:42:39  Quadrante non cambiato dopo 2,2 s: Collegamento interrotto
+25/12 19:42:40  Tentativo 1 respinto dopo 0,9 s: RFCOMM_CONNECT_FAILED
+25/12 19:42:41  Collegato in 2,1 s, galleria leggi=true scrivi=true passi=true
+25/12 19:42:42  Quadrante cambiato in 2,7 s | Galleria tipo=2 formato=-1 posizione=0 stile=0 valore=0 massimo=20, 12 foto (da 20261225194006873 a vecchia), mando 0/0/0, poi 13 foto e 0/0/0 | conferma 01093130313435323634390208322e312e39303034030104040100
+25/12 19:42:42  Pausa di un'ora
+25/12 19:42:43  Tentativo 1 respinto dopo 0,8 s: RFCOMM_CONNECT_FAILED
+25/12 19:42:44  Collegato in 1,8 s, galleria leggi=true scrivi=true passi=true
+25/12 19:42:44  Quadrante cambiato in 2,2 s | Galleria tipo=2 formato=-1 posizione=0 stile=0 valore=0 massimo=20, 13 foto (da 20261225194006873 a vecchia), mando 0/0/0, poi 14 foto e 0/0/0 | conferma 01093130313435323634390208322e312e39303034030104040100
+25/12 19:42:44  Nuova lettura da AAPS, previsione presente
+25/12 19:42:49  Nuova lettura da AAPS, previsione presente
+25/12 19:43:04  Pausa finita
+25/12 19:43:05  Tentativo 1 respinto dopo 0,8 s: RFCOMM_CONNECT_FAILED
+25/12 19:43:06  Collegato in 1,7 s, galleria leggi=true scrivi=true passi=true
+25/12 19:43:06  Quadrante cambiato in 2,1 s | Galleria tipo=2 formato=-1 posizione=0 stile=0 valore=0 massimo=20, 14 foto (da 20261225194006873 a vecchia), mando 0/0/0, poi 15 foto e 0/0/0 | conferma 01093130313435323634390208322e312e39303034030104040100
+25/12 19:43:07  Nuova lettura da AAPS, previsione presente
+25/12 19:43:15  Lettura saltata: glicemia ferma
+25/12 19:43:23  Ritmo scelto: Risparmio
+25/12 19:43:23  Nuova lettura da AAPS, previsione presente
+25/12 19:43:31  Lettura saltata: glicemia ferma
+25/12 19:43:39  Nuova lettura da AAPS, previsione presente
+25/12 19:43:48  Tentativo 1 respinto dopo 0,9 s: RFCOMM_CONNECT_FAILED
+25/12 19:43:48  Collegato in 1,7 s, galleria leggi=true scrivi=true passi=true
+25/12 19:43:49  Quadrante cambiato in 2,2 s | Galleria tipo=2 formato=-1 posizione=0 stile=0 valore=0 massimo=20, 15 foto (da 20261225194006873 a vecchia), mando 0/0/0, poi 16 foto e 0/0/0 | conferma 01093130313435323634390208322e312e39303034030104040100
+25/12 19:43:49  Ritmo scelto: Ogni lettura
+25/12 19:43:49  Aggiornamento richiesto dall'utente
+25/12 19:43:50  Tentativo 1 respinto dopo 0,8 s: RFCOMM_CONNECT_FAILED
+25/12 19:43:51  Collegato in 1,7 s, galleria leggi=true scrivi=true passi=true
+25/12 19:43:51  Quadrante cambiato in 2,1 s | Galleria tipo=2 formato=-1 posizione=0 stile=0 valore=0 massimo=20, 16 foto (da 20261225194006873 a vecchia), mando 2/1/8, poi 1 foto e 2/1/8 | conferma 01093130313435323634390208322e312e39303034030104040100
+25/12 19:43:51  Aggiornamento richiesto dall'utente
+25/12 19:43:52  Tentativo 1 respinto dopo 0,9 s: RFCOMM_CONNECT_FAILED
+25/12 19:43:53  Collegato in 1,7 s, galleria leggi=true scrivi=true passi=true
+25/12 19:43:53  Quadrante cambiato in 2,2 s | Galleria tipo=2 formato=-1 posizione=2 stile=1 valore=8 massimo=20, 1 foto, mando 2/1/8, poi 1 foto e 2/1/8 | conferma 01093130313435323634390208322e312e39303034030104040100
+25/12 19:43:54  Aggiornamento richiesto dall'utente
+25/12 19:43:54  Tentativo 1 respinto dopo 0,8 s: RFCOMM_CONNECT_FAILED
+25/12 19:43:55  Collegato in 1,6 s, galleria leggi=true scrivi=true passi=true
+25/12 19:43:56  Quadrante cambiato in 2,1 s | Galleria tipo=2 formato=-1 posizione=2 stile=1 valore=8 massimo=20, 1 foto, mando 2/1/8, poi 2 foto e 2/1/8 | conferma 01093130313435323634390208322e312e39303034030104040100
+25/12 19:43:56  Aggiornamento richiesto dall'utente
+25/12 19:43:57  Tentativo 1 respinto dopo 0,8 s: RFCOMM_CONNECT_FAILED
+25/12 19:43:57  Collegato in 1,6 s, galleria leggi=true scrivi=true passi=true
+25/12 19:43:58  Quadrante cambiato in 2,1 s | Galleria tipo=2 formato=-1 posizione=0 stile=0 valore=0 massimo=20, impostazioni 50/49/49 rimesse a zero, 2 foto (da 20261225194353524 a 20261225194355680), mando 2/1/8, poi 1 foto e 2/1/8 | conferma 01093130313435323634390208322e312e39303034030104040100
+25/12 19:43:59  Tentativo 1 respinto dopo 0,8 s: RFCOMM_CONNECT_FAILED
+25/12 19:44:00  Collegato in 1,7 s, galleria leggi=true scrivi=true passi=true
+25/12 19:44:00  Notifica mandata direttamente all'orologio
+25/12 19:44:00  Quadrante cambiato in 2,1 s | Galleria tipo=2 formato=-1 posizione=2 stile=1 valore=8 massimo=20, 1 foto, mando 2/1/8, poi 1 foto e 2/1/8 | conferma 01093130313435323634390208322e312e39303034030104040100
+25/12 19:44:00  Aggiornamento richiesto dall'utente
+25/12 19:44:01  Tentativo 1 respinto dopo 0,8 s: RFCOMM_CONNECT_FAILED
+25/12 19:44:02  Collegato in 1,7 s, galleria leggi=true scrivi=true passi=true
+25/12 19:44:02  Quadrante cambiato in 2,1 s | Galleria tipo=2 formato=-1 posizione=2 stile=1 valore=8 massimo=20, 1 foto, mando 2/1/8, poi 1 foto e 2/1/8 | conferma 01093130313435323634390208322e312e39303034030104040100
+25/12 19:44:02  Aggiornamento richiesto dall'utente
+25/12 19:44:03  Tentativo 1 respinto dopo 0,8 s: RFCOMM_CONNECT_FAILED
+25/12 19:44:04  Collegato in 1,6 s, galleria leggi=true scrivi=true passi=true
+25/12 19:44:05  Passi: nessuna risposta
+25/12 19:44:05  Quadrante cambiato in 3,1 s | Galleria tipo=2 formato=-1 posizione=2 stile=1 valore=8 massimo=20, 1 foto, mando 2/1/8, poi 1 foto e 2/1/8 | conferma 01093130313435323634390208322e312e39303034030104040100
+25/12 19:44:06  Aggiornamento richiesto dall'utente
+25/12 19:44:06  Tentativo 1 respinto dopo 0,8 s: RFCOMM_CONNECT_FAILED
+25/12 19:44:07  Collegato in 1,7 s, galleria leggi=true scrivi=true passi=true
+25/12 19:44:08  Quadrante cambiato in 2,1 s | Galleria tipo=2 formato=-1 posizione=2 stile=1 valore=8 massimo=20, 1 foto, mando 2/1/1, poi 1 foto e 2/1/1 | conferma 01093130313435323634390208322e312e39303034030104040100
+
+--- OROLOGIO ---
+12-25 19:44:02.326 seq=3121 RX service=27 command=05 bytes=27 tags=raw
+12-25 19:44:02.326 seq=3122 RX service=27 command=05 bytes=27 tags=raw
+12-25 19:44:02.727 seq=3123 TX service=27 command=08 bytes=12 tags=1:0,2:0,3:0,4:0,8:0,9:0
+12-25 19:44:02.727 seq=3124 RX service=27 command=08 bytes=75 tags=raw
+12-25 19:44:02.731 seq=3125 LINK_STATE phase=IDLE rebind_attempt=1
+12-25 19:44:02.860 seq=3126 REBIND_REQUESTED source=page_button user_consented=true force=true no_auto_retry=true
+12-25 19:44:02.862 seq=3127 LINK_STATE phase=REBINDING rebind_attempt=1
+12-25 19:44:03.663 seq=3128 DEVICE_CONTEXT ="" ="" =""
+12-25 19:44:03.663 seq=3129 LINK_STATE phase=CONNECTING rebind_attempt=1
+12-25 19:44:03.664 seq=3130 LINK_FAILED code=RFCOMM_CONNECT_FAILED phase=CONNECT
+12-25 19:44:03.664 seq=3131 LINK_STATE phase=FAILED rebind_attempt=1
+12-25 19:44:03.665 seq=3132 AUTO_RECONNECT_SCHEDULED attempt=1 of=2 delay_ms=800 cause=LINK_OPEN_FAILED user_stopped=false
+12-25 19:44:04.467 seq=3133 LINK_STATE phase=CONNECTING rebind_attempt=1
+12-25 19:44:04.468 seq=3134 DEVICE_CONTEXT ="HUAWEI WATCH GT 3 Pro-F1A" ="" =""
+12-25 19:44:04.468 seq=3135 LINK_STATE phase=LINK_PARAMS rebind_attempt=1
+12-25 19:44:04.469 seq=3136 TX service=01 command=01 bytes=8 encrypted=false tags=1:0,2:0,3:0,4:0
+12-25 19:44:04.469 seq=3137 RX service=01 command=01 bytes=47 encrypted=false tags=1:1,2:2,3:2,4:2,5:18,7:1,8:1,9:1,c:1
+12-25 19:44:04.470 seq=3138 LINK_AUTH_PROFILE transport=rfcomm_secure auth_mode=2 auth_version_be16=3 auth_param_bytes=18 support_type_reported=true support_type=1 bond_tag_reported=true legacy_gatt_shape=false
+12-25 19:44:04.470 seq=3139 LINK_STATE phase=DEVICE_STATUS rebind_attempt=1
+12-25 19:44:04.470 seq=3140 TX service=01 command=16 bytes=2 encrypted=false tags=1:0
+12-25 19:44:04.470 seq=3141 RX service=01 command=16 bytes=3 encrypted=false tags=1:1
+12-25 19:44:04.471 seq=3142 DEVICE_STATUS_OBSERVED error=null status=1 auth_mode=2 transport=rfcomm_secure error_is_advisory=false status_gate_only=true continue=true
+12-25 19:44:04.474 seq=3143 LINK_STATE phase=SECURITY rebind_attempt=1
+12-25 19:44:04.474 seq=3144 TX service=01 command=33 bytes=49 encrypted=false tags=1:1,5:32,3:1,4:1,2:1,d:1
+12-25 19:44:04.475 seq=3145 RX service=01 command=33 bytes=69 encrypted=false tags=1:1,5:64
+12-25 19:44:04.475 seq=3146 LINK_STATE phase=PIN_REQUEST rebind_attempt=1
+12-25 19:44:04.477 seq=3147 TX service=01 command=2C bytes=2 encrypted=false tags=1:0
+12-25 19:44:04.478 seq=3148 RX service=01 command=2C bytes=42 encrypted=false tags=1:22,2:16
+12-25 19:44:04.478 seq=3149 LINK_STATE phase=ISO_AUTH rebind_attempt=1
+12-25 19:44:04.479 seq=3150 TX service=01 command=28 bytes=687 encrypted=false tags=1:671,2:1,3:8
+12-25 19:44:04.480 seq=3151 RX service=01 command=28 bytes=249 encrypted=false tags=1:243,4:1
+12-25 19:44:04.480 seq=3153 LINK_STATE phase=ISO_AUTH rebind_attempt=1
+12-25 19:44:04.481 seq=3154 TX service=01 command=28 bytes=608 encrypted=false tags=1:592,2:1,3:8
+12-25 19:44:04.481 seq=3155 RX service=01 command=28 bytes=131 encrypted=false tags=1:126,4:1
+12-25 19:44:04.482 seq=3157 LINK_STATE phase=ISO_AUTH rebind_attempt=1
+12-25 19:44:04.483 seq=3158 TX service=01 command=28 bytes=565 encrypted=false tags=1:549,2:1,3:8
+12-25 19:44:04.483 seq=3159 RX service=01 command=28 bytes=166 encrypted=false tags=1:160,4:1
+12-25 19:44:04.487 seq=3161 LINK_STATE phase=ISO_AUTH rebind_attempt=1
+12-25 19:44:04.488 seq=3162 TX service=01 command=28 bytes=561 encrypted=false tags=1:545,2:1,3:8
+12-25 19:44:04.488 seq=3163 RX service=01 command=28 bytes=7 encrypted=false tags=1:2,4:1
+12-25 19:44:04.489 seq=3165 ISO_CONTROL_COMPLETION operation=1 tag1_json_parsed=false initialized=false
+12-25 19:44:04.491 seq=3166 LINK_STATE phase=ISO_AUTH rebind_attempt=1
+12-25 19:44:04.491 seq=3167 TX service=01 command=28 bytes=539 encrypted=false tags=1:523,2:1,3:8
+12-25 19:44:04.492 seq=3168 RX service=01 command=28 bytes=249 encrypted=false tags=1:243,4:1
+12-25 19:44:04.493 seq=3170 LINK_STATE phase=ISO_AUTH rebind_attempt=1
+12-25 19:44:04.493 seq=3171 TX service=01 command=28 bytes=323 encrypted=false tags=1:307,2:1,3:8
+12-25 19:44:04.494 seq=3172 RX service=01 command=28 bytes=131 encrypted=false tags=1:126,4:1
+12-25 19:44:04.494 seq=3174 LINK_STATE phase=ISO_AUTH rebind_attempt=1
+12-25 19:44:04.495 seq=3175 TX service=01 command=28 bytes=254 encrypted=false tags=1:238,2:1,3:8
+12-25 19:44:04.495 seq=3176 RX service=01 command=28 bytes=7 encrypted=false tags=1:2,4:1
+12-25 19:44:04.496 seq=3178 ISO_CONTROL_COMPLETION operation=2 tag1_json_parsed=false initialized=false
+12-25 19:44:04.496 seq=3179 LINK_STATE phase=VERIFY_SESSION rebind_attempt=1
+12-25 19:44:04.496 seq=3180 TX service=01 command=07 bytes=32 tags=1:0,2:0,7:0,9:0,a:0,11:0,12:0,16:0,1a:0,1d:0,1e:0,1f:0,20:0,21:0,22:0,23:0
+12-25 19:44:04.496 seq=3181 TX service=01 command=05 bytes=10 tags=1:4,2:2
+12-25 19:44:04.497 seq=3182 TX service=01 command=08 bytes=2 tags=1:0
+12-25 19:44:04.497 seq=3183 TX service=01 command=02 bytes=45 tags=1:43
+12-25 19:44:04.497 seq=3184 RX service=01 command=07 bytes=36 tags=7:17,9:6,a:7
+12-25 19:44:04.498 seq=3186 RX service=01 command=05 bytes=6 tags=7f:4
+12-25 19:44:04.498 seq=3188 RX service=01 command=08 bytes=3 tags=1:1
+12-25 19:44:04.498 seq=3190 RX service=01 command=02 bytes=45 tags=2:43
+12-25 19:44:04.499 seq=3191 SESSION_VERIFIED encrypted_service_reply=true initialization_complete=false key_possession_verified=true
+12-25 19:44:04.499 seq=3192 LINK_STATE phase=COMMAND_CAPS rebind_attempt=1
+12-25 19:44:04.499 seq=3193 TX service=01 command=03 bytes=406 tags=81:403
+12-25 19:44:04.500 seq=3194 RX service=01 command=03 bytes=406 tags=81:403
+12-25 19:44:04.500 seq=3195 LINK_STATE phase=EXPAND_CAPS rebind_attempt=1
+12-25 19:44:04.500 seq=3196 TX service=01 command=37 bytes=2 tags=1:0
+12-25 19:44:04.501 seq=3197 RX service=01 command=37 bytes=34 tags=1:32
+12-25 19:44:04.501 seq=3200 LINK_STATE phase=SETTINGS rebind_attempt=1
+12-25 19:44:04.501 seq=3201 TX service=01 command=31 bytes=12 tags=1:0,2:0,3:0,4:0,5:0,6:0
+12-25 19:44:04.502 seq=3202 RX service=01 command=31 bytes=6 tags=7f:4
+12-25 19:44:04.502 seq=3204 LINK_STATE phase=AGREEMENT_CONFIRM rebind_attempt=1
+12-25 19:44:04.502 seq=3205 AGREEMENT_CHOICE explicit_accept=false sent=false
+12-25 19:44:04.502 seq=3207 LINK_STATE phase=SETUP_DEVICE rebind_attempt=1
+12-25 19:44:04.503 seq=3208 TX service=01 command=3E bytes=15 tags=1:1,2:7,3:1
+12-25 19:44:04.503 seq=3209 RX service=01 command=3E bytes=6 tags=7f:4
+12-25 19:44:04.503 seq=3211 LINK_STATE phase=ACTIVITY_TYPES rebind_attempt=1
+12-25 19:44:04.503 seq=3212 TX service=01 command=12 bytes=2 tags=1:0
+12-25 19:44:04.504 seq=3213 RX service=01 command=12 bytes=6 tags=7f:4
+12-25 19:44:04.504 seq=3215 LINK_STATE phase=WEAR_STATUS rebind_attempt=1
+12-25 19:44:04.504 seq=3216 TX service=01 command=3D bytes=2 tags=1:0
+12-25 19:44:04.505 seq=3217 RX service=01 command=3D bytes=6 tags=7f:4
+12-25 19:44:04.505 seq=3219 LINK_STATE phase=CONNECT_NOTIFY rebind_attempt=1
+12-25 19:44:04.505 seq=3220 TX service=01 command=35 bytes=3 tags=1:1
+12-25 19:44:04.506 seq=3221 RX service=01 command=35 bytes=6 tags=7f:4
+12-25 19:44:04.506 seq=3223 INITIALIZATION_COMPLETE session_verified=true optional_unconfirmed=false coexistence_verified=false
+12-25 19:44:04.506 seq=3224 LINK_STATE phase=READY rebind_attempt=1
+12-25 19:44:04.507 seq=3225 TX service=07 command=03 bytes=2 tags=1:0
+12-25 19:44:04.507 seq=3226 DEVICE_CONTEXT ="FRG-B19" ="FRG-B19" ="4.0.0.120(C00M08)"
+12-25 19:44:04.508 seq=3231 TX service=25 command=04 bytes=6 tags=1:0,2:0,3:0
+12-25 19:44:04.509 seq=3232 RX service=25 command=04 bytes=6 tags=7f:4
+12-25 19:44:05.513 seq=3234 TX service=27 command=08 bytes=12 tags=1:0,2:0,3:0,4:0,8:0,9:0
+12-25 19:44:05.514 seq=3235 RX service=27 command=08 bytes=75 tags=raw
+12-25 19:44:05.515 seq=3236 TX service=27 command=09 bytes=93 tags=1:1,82:70,6:1,7:1,9:1,f:1,10:1,1c:1
+12-25 19:44:05.516 seq=3237 RX service=27 command=09 bytes=9 tags=raw
+12-25 19:44:05.516 seq=3238 RX service=28 command=01 bytes=29 tags=raw
+12-25 19:44:05.516 seq=3239 TX service=28 command=01 bytes=35 tags=1:21,2:1,5:1,7f:4
+12-25 19:44:05.520 seq=3240 TX service=28 command=02 bytes=32 tags=1:21,2:4,3:1
+12-25 19:44:05.523 seq=3241 RX service=28 command=02 bytes=6 tags=raw
+12-25 19:44:05.524 seq=3242 RX service=28 command=03 bytes=3 tags=raw
+12-25 19:44:05.525 seq=3243 TX service=28 command=03 bytes=37 tags=1:1,3:32
+12-25 19:44:05.525 seq=3244 RX service=28 command=04 bytes=7 tags=raw
+12-25 19:44:05.526 seq=3245 TX service=28 command=04 bytes=9 tags=7f:4,1:1
+12-25 19:44:05.526 seq=3246 RX service=28 command=05 bytes=15 tags=raw
+12-25 19:44:05.527 seq=3247 FILE pezzi=14 byte=40084
+12-25 19:44:05.531 seq=3261 RX service=28 command=05 bytes=15 tags=raw
+12-25 19:44:05.531 seq=3262 FILE pezzi=14 byte=39289
+12-25 19:44:05.536 seq=3276 RX service=28 command=07 bytes=6 tags=raw
+12-25 19:44:05.536 seq=3277 TX service=28 command=07 bytes=9 tags=7f:4,1:1
+12-25 19:44:05.536 seq=3278 RX service=27 command=05 bytes=27 tags=raw
+12-25 19:44:05.537 seq=3279 RX service=27 command=05 bytes=27 tags=raw
+12-25 19:44:05.938 seq=3280 TX service=27 command=08 bytes=12 tags=1:0,2:0,3:0,4:0,8:0,9:0
+12-25 19:44:05.939 seq=3281 RX service=27 command=08 bytes=75 tags=raw
+12-25 19:44:05.942 seq=3282 LINK_STATE phase=IDLE rebind_attempt=1
+12-25 19:44:06.066 seq=3283 REBIND_REQUESTED source=page_button user_consented=true force=true no_auto_retry=true
+12-25 19:44:06.068 seq=3284 LINK_STATE phase=REBINDING rebind_attempt=1
+12-25 19:44:06.869 seq=3285 DEVICE_CONTEXT ="" ="" =""
+12-25 19:44:06.870 seq=3286 LINK_STATE phase=CONNECTING rebind_attempt=1
+12-25 19:44:06.870 seq=3287 LINK_FAILED code=RFCOMM_CONNECT_FAILED phase=CONNECT
+12-25 19:44:06.871 seq=3288 LINK_STATE phase=FAILED rebind_attempt=1
+12-25 19:44:06.871 seq=3289 AUTO_RECONNECT_SCHEDULED attempt=1 of=2 delay_ms=800 cause=LINK_OPEN_FAILED user_stopped=false
+12-25 19:44:07.673 seq=3290 LINK_STATE phase=CONNECTING rebind_attempt=1
+12-25 19:44:07.674 seq=3291 DEVICE_CONTEXT ="HUAWEI WATCH GT 3 Pro-F1A" ="" =""
+12-25 19:44:07.675 seq=3292 LINK_STATE phase=LINK_PARAMS rebind_attempt=1
+12-25 19:44:07.675 seq=3293 TX service=01 command=01 bytes=8 encrypted=false tags=1:0,2:0,3:0,4:0
+12-25 19:44:07.676 seq=3294 RX service=01 command=01 bytes=47 encrypted=false tags=1:1,2:2,3:2,4:2,5:18,7:1,8:1,9:1,c:1
+12-25 19:44:07.676 seq=3295 LINK_AUTH_PROFILE transport=rfcomm_secure auth_mode=2 auth_version_be16=3 auth_param_bytes=18 support_type_reported=true support_type=1 bond_tag_reported=true legacy_gatt_shape=false
+12-25 19:44:07.676 seq=3296 LINK_STATE phase=DEVICE_STATUS rebind_attempt=1
+12-25 19:44:07.676 seq=3297 TX service=01 command=16 bytes=2 encrypted=false tags=1:0
+12-25 19:44:07.677 seq=3298 RX service=01 command=16 bytes=3 encrypted=false tags=1:1
+12-25 19:44:07.677 seq=3299 DEVICE_STATUS_OBSERVED error=null status=1 auth_mode=2 transport=rfcomm_secure error_is_advisory=false status_gate_only=true continue=true
+12-25 19:44:07.679 seq=3300 LINK_STATE phase=SECURITY rebind_attempt=1
+12-25 19:44:07.679 seq=3301 TX service=01 command=33 bytes=49 encrypted=false tags=1:1,5:32,3:1,4:1,2:1,d:1
+12-25 19:44:07.680 seq=3302 RX service=01 command=33 bytes=69 encrypted=false tags=1:1,5:64
+12-25 19:44:07.680 seq=3303 LINK_STATE phase=PIN_REQUEST rebind_attempt=1
+12-25 19:44:07.682 seq=3304 TX service=01 command=2C bytes=2 encrypted=false tags=1:0
+12-25 19:44:07.683 seq=3305 RX service=01 command=2C bytes=42 encrypted=false tags=1:22,2:16
+12-25 19:44:07.683 seq=3306 LINK_STATE phase=ISO_AUTH rebind_attempt=1
+12-25 19:44:07.684 seq=3307 TX service=01 command=28 bytes=687 encrypted=false tags=1:671,2:1,3:8
+12-25 19:44:07.685 seq=3308 RX service=01 command=28 bytes=249 encrypted=false tags=1:243,4:1
+12-25 19:44:07.686 seq=3310 LINK_STATE phase=ISO_AUTH rebind_attempt=1
+12-25 19:44:07.686 seq=3311 TX service=01 command=28 bytes=608 encrypted=false tags=1:592,2:1,3:8
+12-25 19:44:07.687 seq=3312 RX service=01 command=28 bytes=131 encrypted=false tags=1:126,4:1
+12-25 19:44:07.688 seq=3314 LINK_STATE phase=ISO_AUTH rebind_attempt=1
+12-25 19:44:07.689 seq=3315 TX service=01 command=28 bytes=565 encrypted=false tags=1:549,2:1,3:8
+12-25 19:44:07.689 seq=3316 RX service=01 command=28 bytes=166 encrypted=false tags=1:160,4:1
+12-25 19:44:07.693 seq=3318 LINK_STATE phase=ISO_AUTH rebind_attempt=1
+12-25 19:44:07.695 seq=3319 TX service=01 command=28 bytes=561 encrypted=false tags=1:545,2:1,3:8
+12-25 19:44:07.696 seq=3320 RX service=01 command=28 bytes=7 encrypted=false tags=1:2,4:1
+12-25 19:44:07.697 seq=3322 ISO_CONTROL_COMPLETION operation=1 tag1_json_parsed=false initialized=false
+12-25 19:44:07.700 seq=3323 LINK_STATE phase=ISO_AUTH rebind_attempt=1
+12-25 19:44:07.700 seq=3324 TX service=01 command=28 bytes=539 encrypted=false tags=1:523,2:1,3:8
+12-25 19:44:07.701 seq=3325 RX service=01 command=28 bytes=249 encrypted=false tags=1:243,4:1
+12-25 19:44:07.702 seq=3327 LINK_STATE phase=ISO_AUTH rebind_attempt=1
+12-25 19:44:07.702 seq=3328 TX service=01 command=28 bytes=323 encrypted=false tags=1:307,2:1,3:8
+12-25 19:44:07.702 seq=3329 RX service=01 command=28 bytes=131 encrypted=false tags=1:126,4:1
+12-25 19:44:07.703 seq=3331 LINK_STATE phase=ISO_AUTH rebind_attempt=1
+12-25 19:44:07.703 seq=3332 TX service=01 command=28 bytes=254 encrypted=false tags=1:238,2:1,3:8
+12-25 19:44:07.704 seq=3333 RX service=01 command=28 bytes=7 encrypted=false tags=1:2,4:1
+12-25 19:44:07.704 seq=3335 ISO_CONTROL_COMPLETION operation=2 tag1_json_parsed=false initialized=false
+12-25 19:44:07.705 seq=3336 LINK_STATE phase=VERIFY_SESSION rebind_attempt=1
+12-25 19:44:07.705 seq=3337 TX service=01 command=07 bytes=32 tags=1:0,2:0,7:0,9:0,a:0,11:0,12:0,16:0,1a:0,1d:0,1e:0,1f:0,20:0,21:0,22:0,23:0
+12-25 19:44:07.705 seq=3338 TX service=01 command=05 bytes=10 tags=1:4,2:2
+12-25 19:44:07.706 seq=3339 TX service=01 command=08 bytes=2 tags=1:0
+12-25 19:44:07.706 seq=3340 TX service=01 command=02 bytes=45 tags=1:43
+12-25 19:44:07.706 seq=3341 RX service=01 command=07 bytes=36 tags=7:17,9:6,a:7
+12-25 19:44:07.707 seq=3343 RX service=01 command=05 bytes=6 tags=7f:4
+12-25 19:44:07.707 seq=3345 RX service=01 command=08 bytes=3 tags=1:1
+12-25 19:44:07.707 seq=3347 RX service=01 command=02 bytes=45 tags=2:43
+12-25 19:44:07.708 seq=3348 SESSION_VERIFIED encrypted_service_reply=true initialization_complete=false key_possession_verified=true
+12-25 19:44:07.708 seq=3349 LINK_STATE phase=COMMAND_CAPS rebind_attempt=1
+12-25 19:44:07.708 seq=3350 TX service=01 command=03 bytes=406 tags=81:403
+12-25 19:44:07.709 seq=3351 RX service=01 command=03 bytes=406 tags=81:403
+12-25 19:44:07.709 seq=3352 LINK_STATE phase=EXPAND_CAPS rebind_attempt=1
+12-25 19:44:07.710 seq=3353 TX service=01 command=37 bytes=2 tags=1:0
+12-25 19:44:07.711 seq=3354 RX service=01 command=37 bytes=34 tags=1:32
+12-25 19:44:07.712 seq=3357 LINK_STATE phase=SETTINGS rebind_attempt=1
+12-25 19:44:07.712 seq=3358 TX service=01 command=31 bytes=12 tags=1:0,2:0,3:0,4:0,5:0,6:0
+12-25 19:44:07.713 seq=3359 RX service=01 command=31 bytes=6 tags=7f:4
+12-25 19:44:07.713 seq=3361 LINK_STATE phase=AGREEMENT_CONFIRM rebind_attempt=1
+12-25 19:44:07.713 seq=3362 AGREEMENT_CHOICE explicit_accept=false sent=false
+12-25 19:44:07.713 seq=3364 LINK_STATE phase=SETUP_DEVICE rebind_attempt=1
+12-25 19:44:07.714 seq=3365 TX service=01 command=3E bytes=15 tags=1:1,2:7,3:1
+12-25 19:44:07.714 seq=3366 RX service=01 command=3E bytes=6 tags=7f:4
+12-25 19:44:07.715 seq=3368 LINK_STATE phase=ACTIVITY_TYPES rebind_attempt=1
+12-25 19:44:07.715 seq=3369 TX service=01 command=12 bytes=2 tags=1:0
+12-25 19:44:07.716 seq=3370 RX service=01 command=12 bytes=6 tags=7f:4
+12-25 19:44:07.716 seq=3372 LINK_STATE phase=WEAR_STATUS rebind_attempt=1
+12-25 19:44:07.716 seq=3373 TX service=01 command=3D bytes=2 tags=1:0
+12-25 19:44:07.716 seq=3374 RX service=01 command=3D bytes=6 tags=7f:4
+12-25 19:44:07.717 seq=3376 LINK_STATE phase=CONNECT_NOTIFY rebind_attempt=1
+12-25 19:44:07.717 seq=3377 TX service=01 command=35 bytes=3 tags=1:1
+12-25 19:44:07.717 seq=3378 RX service=01 command=35 bytes=6 tags=7f:4
+12-25 19:44:07.718 seq=3380 INITIALIZATION_COMPLETE session_verified=true optional_unconfirmed=false coexistence_verified=false
+12-25 19:44:07.718 seq=3381 LINK_STATE phase=READY rebind_attempt=1
+12-25 19:44:07.723 seq=3382 TX service=27 command=08 bytes=12 tags=1:0,2:0,3:0,4:0,8:0,9:0
+12-25 19:44:07.724 seq=3383 DEVICE_CONTEXT ="FRG-B19" ="FRG-B19" ="4.0.0.120(C00M08)"
+12-25 19:44:07.725 seq=3388 TX service=25 command=04 bytes=6 tags=1:0,2:0,3:0
+12-25 19:44:07.726 seq=3389 RX service=27 command=08 bytes=75 tags=raw
+12-25 19:44:07.726 seq=3390 TX service=27 command=09 bytes=93 tags=1:1,82:70,6:1,7:1,9:1,f:1,10:1,1c:1
+12-25 19:44:07.726 seq=3391 RX service=25 command=04 bytes=6 tags=7f:4
+12-25 19:44:07.727 seq=3393 RX service=27 command=09 bytes=9 tags=raw
+12-25 19:44:07.727 seq=3394 RX service=28 command=01 bytes=29 tags=raw
+12-25 19:44:07.728 seq=3395 TX service=28 command=01 bytes=35 tags=1:21,2:1,5:1,7f:4
+12-25 19:44:07.730 seq=3396 TX service=28 command=02 bytes=32 tags=1:21,2:4,3:1
+12-25 19:44:07.731 seq=3397 RX service=28 command=02 bytes=6 tags=raw
+12-25 19:44:07.731 seq=3398 RX service=28 command=03 bytes=3 tags=raw
+12-25 19:44:07.732 seq=3399 TX service=28 command=03 bytes=37 tags=1:1,3:32
+12-25 19:44:07.732 seq=3400 RX service=28 command=04 bytes=7 tags=raw
+12-25 19:44:07.732 seq=3401 TX service=28 command=04 bytes=9 tags=7f:4,1:1
+12-25 19:44:07.735 seq=3402 RX service=28 command=05 bytes=15 tags=raw
+12-25 19:44:07.735 seq=3403 FILE pezzi=14 byte=40084
+12-25 19:44:07.743 seq=3417 RX service=28 command=05 bytes=15 tags=raw
+12-25 19:44:07.743 seq=3418 FILE pezzi=9 byte=26989
+12-25 19:44:07.746 seq=3427 RX service=28 command=07 bytes=6 tags=raw
+12-25 19:44:07.747 seq=3428 TX service=28 command=07 bytes=9 tags=7f:4,1:1
+12-25 19:44:07.747 seq=3429 RX service=27 command=05 bytes=27 tags=raw
+12-25 19:44:07.747 seq=3430 RX service=27 command=05 bytes=27 tags=raw
+12-25 19:44:08.147 seq=3431 TX service=27 command=08 bytes=12 tags=1:0,2:0,3:0,4:0,8:0,9:0
+12-25 19:44:08.148 seq=3432 RX service=27 command=08 bytes=75 tags=raw
+12-25 19:44:08.151 seq=3433 LINK_STATE phase=IDLE rebind_attempt=1
