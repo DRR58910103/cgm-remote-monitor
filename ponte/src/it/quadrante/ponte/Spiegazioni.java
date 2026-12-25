@@ -43,7 +43,7 @@ final class Spiegazioni {
 
             {"Huawei Health"},
             {"Convivenza", "A ogni aggiornamento l'app prende l'orologio per pochi secondi, poi Huawei Health si ricollega da sola. Tutte le sue funzioni restano. In quei secondi non arrivano notifiche."},
-            {"Se spegni la convivenza", "L'app tiene sempre l'orologio e lo lascia a Huawei Health solo quando la apri. Serve se Health non si ricollega da sola. Finché lo tiene, le notifiche del telefono può portarle lei."},
+            {"Se spegni la convivenza", "L'app tiene sempre l'orologio e lo lascia a Huawei Health solo quando la apri. Serve se Health non si ricollega da sola. Finché lo tiene, le notifiche del telefono non arrivano al polso."},
             {"Riconosci quando la apro", "Con questo permesso l'app non interrompe Huawei Health mentre la stai usando."},
 
             {"Avvisi"},

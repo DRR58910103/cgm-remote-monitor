@@ -45,7 +45,6 @@ import it.quadrante.comune.Stili;
 import it.quadrante.comune.VistaQuadrante;
 import it.quadrante.orologio.Consumo;
 import it.quadrante.orologio.Diario;
-import it.quadrante.orologio.InoltroNotifiche;
 import it.quadrante.orologio.ServizioOrologio;
 
 /**
@@ -75,7 +74,7 @@ public final class PaginaPrincipale extends Activity {
     private View punto, anteprima, pannello;
     private TextView titolo, testo, stato, primo, secondo, codice, nomeStile, notaRitmo;
     private Mattoni.Riga altroStile, adesso, vivo, allenamento, carica, consumo, invii, glicemia, boli;
-    private Mattoni.Riga convivenza, turno, uso, inoltro, avvisi, cadenza, ultimoAvviso, agenda, orologio, batteria;
+    private Mattoni.Riga convivenza, turno, uso, avvisi, cadenza, ultimoAvviso, agenda, orologio, batteria;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -90,6 +89,7 @@ public final class PaginaPrincipale extends Activity {
         LinearLayout testa = new LinearLayout(this);
         testa.setGravity(Gravity.CENTER_VERTICAL);
         punto = new View(this);
+        punto.setBackground(Mattoni.tondo(k.verde, k.px(6)));
         LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(k.px(11), k.px(11));
         pp.rightMargin = k.px(10);
         testa.addView(punto, pp);
@@ -222,7 +222,6 @@ public final class PaginaPrincipale extends Activity {
             else passaAHuaweiHealth();
         });
         uso = k.riga(s, "Riconosci quando la apro", null, this::chiediUso);
-        inoltro = k.riga(s, "Porta sull'orologio le notifiche del telefono", null, this::chiediInoltro);
         k.nota(l, "In convivenza l'app usa l'orologio pochi secondi per volta e Huawei Health conserva tutte le sue funzioni.");
     }
 
@@ -381,17 +380,17 @@ public final class PaginaPrincipale extends Activity {
                 t = !ServizioOrologio.attivo(this) ? "Quadrante sospeso" : ServizioOrologio.pausa(this) > 0 ? "In pausa" : ServizioOrologio.problema.isEmpty() ? "Tutto a posto" : "C'è un problema";
                 break;
         }
-        titolo.setText(p == Passo.FINITO ? t : "Passo " + (p.ordinal() + 1) + " di " + Passo.FINITO.ordinal() + ". " + t);
+        scrivi(titolo, p == Passo.FINITO ? t : "Passo " + (p.ordinal() + 1) + " di " + Passo.FINITO.ordinal() + ". " + t);
         punto.setVisibility(p == Passo.FINITO ? View.VISIBLE : View.GONE);
-        punto.setBackground(Mattoni.tondo(!ServizioOrologio.attivo(this) || ServizioOrologio.pausa(this) > 0 ? k.arancio
-                : ServizioOrologio.problema.isEmpty() ? k.verde : k.rosso, k.px(6)));
-        testo.setText(x);
+        punto.getBackground().setTint(!ServizioOrologio.attivo(this) || ServizioOrologio.pausa(this) > 0 ? k.arancio
+                : ServizioOrologio.problema.isEmpty() ? k.verde : k.rosso);
+        scrivi(testo, x);
         testo.setVisibility(x.isEmpty() ? View.GONE : View.VISIBLE);
-        primo.setText(uno);
+        scrivi(primo, uno);
         primo.setVisibility(uno.isEmpty() ? View.GONE : View.VISIBLE);
         primo.setEnabled(p != Passo.PROVA || !lavoro);
         primo.setAlpha(primo.isEnabled() ? 1 : .4f);
-        secondo.setText(due);
+        scrivi(secondo, due);
         secondo.setVisibility(due.isEmpty() ? View.GONE : View.VISIBLE);
         anteprima.setVisibility(p.ordinal() >= Passo.PROVA.ordinal() ? View.VISIBLE : View.GONE);
         pannello.setVisibility(p == Passo.FINITO ? View.VISIBLE : View.GONE);
@@ -637,7 +636,7 @@ public final class PaginaPrincipale extends Activity {
         new AlertDialog.Builder(this).setTitle(insieme ? "Convivenza" : "Modo a turni")
                 .setMessage(insieme ? "A ogni lettura l'app prende l'orologio per pochi secondi e lo restituisce a Huawei Health."
                         : "L'app tiene sempre l'orologio e lo lascia a Huawei Health solo quando la apri. "
-                        + "Finché lo tiene, le notifiche del telefono può portarle lei.")
+                        + "Finché lo tiene, le notifiche del telefono non arrivano al polso.")
                 .setPositiveButton("Usa questo", (x, y) -> {
                     ServizioOrologio.modo(this, insieme);
                     aggiorna();
@@ -666,13 +665,6 @@ public final class PaginaPrincipale extends Activity {
                 .setMessage("Con questo permesso l'app non interrompe Huawei Health mentre la stai guardando, e nel modo a turni le lascia l'orologio da sola."
                         + LIMITATE)
                 .setPositiveButton("Continua", (x, y) -> startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)))
-                .setNegativeButton("Annulla", null).show();
-    }
-
-    private void chiediInoltro() {
-        new AlertDialog.Builder(this).setTitle("Notifiche sull'orologio")
-                .setMessage("Mentre tiene l'orologio, l'app gli passa le notifiche del telefono. Non va in rete e non le salva." + LIMITATE)
-                .setPositiveButton("Continua", (x, y) -> startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)))
                 .setNegativeButton("Annulla", null).show();
     }
 
@@ -725,7 +717,7 @@ public final class PaginaPrincipale extends Activity {
         long inviata = ServizioOrologio.scelte(this).getLong("inviata", 0);
         boolean conOrologio = p.ordinal() >= Passo.PROVA.ordinal(), dati = adesso - a.ricevutoStato < 15 * Archivio.MINUTO;
         stato.setVisibility(conOrologio ? View.VISIBLE : View.GONE);
-        stato.setText((ServizioOrologio.stato.isEmpty() ? "" : ServizioOrologio.stato + "\n")
+        scrivi(stato, (ServizioOrologio.stato.isEmpty() ? "" : ServizioOrologio.stato + "\n")
                 + (ServizioOrologio.problema.isEmpty() ? "" : "Problema: " + ServizioOrologio.problema + "\n")
                 + (dati ? "" : "AAPS non manda dati da " + quando(a.ricevutoStato, adesso) + ": aprilo e controlla\n")
                 + "Ultimo quadrante mandato: " + quando(inviata, adesso));
@@ -735,9 +727,9 @@ public final class PaginaPrincipale extends Activity {
         this.adesso.nome.setAlpha(ServizioOrologio.alLavoro ? .4f : 1);
         vivo.acceso(attivo);
         allenamento.mostra(attivo);
-        allenamento.nome.setText(ServizioOrologio.pausa(this) > 0 ? "Riprendi ora" : "Pausa per allenamento (1 ora)");
+        scrivi(allenamento.nome, ServizioOrologio.pausa(this) > 0 ? "Riprendi ora" : "Pausa per allenamento (1 ora)");
         int ritmo = Consumo.ritmo(this);
-        notaRitmo.setText(ritmo == Ritmo.EQUILIBRATO ? "A ogni lettura, cioè ogni 5 minuti, se la glicemia si muove o è fuori da 70–140. Se è ferma, ogni 10. Di notte come Risparmio."
+        scrivi(notaRitmo, ritmo == Ritmo.EQUILIBRATO ? "A ogni lettura, cioè ogni 5 minuti, se la glicemia si muove o è fuori da 70–140. Se è ferma, ogni 10. Di notte come Risparmio."
                 : ritmo == Ritmo.OGNI_LETTURA ? "Sempre ogni 5 minuti: il più puntuale e quello che consuma di più."
                 : "Ogni 10 minuti, ma a ogni lettura se la glicemia è bassa o sta per esserlo.");
 
@@ -750,9 +742,8 @@ public final class PaginaPrincipale extends Activity {
 
         convivenza.acceso(insieme);
         turno.mostra(attivo && !insieme);
-        turno.nome.setText(ceduto ? "Riprendi il quadrante" : "Passa a Huawei Health");
+        scrivi(turno.nome, ceduto ? "Riprendi il quadrante" : "Passa a Huawei Health");
         uso.mostra(!ServizioOrologio.vedeHuaweiHealth(this));
-        inoltro.mostra(attivo && !insieme && !InoltroNotifiche.concesso(this));
         avvisi.acceso(accese());
         cadenza.mostra(accese());
         cadenza.valore(attivo ? "se esco o rientro dalle soglie" : Messaggio.nomeCadenza(Notifiche.cadenza(this)));
@@ -764,6 +755,11 @@ public final class PaginaPrincipale extends Activity {
         orologio.vista.setEnabled(ServizioOrologio.consentito(this) && !attivo);
         batteria.mostra(!batteriaLibera());
         h.postDelayed(aggiorna, 1_000);
+    }
+
+    /** Riscrivere un testo uguale farebbe ridisegnare la pagina ogni secondo. */
+    private static void scrivi(TextView t, String s) {
+        if (!s.contentEquals(t.getText())) t.setText(s);
     }
 
     /** Ridisegna anteprima e miniature solo quando cambia qualcosa: sono sedici quadranti interi. */

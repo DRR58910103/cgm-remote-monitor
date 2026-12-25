@@ -95,7 +95,7 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
         return !insieme(c) && scelte(c).getLong("ceduto", 0) > 0;
     }
 
-    /** Vero se l'orologio può ricevere notifiche solo da questa app. */
+    /** Vero mentre Huawei Health è scollegata dall'orologio: gli avvisi di glicemia può portarli solo questa app. */
     public static boolean esclusivo(Context c) {
         return attivo(c) && !insieme(c) && !ceduto(c);
     }
@@ -209,7 +209,6 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
             cedi();
         }));
         guardia.avvia();
-        InoltroNotifiche.assicura(this);
         Diario.scrivi(this, "Servizio avviato");
     }
 

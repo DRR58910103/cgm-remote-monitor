@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- cinturino -->
+    <path android:fillColor="#FFFFFFFF" android:pathData="M43,22h22l3,12h-28zM40,74h28l-3,12h-22z" />
+    <!-- cassa e schermo -->
+    <path android:fillColor="#FFFFFFFF" android:pathData="M54,28a26,26 0,1 0,0 52a26,26 0,1 0,0 -52z" />
+    <path android:fillColor="#FF0B0F1A" android:pathData="M54,31.5a22.5,22.5 0,1 0,0 45a22.5,22.5 0,1 0,0 -45z" />
+    <!-- glicemia -->
+    <path android:strokeWidth="4.6" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M36.5,59C41,59 42,48 47,48C52,48 53,62 58,62C63,62 62,50 67,48">
+        <aapt:attr name="android:strokeColor">
+            <gradient android:type="linear" android:startX="0" android:startY="46" android:endX="0" android:endY="63">
+                <item android:offset="0" android:color="#FFFFD60A" />
+                <item android:offset="0.42" android:color="#FF4CE07A" />
+                <item android:offset="0.72" android:color="#FF4CE07A" />
+                <item android:offset="1" android:color="#FFFF453A" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#FFFFFFFF" android:pathData="M68.5,43.6a4,4 0,1 0,0 8a4,4 0,1 0,0 -8z" />
+</vector>

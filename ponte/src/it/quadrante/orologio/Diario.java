@@ -77,7 +77,7 @@ public final class Diario {
         riga(b, "Permessi", "notifiche=" + permesso(c, "android.permission.POST_NOTIFICATIONS")
                 + " bluetooth=" + ServizioOrologio.consentito(c)
                 + " batteria=" + c.getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(c.getPackageName())
-                + " utilizzo=" + Guardia.concessa(c) + " inoltro=" + InoltroNotifiche.concesso(c)
+                + " utilizzo=" + Guardia.concessa(c)
                 + " calendario=" + permesso(c, "android.permission.WRITE_CALENDAR"));
         BluetoothManager bm = c.getSystemService(BluetoothManager.class);
         riga(b, "Bluetooth", bm == null || bm.getAdapter() == null ? "assente" : bm.getAdapter().isEnabled() ? "acceso" : "spento");

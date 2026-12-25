@@ -75,11 +75,6 @@ public final class Prova extends Instrumentation {
             ServizioOrologio.respiro = 5_000;
             ServizioOrologio.modo(c, false);
             esito("a turni: rinnova da sola la chiave e tiene l'orologio", immagini(8, 60) && attendi(5, () -> m.collegato));
-            Thread.sleep(3_000);
-            c.startActivity(new Intent().setClassName("info.nightscout.androidaps", "info.nightscout.androidaps.Avvisa")
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            esito("notifica di un'altra app portata al polso", attendi(40, () -> !m.notifiche.isEmpty())
-                    && m.notifiche.get(m.notifiche.size() - 1).equals("info.nightscout.androidaps|Anna|Finto AAPS|Ci vediamo alle 8, porto il dolce è"));
             aaps(63, 1);
             esito("avviso di soglia al polso", immagini(9, 60) && m.notifiche.get(m.notifiche.size() - 1).contains("|BASSA 63"));
             c.startActivity(c.getPackageManager().getLaunchIntentForPackage("com.huawei.health"));
@@ -130,7 +125,7 @@ public final class Prova extends Instrumentation {
             esito("e funziona come prima", immagini(20, 60) && attendi(20, this::restituito));
 
             String r = Diario.completo(c, "prova");
-            esito("registro senza dati riservati", !r.contains("AA:BB") && !r.contains("482913") && !r.contains("Anna")
+            esito("registro senza dati riservati", !r.contains("AA:BB") && !r.contains("482913")
                     && !r.contains("118 ↗") && !r.contains("BASSA") && r.contains("Quadrante cambiato in") && r.contains("respinto dopo")
                     && r.length() < 60_000);
             try (FileOutputStream o = new FileOutputStream(new File(c.getExternalFilesDir(null), "registro.txt"))) {

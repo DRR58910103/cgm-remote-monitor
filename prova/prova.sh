@@ -17,7 +17,7 @@ for a in Finto-Aaps Finta-Health Orologio-finto; do adb install -r apk/$a.apk >/
 adb shell appops set $P GET_USAGE_STATS allow
 adb shell pm grant $P android.permission.POST_NOTIFICATIONS; adb shell pm grant $P android.permission.BLUETOOTH_CONNECT; adb shell pm grant $F android.permission.POST_NOTIFICATIONS
 adb shell dumpsys deviceidle whitelist +$P >/dev/null
-adb shell cmd notification allow_listener $P/it.quadrante.orologio.InoltroNotifiche; sleep 2
+! adb shell dumpsys package $P | grep -q "NotificationListenerService"; esito $? "non chiede di leggere le notifiche"
 
 echo "--- Quadrante contro un orologio simulato ---"
 adb logcat -c; adb shell am instrument -w it.quadrante.finto/.Prova | tr -d '\r' > /tmp/strumento; grep -vE "^INSTRUMENTATION_CODE" /tmp/strumento | sed 's/^INSTRUMENTATION_RESULT: stream=//'
@@ -48,7 +48,7 @@ cerca "Glicemia nel calendario"; tocca "Glicemia nel calendario"; sleep 2; tocca
 manda 133; E=$(eventi); echo "$E"; [ "$(echo "$E" | grep -c "title=")" = 1 ] && echo "$E" | grep -q "title=133"; esito $? "un solo evento, aggiornato alla lettura nuova"
 
 echo "--- Installazione nuova: guida dall'inizio e avvisi ---"
-adb shell cmd notification disallow_listener $P/it.quadrante.orologio.InoltroNotifiche; adb shell pm clear $P >/dev/null; adb shell dumpsys deviceidle whitelist -$P >/dev/null
+adb shell pm clear $P >/dev/null; adb shell dumpsys deviceidle whitelist -$P >/dev/null
 adb shell cmd notification allow_listener $F/$F.FintoHuaweiHealth; sleep 3; adb logcat -c
 apri; foto guida-1-permessi; vede "Passo 1 di 9"; esito $? "si parte dai permessi"
 tocca "Consenti"; sleep 3; for t in 1 2 3; do pagina | grep -oE 'resource-id="com.android.permissioncontroller:id/permission_allow_button".*bounds="[^"]*"' | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/' | { read a b c d; [ -n "$d" ] && adb shell input tap $(((a+c)/2)) $(((b+d)/2)); }; sleep 2; done
