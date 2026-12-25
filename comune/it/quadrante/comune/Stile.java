@@ -374,6 +374,8 @@ public abstract class Stile {
             if (b.smb || !dentro(b.t)) continue;
             float destra = x(b.t, x0, x1), sinistra = destra;
             String s = Formati.numero(b.u);
+            double somma = b.u;
+            int quanti = 1;
             rombo(c, destra, y, 7, colore);
             for (; i >= 0 && dentro(d.boli[i].t); i--) {
                 if (d.boli[i].smb) continue;
@@ -381,10 +383,13 @@ public abstract class Stile {
                 if (sinistra - x > 60) break;
                 sinistra = x;
                 rombo(c, x, y, 7, colore);
-                s = Formati.numero(d.boli[i].u) + "+" + s;
+                somma += d.boli[i].u;
+                s = Formati.dosi(s, d.boli[i].u, somma, ++quanti);
             }
             float w = misura(s, corpo, f);
             float da = destra + 11 + w > x1 ? sinistra - 11 - w : destra + 11;
+            // Senza posto resta il solo rombo: una dose coperta a metà si leggerebbe male.
+            if (da < x0 - 6) continue;
             testo(c, s, da, y + corpo * .35f, corpo, f, colore, Paint.Align.LEFT);
         }
     }

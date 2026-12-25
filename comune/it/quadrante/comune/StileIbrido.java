@@ -130,13 +130,16 @@ final class StileIbrido extends Stile {
             if (x.smb || !dentro(x.t)) continue;
             float g = angolo(x.t, fine, ampiezza);
             String s = Formati.numero(x.u);
+            double somma = x.u;
+            int quanti = 1;
             rombo(c, px(g, 181), py(g, 181), 7, BIANCO);
             for (; i >= 0 && dentro(d.boli[i].t); i--) {
                 if (d.boli[i].smb) continue;
                 float k = angolo(d.boli[i].t, fine, ampiezza);
                 if (g - k > 16) break;
                 rombo(c, px(k, 181), py(k, 181), 7, BIANCO);
-                s = Formati.numero(d.boli[i].u) + "+" + s;
+                somma += d.boli[i].u;
+                s = Formati.dosi(s, d.boli[i].u, somma, ++quanti);
             }
             g = Math.min(g, fine - 15); // la dose non finisce sotto la lancetta
             testo(c, s, px(g, 146), py(g, 146) + 7, 19, b, BIANCO, Paint.Align.CENTER);

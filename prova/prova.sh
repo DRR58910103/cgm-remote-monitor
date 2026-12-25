@@ -46,6 +46,12 @@ done
 cerca "Sospendi"
 tocca "Invia una prova"; sleep 3; notifica | grep -q "android.title=String (Prova)"; esito $? "pulsante di prova"
 tocca "Invio:"; sleep 2; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml | grep -q "ogni 30 minuti"; esito $? "cambio cadenza"
+adb shell pm grant $P android.permission.READ_CALENDAR; adb shell pm grant $P android.permission.WRITE_CALENDAR
+eventi() { adb shell content query --uri content://com.android.calendar/events --projection title:description:dtstart:dtend | tr -d '\r'; }
+cerca "Scrivi la glicemia"; tocca "Scrivi la glicemia"; sleep 2; tocca "Attiva" || tocca "ATTIVA"; sleep 4; E=$(eventi); echo "$E"
+echo "$E" | grep -q "title=BASSA 64"; esito $? "la glicemia compare nel calendario"
+manda 133; E=$(eventi); echo "$E"; [ "$(echo "$E" | grep -c "title=")" = 1 ] && echo "$E" | grep -q "title=133"; esito $? "un solo evento, aggiornato alla lettura nuova"
+adb shell am start -W -n $P/.PaginaPrincipale >/dev/null; sleep 3; cerca "Togli la glicemia"; adb exec-out screencap -p > $R/7-calendario.png; tocca "Togli la glicemia"; sleep 3; eventi | grep -q "title=133"; [ $? = 1 ]; esito $? "togliendola il calendario sparisce"
 for i in 1 2 3 4; do adb shell input swipe 500 1500 500 300 300; done; sleep 2; adb exec-out screencap -p > $R/4-quadrante.png
 adb logcat -d | tr -d '\r' > /tmp/log; grep -E "FintoHealth|FintoAaps|PonteQuadrante" /tmp/log | cut -c1-200
 for t in "118 ↗ +4 | ore" "BASSA 64 ↓ –7 | ore" "Prova |"; do grep -qF "AL POLSO $t" /tmp/log; esito $? "inoltro a un finto Huawei Health: $t"; done

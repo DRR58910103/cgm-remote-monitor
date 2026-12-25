@@ -118,12 +118,15 @@ final class StileMatrice extends Stile {
             if (b.smb || !dentro(b.t)) continue;
             int destra = colonna(c, b, n, x0, y0, alti), sinistra = destra;
             String s = Formati.numero(b.u);
+            double somma = b.u;
+            int quanti = 1;
             for (; i >= 0 && dentro(d.boli[i].t); i--) {
                 if (d.boli[i].smb) continue;
                 int k = (int) Math.min(n - 1, (d.boli[i].t - inizio) * n / (adesso - inizio));
                 if (sinistra - k > 11) break;
                 sinistra = colonna(c, d.boli[i], n, x0, y0, alti);
-                s = Formati.numero(d.boli[i].u) + "+" + s;
+                somma += d.boli[i].u;
+                s = Formati.dosi(s, d.boli[i].u, somma, ++quanti);
             }
             float w = larghezza(s, 2.7f), x = x0 + sinistra * G - 6 - w;
             if (x < x0) x = x0 + destra * G + G + 6;

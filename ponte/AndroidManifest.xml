@@ -3,8 +3,8 @@
      Non chiede il permesso INTERNET: non può collegarsi alla rete. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="it.quadrante.ponte"
-    android:versionCode="6"
-    android:versionName="6.0">
+    android:versionCode="7"
+    android:versionName="6.1">
 
     <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="34" />
 
@@ -16,6 +16,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
+    <!-- Facoltativi: solo per scrivere la glicemia nel calendario "Glicemia" del telefono. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
     <!-- Facoltativo, si concede dalle Impostazioni: serve ad accorgersi che Huawei Health è aperta. -->
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
 

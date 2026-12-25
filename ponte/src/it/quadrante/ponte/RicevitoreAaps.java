@@ -39,6 +39,7 @@ public final class RicevitoreAaps extends BroadcastReceiver {
             Deposito.salva(c);
             Notifiche.valuta(c, a.istantanea(adesso));
             ServizioOrologio.dato(c);
+            Agenda.scrivi(c, a.istantanea(adesso));
         } catch (JSONException e) {
             Log.w(Deposito.TAG, "Messaggio di AAPS non leggibile: " + i.getAction(), e);
         }

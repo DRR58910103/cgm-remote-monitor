@@ -26,6 +26,11 @@ final class Formati {
         return s.endsWith(",") ? s.substring(0, s.length() - 1) : s;
     }
 
+    /** Etichetta di boli vicini: due si scrivono "4+1,5", da tre in su il totale, "13,5 in 3". */
+    static String dosi(String finora, double altra, double somma, int quanti) {
+        return quanti == 2 ? numero(altra) + "+" + finora : numero(somma) + " in " + quanti;
+    }
+
     static String unita(double u) {
         return String.format(Locale.ITALY, "%.2f U", u).replace('-', '–');
     }

@@ -43,7 +43,7 @@ public final class PaginaPrincipale extends Activity {
     private final Runnable aggiorna = this::aggiorna;
     private VistaQuadrante polso, vista;
     private TextView passo1, passo2, passo3, passo4;
-    private Button permessi, batteria, aaps, orologio, prova, vivo, turno, automatici, insieme, inoltro, codice, riabbina, cadenza, attive;
+    private Button permessi, batteria, aaps, orologio, prova, vivo, turno, automatici, insieme, inoltro, codice, riabbina, cadenza, attive, agenda;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -110,6 +110,7 @@ public final class PaginaPrincipale extends Activity {
             Notifiche.scelte(this).edit().putBoolean("attive", !accese()).apply();
             aggiorna();
         });
+        agenda = pulsante(l, "", this::cambiaAgenda);
 
         testo(l, m).setText("Quadrante sul telefono\nTocca il grafico per 3, 6 o 1 ora. I due pulsanti piccoli aprono AAPS.");
         vista = new VistaQuadrante(this);
@@ -273,6 +274,30 @@ public final class PaginaPrincipale extends Activity {
                 .setNegativeButton("Annulla", null).show();
     }
 
+    private void cambiaAgenda() {
+        if (Agenda.attiva(this)) {
+            Agenda.attiva(this, false);
+            aggiorna();
+            return;
+        }
+        new AlertDialog.Builder(this).setTitle("Glicemia nel calendario")
+                .setMessage("L'app tiene la glicemia in un evento del calendario \"Glicemia\", solo sul telefono e non sincronizzato in rete. "
+                        + "App come EasyCalendarGT possono portarlo sull'orologio lasciando collegata Huawei Health: vedrai testo, non i nostri quadranti.\n\n"
+                        + "Le app che possono leggere il calendario vedranno anche la glicemia.")
+                .setPositiveButton("Attiva", (x, y) -> requestPermissions(
+                        new String[]{Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR}, 2))
+                .setNegativeButton("Annulla", null).show();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int richiesta, String[] nomi, int[] esiti) {
+        super.onRequestPermissionsResult(richiesta, nomi, esiti);
+        if (richiesta != 2 || !Agenda.permessa(this)) return;
+        Agenda.attiva(this, true);
+        Agenda.scrivi(this, Deposito.apri(this).istantanea(System.currentTimeMillis()));
+        aggiorna();
+    }
+
     private void chiediTurni() {
         new AlertDialog.Builder(this).setTitle("Turni automatici")
                 .setMessage("Concedi a Ponte Quadrante l'accesso ai dati di utilizzo: quando apri Huawei Health l'orologio passa a lei da solo.\n\n"
@@ -369,6 +394,7 @@ public final class PaginaPrincipale extends Activity {
                 + "Tieni bloccato lo schermo del telefono durante la prova.\nUltima glicemia inviata: "
                 + quando(Notifiche.scelte(this).getLong("inviata", 0), adesso)));
         cadenza.setText("Invio: " + Messaggio.nomeCadenza(Notifiche.cadenza(this)));
+        agenda.setText(Agenda.attiva(this) ? "Togli la glicemia dal calendario" : "Scrivi la glicemia nel calendario");
         attive.setText(accese() ? "Sospendi le notifiche" : "Riprendi le notifiche");
         h.postDelayed(aggiorna, 2_000);
     }
