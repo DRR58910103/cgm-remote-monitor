@@ -127,7 +127,9 @@ public final class Archivio {
         List<Dati.Punto> p = new ArrayList<>();
         for (Map.Entry<Long, Double> e : iob.entrySet()) p.add(new Dati.Punto(e.getKey(), e.getValue()));
         List<Dati.Punto> g = new ArrayList<>();
-        for (Map.Entry<Long, Double> e : letture.entrySet()) g.add(new Dati.Punto(e.getKey(), e.getValue()));
+        // Dalla più recente: sensori da una lettura al minuto e doppioni ravvicinati renderebbero la linea seghettata.
+        for (Map.Entry<Long, Double> e : letture.descendingMap().entrySet())
+            if (g.isEmpty() || g.get(0).t - e.getKey() >= 5 * MINUTO / 2) g.add(0, new Dati.Punto(e.getKey(), e.getValue()));
         // Una previsione di un ciclo precedente non descrive più la lettura che si sta mostrando.
         boolean attuale = previste.length > 0 && previste[0].t >= bgTempo - 6 * MINUTO && previste[0].t <= bgTempo + 10 * MINUTO;
         return new Dati(adesso, bg, bgTempo, delta, freccia, bassa, alta, mmol,

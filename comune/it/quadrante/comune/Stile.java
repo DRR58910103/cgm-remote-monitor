@@ -32,7 +32,7 @@ public abstract class Stile {
     /** Quanto avanti si mostra la previsione di AAPS. */
     public static final long ANTICIPO = 20 * Archivio.MINUTO;
     /** Soglie dei colori, in mg/dL. */
-    public static final double BASSA = 70, ALTA = 140;
+    public static final double BASSA = 70, ALTA = 140, MOLTO_ALTA = 180;
     /**
      * Misurato su una foto del GT 3 Pro: l'orologio scrive la data fra 277 e 298, l'ora fra 308 e 372 (larga da 147 a
      * 310), i passi fra 386 e 410. Restano liberi i lati dell'ora e la striscia più in basso.
@@ -45,7 +45,10 @@ public abstract class Stile {
     /** Centri degli spazi liberi ai lati dell'ora, e base della riga più in basso. */
     static final float SINISTRA = 88, DESTRA = 378, SOTTO = 438;
     static final int NERO = 0xFF000000, BIANCO = 0xFFFFFFFF;
-    static final int GIALLO = 0xFFFFD60A, ROSSO = 0xFFFF453A;
+    static final int GIALLO = 0xFFFFD60A, ROSSO = 0xFFFF453A, VIOLA = 0xFFC79BFF;
+    /** Righe a 70, 140 e 180: tinte pallide e smorzate, si vedono senza competere con la linea. */
+    static final int[] PALLIDI = {0xFF94686A, 0xFF8F885F, 0xFF7F6C9C};
+    static final double[] SOGLIE = {BASSA, ALTA, MOLTO_ALTA};
 
     final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     final Path via = new Path();
@@ -56,7 +59,7 @@ public abstract class Stile {
     Dati d;
     long adesso, inizio, fine;
     int ore;
-    boolean assente, vecchio, bassa, alta;
+    boolean assente, vecchio, bassa, alta, moltoAlta;
     String bgTesto, avviso;
     double iobTetto, iobFondo, smbMax, smbSomma, gMin, gMax;
     /** IOB attuale, "–" se manca o è scaduta. */
@@ -97,6 +100,7 @@ public abstract class Stile {
         vecchio = assente || adesso - d.bgTempo > SCADENZA;
         bassa = !vecchio && d.bg < BASSA;
         alta = !vecchio && d.bg > ALTA;
+        moltoAlta = !vecchio && d.bg > MOLTO_ALTA;
         bgTesto = assente ? "– –" : Formati.valore(d.bg, d.mmol);
         prevista = vecchio ? Double.NaN : d.prevista(d.bgTempo + ANTICIPO);
         inizio = adesso - ore * 60 * Archivio.MINUTO;
@@ -124,7 +128,7 @@ public abstract class Stile {
             smbSomma += b.u;
         }
         gMin = 40;
-        gMax = 180;
+        gMax = 200;
         for (Dati.Punto q : d.letture) if (dentro(q.t)) gMax = Math.max(gMax, q.u + 10);
         if (!Double.isNaN(prevista)) gMax = Math.max(gMax, prevista + 10);
     }
@@ -152,20 +156,20 @@ public abstract class Stile {
         return Double.isNaN(prevista) ? "" : "prev. " + Formati.valore(prevista, d.mmol) + " alle " + fOra.format(new Date(d.bgTempo + ANTICIPO));
     }
 
-    final int stato(int normale, int rosso, int ambra, int grigio) {
-        return vecchio ? grigio : bassa ? rosso : alta ? ambra : normale;
+    final int stato(int normale, int rosso, int ambra, int viola, int grigio) {
+        return vecchio ? grigio : bassa ? rosso : moltoAlta ? viola : alta ? ambra : normale;
     }
 
     /** Colore del numero: lo stesso della linea in quel punto. */
     final int colore(int normale) {
-        return stato(normale, ROSSO, GIALLO, 0xFF98989F);
+        return stato(normale, ROSSO, GIALLO, VIOLA, 0xFF98989F);
     }
 
     /** Se vero le linee escono scure: serve a disegnarne l'alone. */
     boolean alone;
 
     final int zona(double mgdl, int normale) {
-        int k = mgdl < BASSA ? ROSSO : mgdl > ALTA ? GIALLO : normale;
+        int k = mgdl < BASSA ? ROSSO : mgdl > MOLTO_ALTA ? VIOLA : mgdl > ALTA ? GIALLO : normale;
         return alone ? NERO | (k >> 16 & 255) / 3 << 16 | (k >> 8 & 255) / 3 << 8 | (k & 255) / 3 : k;
     }
 
@@ -242,10 +246,11 @@ public abstract class Stile {
     }
 
     /**
-     * Linea della glicemia: gialla sopra 140, rossa sotto 70, del colore dello stile in mezzo. Il colore cambia nel punto
+     * Linea della glicemia sulle righe delle soglie: gialla sopra 140, viola sopra 180, rossa sotto 70, del colore dello stile in mezzo. Il colore cambia nel punto
      * esatto in cui attraversa la soglia. Seguono, a puntini, i 20 minuti previsti da AAPS.
      */
     final void glicemie(Canvas c, Piano q, int normale, float spessore, int sfondo) {
+        if (!alone) soglie(c, q);
         for (int[] t : tratti(d.letture)) {
             for (int k = t[0]; k < t[1]; k++) pezzo(c, q, d.letture[k], d.letture[k + 1], normale, spessore);
             if (t[0] == t[1]) punto(c, q, d.letture[t[0]], spessore * .8f, normale);
@@ -270,8 +275,10 @@ public abstract class Stile {
 
     private void pezzo(Canvas c, Piano q, Dati.Punto a, Dati.Punto b, int normale, float spessore) {
         // Frazioni del tratto in cui si attraversa una soglia, in ordine
-        double s1 = (BASSA - a.u) / (b.u - a.u), s2 = (ALTA - a.u) / (b.u - a.u), prima = 0;
-        double[] tagli = {Math.min(s1, s2), Math.max(s1, s2), 1};
+        double prima = 0;
+        double[] tagli = new double[SOGLIE.length + 1];
+        for (int i = 0; i < SOGLIE.length; i++) tagli[i] = (SOGLIE[b.u > a.u ? i : SOGLIE.length - 1 - i] - a.u) / (b.u - a.u);
+        tagli[SOGLIE.length] = 1;
         for (double s : tagli) {
             if (!(s > prima && s <= 1)) continue;
             double u0 = a.u + (b.u - a.u) * prima, u1 = a.u + (b.u - a.u) * s;
@@ -284,9 +291,8 @@ public abstract class Stile {
         }
     }
 
-    /** Righe sottili a 70 e 140. */
-    final void soglie(Canvas c, Piano q, int colore) {
-        for (double s : new double[]{BASSA, ALTA}) orizzonte(c, q, quantaGlicemia(s), colore, 1.5f);
+    final void soglie(Canvas c, Piano q) {
+        for (int i = 0; i < SOGLIE.length; i++) orizzonte(c, q, quantaGlicemia(SOGLIE[i]), PALLIDI[i], 1.6f);
     }
 
     final void orizzonte(Canvas c, Piano q, float v, int colore, float spessore) {

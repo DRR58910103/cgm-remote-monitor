@@ -18,7 +18,7 @@ final class StileEspressivo extends Stile {
 
     @Override
     void corpo(Canvas c) {
-        int fondo = stato(0xFFD3C2FF, 0xFFFFB3AB, 0xFFFFE07A, 0xFF4A4752), scritto = stato(0xFF24104F, 0xFF5C0008, 0xFF3D2F00, 0xFFD9D5E0);
+        int fondo = stato(0xFFB4EBD9, 0xFFFFB3AB, 0xFFFFE07A, 0xFFD9BFFF, 0xFF4A4752), scritto = stato(0xFF00382C, 0xFF5C0008, 0xFF3D2F00, 0xFF35105F, 0xFFD9D5E0);
         c.save();
         c.translate(C, 88);
         c.scale(1.62f, .76f);
@@ -41,8 +41,7 @@ final class StileEspressivo extends Stile {
         riempi(0xFF241F38);
         riquadro(c, 6, 196, 460, 272, 34);
         Piano q = Piano.dritto(38, 428, 202, 243);
-        soglie(c, q, 0xFF453D66);
-        glicemie(c, q, LILLA, 5.5f, 0xFF241F38);
+        glicemie(c, q, 0xFF8FE3C8, 5.5f, 0xFF241F38);
         smb(c, Piano.dritto(38, 428, 248, 268), PESCA, 5);
         boli(c, Piano.dritto(38, 428, 248, 268), .5f, 19, BIANCO, 0xFF241F38);
         riempi(0xFF2A2440);

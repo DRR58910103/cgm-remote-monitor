@@ -18,18 +18,21 @@ final class StileAnelli extends Stile {
 
     @Override
     void corpo(Canvas c) {
-        int basse = 0, dentro = 0, alte = 0;
+        int basse = 0, dentro = 0, alte = 0, moltoAlte = 0;
         for (Dati.Punto q : d.letture) {
             if (!dentro(q.t)) continue;
             if (q.u < BASSA) basse++;
+            else if (q.u > MOLTO_ALTA) moltoAlte++;
             else if (q.u > ALTA) alte++;
             else dentro++;
         }
-        float tutte = Math.max(1, basse + dentro + alte), g = 360 * dentro / tutte;
+        float tutte = Math.max(1, basse + dentro + alte + moltoAlte), g = 360 * dentro / tutte;
         arco(c, 225, 0, 360, 0xFF1D2B0C, 13, false);
         arco(c, 225, 0, g, VERDE, 13, false);
-        arco(c, 225, g, g + 360 * alte / tutte, GIALLO, 13, false);
-        arco(c, 225, g + 360 * alte / tutte, g + 360 * (alte + basse) / tutte, ROSSO, 13, false);
+        float g1 = g + 360 * alte / tutte, g2 = g1 + 360 * moltoAlte / tutte;
+        arco(c, 225, g, g1, GIALLO, 13, false);
+        arco(c, 225, g1, g2, VIOLA, 13, false);
+        arco(c, 225, g2, g2 + 360 * basse / tutte, ROSSO, 13, false);
         double iob = d.iob.length == 0 ? 0 : d.iob[d.iob.length - 1].u, ultimo = 0;
         for (Dati.Bolo b : d.boli) if (b.smb && dentro(b.t)) ultimo = b.u;
         arco(c, 209, 0, 360, 0xFF0B2A2D, 13, false);
@@ -44,6 +47,6 @@ final class StileAnelli extends Stile {
         smb(c, Piano.dritto(76, 390, 248, 270), ROSA, 4);
         lato(c, 105, "IOB", iobTesto, "", TENUE, CIANO);
         lato(c, 361, "SMB", smbTesto, "", TENUE, ROSA);
-        if (basse + dentro + alte > 0) adatta(c, Math.round(100 * dentro / tutte) + "%", C, 430, 21, 70, b, VERDE);
+        if (basse + dentro + alte + moltoAlte > 0) adatta(c, Math.round(100 * dentro / tutte) + "%", C, 430, 21, 70, b, VERDE);
     }
 }

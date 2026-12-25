@@ -24,7 +24,6 @@ final class StileVetro extends Stile {
         riempi(SCHEDA);
         riquadro(c, 12, 160, 454, 272, 34);
         Piano alto = Piano.dritto(34, 432, 170, 222), basso = Piano.dritto(34, 432, 230, 264);
-        soglie(c, alto, 0xFF3A3A3C);
         glicemie(c, alto, VERDE, 4.5f, SCHEDA);
         insulina(c, basso, BLU, 0xFF24405E, 3, SCHEDA);
         smb(c, basso, ARANCIO, 4);

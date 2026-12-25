@@ -167,14 +167,31 @@ final class Mattoni {
         q.nome.setTextColor(testo);
         Switch s = new Switch(a);
         int[][] stati = {{android.R.attr.state_checked}, {}};
-        s.setTrackTintList(new ColorStateList(stati, new int[]{verde, grigio}));
-        s.setTrackTintMode(android.graphics.PorterDuff.Mode.SRC_IN);
-        s.setThumbTintList(ColorStateList.valueOf(Color.WHITE));
+        // Binario disegnato qui: quello di sistema è semitrasparente e cambia da un telefono all'altro.
+        android.graphics.drawable.StateListDrawable binario = new android.graphics.drawable.StateListDrawable();
+        binario.addState(stati[0], pista(verde));
+        binario.addState(stati[1], pista(grigio));
+        s.setTrackTintList(null);
+        s.setTrackDrawable(binario);
+        GradientDrawable pomello = new GradientDrawable();
+        pomello.setShape(GradientDrawable.OVAL);
+        pomello.setColor(Color.WHITE);
+        pomello.setStroke(px(2), Color.TRANSPARENT);
+        pomello.setSize(px(28), px(28));
+        s.setThumbTintList(null);
+        s.setThumbDrawable(pomello);
+        s.setSwitchMinWidth(px(50));
         s.setClickable(false); // si tocca tutta la riga
         s.setFocusable(false);
         q.vista.addView(s);
         q.interruttore = s;
         return q;
+    }
+
+    private Drawable pista(int colore) {
+        GradientDrawable g = (GradientDrawable) tondo(colore, px(14));
+        g.setSize(px(50), px(28));
+        return g;
     }
 
     /** Selettore a segmenti; restituisce chi lo aggiorna quando la scelta cambia. */

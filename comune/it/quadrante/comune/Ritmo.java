@@ -34,6 +34,6 @@ public final class Ritmo {
     }
 
     private static int zona(double mgdl) {
-        return mgdl < Stile.BASSA ? -1 : mgdl > Stile.ALTA ? 1 : 0;
+        return mgdl < Stile.BASSA ? -1 : mgdl > Stile.MOLTO_ALTA ? 2 : mgdl > Stile.ALTA ? 1 : 0;
     }
 }

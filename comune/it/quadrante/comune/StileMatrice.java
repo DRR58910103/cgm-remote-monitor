@@ -33,7 +33,7 @@ final class StileMatrice extends Stile {
 
     @Override
     void corpo(Canvas c) {
-        int colore = stato(ACCESO, 0xFFFF6B6B, 0xFFFFC23D, 0xFF8E897A);
+        int colore = stato(ACCESO, 0xFFFF6B6B, 0xFFFFC23D, VIOLA, 0xFF8E897A);
         glicemia(c, colore, 34);
         scritta(c, riga(), C, 130, 3, vecchio ? 0xFFFFC23D : colore);
         scritta(c, validita(), C, 157, 2.8f, IOB);
@@ -85,7 +85,9 @@ final class StileMatrice extends Stile {
             int riga = Double.isNaN(v) ? -1 : Math.min(alti - 1, (int) (quantaGlicemia(v) * alti));
             for (int j = 0; j < alti; j++) {
                 boolean acceso = futuro ? j == riga : j <= riga;
-                punto(c, x0 + i * G, y0 + (alti - 1 - j) * G, acceso ? zona(v, 0xFF7ED957) : SPENTO);
+                int riposo = SPENTO;
+                for (int s = 0; s < SOGLIE.length; s++) if (j == (int) (quantaGlicemia(SOGLIE[s]) * alti)) riposo = PALLIDI[s];
+                punto(c, x0 + i * G, y0 + (alti - 1 - j) * G, acceso ? zona(v, 0xFF7ED957) : riposo);
             }
             int h = smb[i] > 0 ? (int) Math.max(1, Math.round(smb[i] / max * bassi)) : 0;
             for (int j = 0; j < bassi; j++) punto(c, x0 + i * G, y1 + (bassi - 1 - j) * G, j < h ? SMB : SPENTO);

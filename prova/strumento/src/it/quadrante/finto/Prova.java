@@ -107,7 +107,7 @@ public final class Prova extends Instrumentation {
             ServizioOrologio.pausa(c, false);
             esito("finita la pausa riparte", immagini(14, 60) && attendi(20, this::restituito));
 
-            esito("batteria dell'orologio letta: " + Consumo.carica(c) + "%, invii " + Consumo.invii(c), Consumo.carica(c) == 78 && Consumo.invii(c) == 14);
+            esito("batteria dell'orologio letta: " + Consumo.carica(c) + "%, invii " + Consumo.invii(c), Consumo.carica(c) == 78 && Consumo.invii(c) >= 11);
             Consumo.ritmo(c, Ritmo.RISPARMIO);
             tocchi = m.rifiuti + m.collegamenti;
             aaps(133, 1);

@@ -5,7 +5,7 @@ import android.graphics.Canvas;
 /** Quattro strumenti ad arco sul bordo: glicemia, previsione, IOB e SMB; al centro numero e grafico. */
 final class StileInfografico extends Stile {
 
-    private static final int VERDE = 0xFF6BE675, VIOLA = 0xFFC58CFF, BLU = 0xFF4FC3FF, ARANCIO = 0xFFFF9F43, TENUE = 0xFFB4B7BF;
+    private static final int VERDE = 0xFF6BE675, CARTA = 0xFFCFE6FF, BLU = 0xFF4FC3FF, ARANCIO = 0xFFFF9F43, TENUE = 0xFFB4B7BF;
 
     StileInfografico(Caratteri f) {
         super(f, "nunito-600", "nunito-800");
@@ -27,9 +27,8 @@ final class StileInfografico extends Stile {
 
         glicemia(c, C, 134, 96, 270, colore(BIANCO));
         adatta(c, riga(), C, 163, 23, 340, a, vecchio ? GIALLO : BIANCO);
-        adatta(c, validita(), C, 189, 21, 350, b, VIOLA);
+        adatta(c, validita(), C, 189, 21, 350, b, CARTA);
         Piano q = Piano.dritto(40, 426, 198, 236), s = Piano.dritto(40, 426, 243, 270);
-        soglie(c, q, 0xFF2D3038);
         glicemie(c, q, VERDE, 4.5f, NERO);
         smb(c, s, ARANCIO, 4);
         insulina(c, s, BLU, 0, 3, NERO);
@@ -44,7 +43,8 @@ final class StileInfografico extends Stile {
         float g = (a - da) / 260;
         arco(c, 222, da, da + 30 * g, ROSSO, 12, false);
         arco(c, 222, da + 30 * g, da + 100 * g, VERDE, 12, false);
-        arco(c, 222, da + 100 * g, a, GIALLO, 12, false);
+        arco(c, 222, da + 100 * g, da + 140 * g, GIALLO, 12, false);
+        arco(c, 222, da + 140 * g, a, VIOLA, 12, false);
         if (Double.isNaN(v)) return;
         Piano q = Piano.anello(da, a, 222, 222);
         q.punto((float) Math.max(0, Math.min(1, (v - 40) / 260)), 0);

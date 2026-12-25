@@ -20,7 +20,6 @@ final class StileIbrido extends Stile {
     @Override
     void corpo(Canvas c) {
         Piano fuori = Piano.anello(-ESTREMO, ESTREMO, 192, 230), dentro = Piano.anello(-ESTREMO, ESTREMO, 158, 186);
-        soglie(c, fuori, FILO);
         orizzonte(c, dentro, 0, FILO, 1.5f);
         insulina(c, dentro, BLU, 0xFF22405C, 3.5f, NERO);
         smb(c, dentro, RAME, 6);

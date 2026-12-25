@@ -26,12 +26,13 @@ final class StileStrumento extends Stile {
     void corpo(Canvas c) {
         arco(c, 223, -138, -138 + 276 * posto(BASSA), ROSSO, 15, false);
         arco(c, 223, -138 + 276 * posto(BASSA), -138 + 276 * posto(ALTA), VERDE, 15, false);
-        arco(c, 223, -138 + 276 * posto(ALTA), 138, GIALLO, 15, false);
+        arco(c, 223, -138 + 276 * posto(ALTA), -138 + 276 * posto(MOLTO_ALTA), GIALLO, 15, false);
+        arco(c, 223, -138 + 276 * posto(MOLTO_ALTA), 138, VIOLA, 15, false);
         for (int v = 40; v <= 300; v += 20) {
             traccia(0xFFD6D9E0, v % 100 == 0 ? 4 : 2, false);
             asta(c, SCALA, posto(v), v % 100 == 0 ? .68f : .76f, .8f);
         }
-        for (int v : new int[]{70, 100, 140, 200, 250}) {
+        for (int v : new int[]{70, 100, 140, 180, 250}) {
             SCALA.punto(posto(v), .5f);
             testo(c, Formati.valore(v, d.mmol), SCALA.x, SCALA.y + 6, 17, a, TENUE, Paint.Align.CENTER);
         }

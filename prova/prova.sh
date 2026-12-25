@@ -28,7 +28,7 @@ adb pull /sdcard/Android/data/$P/files/. $R/ >/dev/null
 echo "--- Fine della guida e pannello ---"
 apri; foto guida-8-galleria; vede "Passo 8 di 9"; esito $? "la guida riprende dal passo giusto"
 tocca "Sì, lo vedo"; sleep 3; foto guida-9-health; vede "Passo 9 di 9"; esito $? "dopo la conferma attiva da sola il quadrante"
-tocca "Sì, è collegato"; sleep 3; foto pannello; vede "Aggiorna l'orologio adesso"; esito $? "finita la guida compare il pannello"
+tocca "Sì, è collegato"; sleep 3; foto pannello; vede "Tutto a posto"; esito $? "finita la guida compare il pannello"
 cerca "Secondo quadrante"; Y=$(pagina | grep -F 'text="Espressivo"' | head -1 | sed -E 's/.*bounds="\[[0-9]+,([0-9]+)\].*/\1/')
 for s in Espressivo Bento Matrice Ibrido Anelli Orbita Onda Modulare Infografico Minimale Strumento Colonne Neon Notte; do
   for k in 1 2 3; do X=$(pagina | grep -F "text=\"$s\"" | head -1 | sed -E 's/.*bounds="\[([0-9]+),[0-9]+\]\[([0-9]+),[0-9]+\]".*/\2/'); [ -n "$X" ] && [ "$X" -lt 1000 ] && break; adb shell input swipe 850 $((Y-90)) 450 $((Y-90)) 400; sleep 1; done
@@ -37,7 +37,7 @@ done
 sleep 3; apri; cerca "Secondo quadrante"; tocca "Secondo quadrante"; sleep 1; tocca "Vetro"; sleep 2; foto secondo; vede 'text="nessuno"'; [ $? = 1 ]; esito $? "scelta del secondo quadrante"
 cerca "Ritmo"; tocca "Risparmio"; sleep 1; foto ritmo; vede "Ogni 10 minuti, ma"; esito $? "scelta del ritmo"; tocca "Equilibrato"
 cerca "Consumo"; foto batteria; vede "78%"; esito $? "batteria dell'orologio nella pagina"
-cerca "Che cosa fa"; tocca "Che cosa fa"; sleep 2; foto spiegazioni; vede "Numero e freccia"; esito $? "spiegazione delle funzioni"; tocca "Chiudi"; sleep 1
+cerca "Guida alle funzioni"; tocca "Guida alle funzioni"; sleep 2; foto spiegazioni; vede "Numero e freccia"; esito $? "spiegazione delle funzioni"; tocca "Chiudi"; sleep 1
 cerca "Copia il registro"; tocca "Copia il registro"; sleep 2; esito $? "copia del registro"; foto registro
 cerca "Invia il registro"; tocca "Invia il registro"; sleep 3; foto invio; adb shell dumpsys activity activities | grep -qi "chooser\|ResolverActivity"; esito $? "invio del registro"; adb shell input keyevent BACK; sleep 1
 adb shell am force-stop $P; adb shell cmd uimode night yes >/dev/null; sleep 1; apri; foto scuro-1; cerca "Convivenza"; foto scuro-2; vede "Convivenza"; esito $? "aspetto scuro"; adb shell cmd uimode night no >/dev/null; sleep 1

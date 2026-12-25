@@ -114,7 +114,7 @@ public final class PaginaPrincipale extends Activity {
         avvisi(q);
 
         LinearLayout aiuto = k.scheda(l, "Aiuto");
-        k.riga(aiuto, "Che cosa fa ogni funzione", "", this::spiega);
+        k.riga(aiuto, "Guida alle funzioni", "", this::spiega);
         k.riga(aiuto, "Copia il registro", null, this::copiaRegistro);
         k.riga(aiuto, "Invia il registro", null, this::inviaRegistro);
         orologio = k.riga(aiuto, "Orologio", "", this::scegliOrologio);
@@ -164,6 +164,8 @@ public final class PaginaPrincipale extends Activity {
             c.addView(cornice);
             nomi[i] = k.scritta(c, miniature[i].nomeStile(), 12, k.normale, k.tenue);
             nomi[i].setPadding(0, k.px(4), 0, 0);
+            nomi[i].setGravity(Gravity.CENTER);
+            nomi[i].setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
             c.setOnClickListener(v -> cambiaStile(quale));
             fila.addView(c);
         }
@@ -199,7 +201,7 @@ public final class PaginaPrincipale extends Activity {
         LinearLayout s = k.scheda(l, "Batteria dell'orologio");
         carica = k.riga(s, "Carica", "", null);
         consumo = k.riga(s, "Consumo", "", null);
-        invii = k.riga(s, "Quadranti mandati oggi", "", null);
+        invii = k.riga(s, "Invii oggi", "", null);
         k.nota(l, "Il consumo è misurato sull'orologio e comprende tutto il suo uso. Riparte da zero quando cambi ritmo o lo ricarichi.");
     }
 
@@ -265,6 +267,9 @@ public final class PaginaPrincipale extends Activity {
         ScrollView v = new ScrollView(this);
         v.setBackgroundColor(k.fondo);
         v.addView(l);
+        d.getWindow().getDecorView().setSystemUiVisibility(getWindow().getDecorView().getSystemUiVisibility());
+        d.getWindow().setStatusBarColor(k.fondo);
+        d.getWindow().setNavigationBarColor(k.fondo);
         d.setContentView(v);
         d.show();
     }

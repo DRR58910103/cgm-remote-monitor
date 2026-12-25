@@ -40,7 +40,9 @@ final class StileOnda extends Stile {
                 q.punto(quando(w.t), 0);
                 via.lineTo(q.x + .5f, q.y);
                 via.close();
-                riempi(zona((u.u + w.u) / 2, 0) == GIALLO ? 0xFF5E5010 : zona((u.u + w.u) / 2, 0) == ROSSO ? 0xFF6B1F1A : 0xFF0D4B4A);
+                alone = true; // la stessa tinta della linea, più scura
+                riempi(zona((u.u + w.u) / 2, MARE));
+                alone = false;
                 c.drawPath(via, p);
             }
         glicemie(c, q, MARE, 5, NERO);

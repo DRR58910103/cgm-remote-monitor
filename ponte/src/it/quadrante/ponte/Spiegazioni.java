@@ -7,15 +7,22 @@ final class Spiegazioni {
 
     static final String[][] VOCI = {
             {"Che cosa c'è sul quadrante"},
-            {"Numero e freccia", "L'ultima glicemia che AAPS ha usato e la sua tendenza. Il numero è giallo sopra 140, rosso sotto 70, grigio e barrato se è scaduto."},
+            {"Numero e freccia", "L'ultima glicemia che AAPS ha usato e la sua tendenza. Il numero è giallo sopra 140, viola sopra 180, rosso sotto 70, grigio e barrato se è scaduto."},
             {"+4 e ore 16:12", "La variazione rispetto a 5 minuti prima e l'ora della lettura."},
             {"Vale fino alle", "Undici minuti dopo la lettura. Se l'orologio segna un'ora successiva il numero non è più attuale: guarda AAPS."},
-            {"Linea della glicemia", "Le ultime ore. Diventa gialla nel punto in cui supera 140 e rossa in quello in cui scende sotto 70. Le due righe sottili sono 70 e 140. Se mancano letture per più di 15 minuti la linea si interrompe."},
+            {"Linea della glicemia", "Le ultime ore. Diventa gialla nel punto in cui supera 140, viola sopra 180 e rossa sotto 70. Le tre righe pallide, sempre visibili, sono 70 (rossa), 140 (gialla) e 180 (viola). Se mancano letture per più di 15 minuti la linea si interrompe."},
             {"Puntini e \"prev.\"", "I 20 minuti successivi secondo il loop di AAPS. Con carboidrati attivi è la curva che li considera, altrimenti quella dei pasti non annunciati, altrimenti quella della sola insulina. È una stima, non una misura."},
             {"IOB", "L'insulina ancora attiva, basale compresa, come la calcola AAPS. L'area blu è il suo andamento: parte da quando l'app ha cominciato a ricevere dati."},
             {"SMB", "L'ultimo microbolo e la sua ora. Le aste arancioni sono tutti gli SMB del periodo, alte in proporzione alla dose."},
             {"Rombo bianco", "Un bolo dato da te, con le unità accanto. \"4+1,5\" sono due boli vicini."},
-            {"Anelli", "Fuori: verde la parte di letture fra 70 e 140, gialla sopra, rossa sotto; la percentuale in basso è la parte verde. In mezzo: IOB rispetto al massimo del grafico. Dentro: l'ultimo SMB rispetto al più grande."},
+
+            {"Le linee sul bordo"},
+            {"Ibrido", "Il tempo gira in senso orario, da in basso a sinistra fino a ora, in basso a destra. Fuori la glicemia, con i puntini della previsione; i cerchi pallidi sono 70, 140 e 180. Dentro la fascia blu dell'IOB con le tacche arancioni degli SMB."},
+            {"Orbita", "Stesso verso. Un raggio per lettura, più lungo se la glicemia è più alta. I puntini interni sono gli SMB."},
+            {"Anelli", "Fuori: verde la parte di letture fra 70 e 140, gialla sopra 140, viola sopra 180, rossa sotto 70; la percentuale in basso è la parte verde. In mezzo: IOB rispetto al fondo scala del grafico. Dentro: l'ultimo SMB rispetto al più grande."},
+            {"Infografico", "In alto a sinistra la glicemia e in alto a destra la previsione, su una scala da 40 a 300 con un pallino sul valore. In basso a sinistra l'IOB, in basso a destra l'ultimo SMB."},
+            {"Strumento", "Scala da 40 a 300: la lancetta bianca è la glicemia, il pallino la previsione."},
+            {"Neon", "Il bordo è solo decorazione."},
 
             {"Quadrante"},
             {"I 15 stili", "Tocca una miniatura: dopo due secondi arriva sull'orologio. L'anteprima mostra data, ora e passi dove li scrive l'orologio."},

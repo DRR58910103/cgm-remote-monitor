@@ -19,7 +19,7 @@ final class StileOrbita extends Stile {
     @Override
     void corpo(Canvas c) {
         Piano raggi = Piano.anello(-143, 143, 166, 231);
-        soglie(c, raggi, 0xFF252A3A);
+        soglie(c, raggi);
         float largo = Math.max(3, Math.min(9, raggi.lungo(0) * 5 * Archivio.MINUTO / (fine - inizio) - 3));
         for (Dati.Punto q : d.letture) {
             if (!dentro(q.t)) continue;
