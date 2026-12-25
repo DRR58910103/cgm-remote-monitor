@@ -128,7 +128,7 @@ final class StileIbrido extends Stile {
         while (i >= 0) {
             Dati.Bolo x = d.boli[i--];
             if (x.smb || !dentro(x.t)) continue;
-            float g = angolo(x.t, fine, ampiezza);
+            float g = angolo(x.t, fine, ampiezza), primo = g;
             String s = Formati.numero(x.u);
             double somma = x.u;
             int quanti = 1;
@@ -137,13 +137,30 @@ final class StileIbrido extends Stile {
                 if (d.boli[i].smb) continue;
                 float k = angolo(d.boli[i].t, fine, ampiezza);
                 if (g - k > 16) break;
+                primo = k;
                 rombo(c, px(k, 181), py(k, 181), 7, BIANCO);
                 somma += d.boli[i].u;
                 s = Formati.dosi(s, d.boli[i].u, somma, ++quanti);
             }
+            if (fine == ESTREMO && ampiezza == 2 * ESTREMO) {
+                doseSulBordo(c, s, g, primo, fine);
+                continue;
+            }
             g = Math.min(g, fine - 15); // la dose non finisce sotto la lancetta
             testo(c, s, px(g, 146), py(g, 146) + 7, 19, b, BIANCO, Paint.Align.CENTER);
         }
+    }
+
+    /** Sul polso le dosi seguono l'arco accanto al rombo: più all'interno coprirebbero la glicemia. */
+    private void doseSulBordo(Canvas c, String s, float ultimo, float primo, float fine) {
+        float w = misura(s, 18, b), mezzo = (float) Math.toDegrees((w / 2 + 14) / 181);
+        float g = ultimo + 2 * mezzo > fine ? primo - mezzo : ultimo + mezzo, x = px(g, 181), y = py(g, 181);
+        c.save();
+        c.rotate(g, x, y);
+        riempi(NERO);
+        riquadro(c, x - w / 2 - 4, y - 10, x + w / 2 + 4, y + 10, 6);
+        testo(c, s, x, y + 6.5f, 18, b, BIANCO, Paint.Align.CENTER);
+        c.restore();
     }
 
     /** Curva IOB sul bordo: fra due misure segue l'arco invece di tagliarlo con una corda. */
