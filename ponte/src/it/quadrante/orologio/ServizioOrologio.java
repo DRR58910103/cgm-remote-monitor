@@ -21,6 +21,7 @@ import java.io.IOException;
 import java.util.ArrayDeque;
 
 import io.github.escosis.hwtfaceswap.protocol.ConnectionRecovery;
+import io.github.escosis.hwtfaceswap.protocol.Core;
 import io.github.escosis.hwtfaceswap.protocol.LinkCapabilities;
 import io.github.escosis.hwtfaceswap.protocol.RebindPolicy;
 import io.github.escosis.hwtfaceswap.store.SafeLog;
@@ -66,7 +67,7 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
     private Guardia guardia;
     private PowerManager.WakeLock sveglia;
     private boolean prova, collegando, inAttesa, cedendo, rinnova, avvisato;
-    private int falliti, interni, rinnovi, turno, numeroNotifica;
+    private int falliti, interni, rinnovi, turno, numeroNotifica, segnali;
     private long inizio;
     private final ArrayDeque<byte[]> daNotificare = new ArrayDeque<>();
     private String inviata = "";
@@ -343,7 +344,7 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
 
     private void collega() {
         collegando = alLavoro = true;
-        interni = 0;
+        interni = segnali = 0;
         inizio = SystemClock.elapsedRealtime();
         mostra("Collegamento all'orologio…");
         // In convivenza Huawei Health ha di sicuro rinnovato l'abbinamento: la chiave salvata non vale più.
@@ -567,6 +568,11 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
     @Override
     public void onPacket(long epoca, int servizio, int comando, byte[] corpo, boolean cifrato) {
         if (servizio == 0x27 || servizio == 0x28) foto.ricevi(servizio, comando, corpo);
+        else if ((servizio == 0x17 || servizio == 0x18) && segnali++ < 12) {
+            // Non è documentato come l'orologio annunci un allenamento: lo si annota per poterlo riconoscere.
+            Diario.scrivi(this, String.format("Segnale allenamento %02X/%02X: %s", servizio, comando,
+                    Core.hex(java.util.Arrays.copyOf(corpo, Math.min(corpo.length, 80)))));
+        }
     }
 
     @Override
