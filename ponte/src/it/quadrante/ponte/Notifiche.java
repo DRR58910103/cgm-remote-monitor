@@ -11,9 +11,10 @@ import android.content.SharedPreferences;
 import it.quadrante.comune.Archivio;
 import it.quadrante.comune.Dati;
 import it.quadrante.comune.Messaggio;
+import it.quadrante.orologio.ServizioOrologio;
 
 /** Notifiche che Huawei Health inoltra all'orologio. Sul telefono sono silenziose. */
-final class Notifiche {
+public final class Notifiche {
 
     private static final String CANALE = "orologio";
 
@@ -23,6 +24,10 @@ final class Notifiche {
         return c.getSharedPreferences("notifiche", Context.MODE_PRIVATE);
     }
 
+    public static int stile(Context c) {
+        return scelte(c).getInt("stile", 0);
+    }
+
     static int cadenza(Context c) {
         return scelte(c).getInt("cadenza", Messaggio.CADENZE[0]);
     }
@@ -30,7 +35,8 @@ final class Notifiche {
     /** Da chiamare a ogni dato ricevuto: decide da sola se è il momento di inviare. */
     static synchronized void valuta(Context c, Dati d) {
         SharedPreferences s = scelte(c);
-        if (!s.getBoolean("attive", true)) return;
+        // Con il quadrante dal vivo Huawei Health è chiusa: nessuno le inoltrerebbe.
+        if (!s.getBoolean("attive", true) || ServizioOrologio.attivo(c)) return;
         if (!Messaggio.daInviare(d, s.getLong("lettura", 0), s.getInt("stato", 0), cadenza(c))) return;
         invia(c, Messaggio.titolo(d), Messaggio.testo(d));
         s.edit().putLong("lettura", d.bgTempo).putInt("stato", Messaggio.stato(d))

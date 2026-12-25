@@ -14,14 +14,14 @@ import org.json.JSONException;
 import it.quadrante.comune.Archivio;
 
 /** Un solo archivio per processo, salvato su file perché MIUI/HyperOS può chiudere l'app. */
-final class Deposito {
+public final class Deposito {
 
     static final String TAG = "PonteQuadrante";
     private static Archivio archivio;
 
     private Deposito() { }
 
-    static synchronized Archivio apri(Context c) {
+    public static synchronized Archivio apri(Context c) {
         if (archivio != null) return archivio;
         archivio = new Archivio();
         File f = file(c);

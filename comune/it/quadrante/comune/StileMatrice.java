@@ -38,7 +38,7 @@ final class StileMatrice extends Stile {
         scritta(c, oraTesto, C, 62, 5.4f, ACCESO);
 
         int colore = stato(ACCESO, 0xFFFF6B6B, 0xFFFFC23D, 0xFF8E897A);
-        glicemia(c, colore);
+        glicemia(c, colore, 117);
         scritta(c, riga(), C, 219, 3, vecchio && !assente ? 0xFFFFC23D : colore);
 
         scritta(c, "IOB " + iobTesto, C - 98, 252, 3, ACCESO);
@@ -47,7 +47,7 @@ final class StileMatrice extends Stile {
         c.drawRect(C - 172, 277, C - 24, 280, p);
         riempi(SMB);
         c.drawRect(C + 24, 277, C + 172, 280, p);
-        grafici(c);
+        grafici(c, 44, 287, 361);
         scritta(c, ore + (ore == 1 ? " ORA" : " ORE"), C, 407, 3, TENUE);
 
         float[] q = pulsanti();
@@ -58,12 +58,23 @@ final class StileMatrice extends Stile {
         disegno(c, q[2], q[3], new int[]{0x20, 0x24, 0x12, 0x0E, 0x3D, 0x45, 0x04}, 3.2f);
     }
 
-    private void glicemia(Canvas c, int colore) {
+    @Override
+    void corpoPolso(Canvas c) {
+        int colore = stato(ACCESO, 0xFFFF6B6B, 0xFFFFC23D, 0xFF8E897A);
+        glicemia(c, colore, 164);
+        scritta(c, rigaPolso(), C, 263, 3, vecchio ? 0xFFFFC23D : colore);
+        scritta(c, validita(), C, 291, 3, IOB);
+        scritta(c, "IOB " + iobTesto, C - 88, 319, 2.7f, ACCESO);
+        scritta(c, "SMB " + smbTesto, C + 88, 319, 2.7f, 0xFFFFA678);
+        grafici(c, 38, 343, 399);
+    }
+
+    private void glicemia(Canvas c, int colore, float y) {
         int lettere = bgTesto.length(), celle = 0;
         for (int i = 0; i < lettere; i++) celle += largo(bgTesto.charAt(i)) + 1;
         float g = d.mmol && !assente && lettere > 3 ? 5.6f : 6.4f;
         float coda = conFreccia() ? 62 : 0;
-        float x = C - ((celle - 1) * 2 * g + coda) / 2, y = 117, x0 = x;
+        float x = C - ((celle - 1) * 2 * g + coda) / 2, x0 = x;
         for (int i = 0; i < lettere; i++) {
             int[] s = segno(bgTesto.charAt(i));
             int da = largo(bgTesto.charAt(i)) == 5 ? 0 : 1;
@@ -84,9 +95,9 @@ final class StileMatrice extends Stile {
         }
     }
 
-    private void grafici(Canvas c) {
-        int n = 44, alti = 9, bassi = 5;
-        float x0 = C - n * G / 2, y0 = 287, y1 = 361;
+    private void grafici(Canvas c, int n, float y0, float y1) {
+        int alti = Math.round((y1 - y0 - 11) / G), bassi = alti > 7 ? 5 : 3;
+        float x0 = C - n * G / 2;
         double[] smb = smbColonne(n);
         double max = 0;
         for (double v : smb) max = Math.max(max, v);

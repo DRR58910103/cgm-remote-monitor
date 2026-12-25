@@ -62,4 +62,30 @@ final class StileBento extends Stile {
         iconaCalcolatore(c, q[0], q[1], 13, BIANCO);
         iconaCorsa(c, q[2], q[3], 14, BIANCO);
     }
+
+    @Override
+    void corpoPolso(Canvas c) {
+        c.save();
+        c.clipPath(tondo);
+        riempi(stato(0xFFBFE5C6, 0xFFFF7D78, 0xFFFFC857, 0xFF41454D));
+        riquadro(c, 4, 162, 462, 288, 22);
+        riempi(0xFF23262B);
+        riquadro(c, 4, 294, 462, 326, 10);
+        riempi(0xFF17365F);
+        riquadro(c, 4, 332, 229, 462, 18);
+        riempi(0xFF4B2410);
+        riquadro(c, 236, 332, 462, 462, 18);
+        c.restore();
+
+        int scritto = vecchio ? 0xFFE3E5EA : 0xFF10151B;
+        glicemiaPolso(c, 247, 102, 380, b, scritto);
+        adatta(c, rigaPolso(), C, 277, 23, 380, a, scritto);
+        adatta(c, validita(), C, 318, 21, 380, b, BIANCO);
+        coppia(c, "IOB", iobTesto, 66, 358, 19, a, b, 0xFFB9D7FA, BIANCO);
+        curva(c, 88, 220, 368, 404, 0xFF7DB8FF, 0xFF2F5C93, 0xFF17365F, 3.5f);
+        rombi(c, 88, 220, 394, b, 18, BIANCO);
+        coppia(c, "SMB", smbTesto, 250, 358, 19, a, b, 0xFFFFCDAE, BIANCO);
+        barre(c, 250, 376, 368, 404, 0xFFFF9B5E, 5);
+        testo(c, "ultime " + (ore == 1 ? "60 min" : ore + " h"), C, 433, 18, a, 0xFFFFFFFF, Paint.Align.CENTER);
+    }
 }

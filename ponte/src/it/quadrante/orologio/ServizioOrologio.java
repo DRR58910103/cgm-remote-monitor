@@ -1,0 +1,429 @@
+package it.quadrante.orologio;
+
+import android.Manifest;
+import android.app.AlarmManager;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.content.pm.ServiceInfo;
+import android.os.IBinder;
+import android.os.PowerManager;
+import android.util.Log;
+
+import java.io.IOException;
+
+import io.github.escosis.hwtfaceswap.protocol.LinkCapabilities;
+import io.github.escosis.hwtfaceswap.store.SafeLog;
+import io.github.escosis.hwtfaceswap.store.SecureStore;
+import io.github.escosis.hwtfaceswap.transport.WatchConnection;
+import it.quadrante.comune.Archivio;
+import it.quadrante.comune.Dati;
+import it.quadrante.comune.Stile;
+import it.quadrante.ponte.Deposito;
+import it.quadrante.ponte.Notifiche;
+import it.quadrante.ponte.PaginaPrincipale;
+
+/**
+ * Tiene il collegamento con l'orologio e gli rimanda il quadrante a ogni lettura.
+ * Tutto lo stato è toccato solo dal thread del protocollo ({@link WatchConnection#execute}).
+ */
+public final class ServizioOrologio extends Service implements WatchConnection.Listener {
+
+    private static final String TAG = "PonteQuadrante";
+    private static final String DATO = "dato", PROVA = "prova", FERMA = "ferma", RIABBINA = "riabbina", CODICE = "codice";
+    private static final String CANALE = "vivo", CANALE_AVVISI = "vivo-avvisi";
+    /** Attesa fra un tentativo di collegamento fallito e il successivo, in secondi. */
+    private static final int[] ATTESE = {15, 30, 60, 120, 300};
+    /** AAPS manda glicemia, IOB e boli in messaggi separati: si aspetta che arrivino tutti. */
+    private static final long ASSESTAMENTO = 8_000;
+
+    // Lette dalla pagina principale
+    public static volatile String stato = "";
+    public static volatile String problema = "";
+    public static volatile boolean chiedeCodice, chiedeRiabbina;
+
+    private WatchConnection filo;
+    private SafeLog registro;
+    private InvioFoto foto;
+    private PowerManager.WakeLock sveglia;
+    private boolean prova, collegando, inAttesa;
+    private int falliti, inviiFalliti, turno;
+    private String inviata = "";
+
+    // ---- comandi ----
+
+    public static SharedPreferences scelte(Context c) {
+        return c.getSharedPreferences("orologio", Context.MODE_PRIVATE);
+    }
+
+    public static boolean attivo(Context c) {
+        return scelte(c).getBoolean("attivo", false);
+    }
+
+    public static boolean consentito(Context c) {
+        return c.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    /** Da chiamare a ogni dato di AAPS. */
+    public static void dato(Context c) {
+        if (attivo(c)) avvia(c, DATO, null);
+    }
+
+    public static void prova(Context c) {
+        avvia(c, PROVA, null);
+    }
+
+    public static void attiva(Context c, boolean si) {
+        scelte(c).edit().putBoolean("attivo", si).apply();
+        avvia(c, si ? DATO : FERMA, null);
+    }
+
+    public static void riabbina(Context c) {
+        avvia(c, RIABBINA, null);
+    }
+
+    public static void codice(Context c, String testo) {
+        avvia(c, CODICE, testo);
+    }
+
+    private static void avvia(Context c, String azione, String testo) {
+        if (!consentito(c) || scelte(c).getString("mac", "").isEmpty()) return;
+        try {
+            c.startForegroundService(new Intent(c, ServizioOrologio.class).setAction(azione).putExtra("testo", testo));
+        } catch (IllegalStateException | SecurityException e) {
+            // Succede in secondo piano se la batteria non è "senza restrizioni".
+            problema = "Android ha bloccato l'avvio: togli le restrizioni batteria";
+            Log.w(TAG, "Servizio non avviato", e);
+        }
+    }
+
+    // ---- ciclo di vita ----
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        registro = new SafeLog(this);
+        filo = new WatchConnection(this, new SecureStore(this), registro);
+        filo.setListener(this);
+        foto = new InvioFoto(new InvioFoto.Filo() {
+            @Override
+            public void controllo(int servizio, int comando, byte[] corpo) throws IOException {
+                filo.sendControl(servizio, comando, corpo);
+            }
+
+            @Override
+            public void pezzo(byte[] corpo, boolean cifrato) throws IOException {
+                filo.sendFile(0x06, corpo, cifrato);
+            }
+
+            @Override
+            public void dopo(Runnable r, long ms) {
+                filo.delay(r, ms);
+            }
+        });
+        sveglia = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ponte:orologio");
+        sveglia.setReferenceCounted(false);
+    }
+
+    @Override
+    public int onStartCommand(Intent i, int flags, int id) {
+        try {
+            startForeground(2, notifica(stato.isEmpty() ? "Avvio" : stato), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);
+        } catch (IllegalStateException | SecurityException e) {
+            // Riavvio in secondo piano senza esenzione batteria, o permesso Bluetooth revocato: riproverà al prossimo dato.
+            Log.w(TAG, "Servizio non avviabile ora", e);
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+        sveglia.acquire(120_000);
+        String azione = i == null || i.getAction() == null ? DATO : i.getAction();
+        String testo = i == null ? null : i.getStringExtra("testo");
+        filo.execute(() -> esegui(azione, testo));
+        return START_STICKY;
+    }
+
+    @Override
+    public void onDestroy() {
+        filo.termina();
+        if (sveglia.isHeld()) sveglia.release();
+        super.onDestroy();
+    }
+
+    @Override
+    public IBinder onBind(Intent i) {
+        return null;
+    }
+
+    private void esegui(String azione, String testo) {
+        switch (azione) {
+            case FERMA:
+                spegni("Quadrante dal vivo disattivato");
+                break;
+            case PROVA:
+                prova = true;
+                falliti = inviiFalliti = 0;
+                problema = "";
+                avanza();
+                break;
+            case CODICE:
+                filo.submitPin(filo.epoch(), testo);
+                break;
+            case RIABBINA:
+                chiedeRiabbina = false;
+                problema = "";
+                prova = true;
+                falliti = 0;
+                filo.rebind(mac(), false);
+                break;
+            default:
+                if (!filo.ready()) {
+                    avanza();
+                } else if (!inAttesa) {
+                    inAttesa = true;
+                    filo.delay(() -> {
+                        inAttesa = false;
+                        avanza();
+                    }, ASSESTAMENTO);
+                }
+                break;
+        }
+    }
+
+    /** Fa il passo successivo possibile: collegarsi, inviare o programmare la scadenza. */
+    private void avanza() {
+        if (!attivo(this) && !prova) {
+            spegni(stato);
+            return;
+        }
+        if (chiedeRiabbina || chiedeCodice) return;
+        if (!filo.ready()) {
+            if (!collegando) {
+                collegando = true;
+                filo.connect(mac(), false, null);
+            }
+            return;
+        }
+        if (foto.occupato()) return; // a fine invio si ripassa di qui
+        long adesso = System.currentTimeMillis();
+        Dati d = Deposito.apri(this).istantanea(adesso);
+        int stile = Notifiche.stile(this);
+        String firma = Quadro.firma(d, stile, adesso);
+        if (!prova && firma.equals(inviata)) {
+            programmaScadenza(d, adesso);
+            return;
+        }
+        mostra("Invio del quadrante…");
+        foto.invia(new Quadro(this, stile, d, adesso), (riuscito, messaggio) -> {
+            if (riuscito) inviato(firma, d);
+            else nonInviato(messaggio);
+        });
+    }
+
+    /** Un solo tentativo programmato alla volta: il più recente sostituisce i precedenti. */
+    private void riprova(long ms) {
+        int mio = ++turno;
+        filo.delay(() -> {
+            if (mio == turno) avanza();
+        }, ms);
+    }
+
+    private void inviato(String firma, Dati d) {
+        inviata = firma;
+        inviiFalliti = 0;
+        problema = "";
+        long adesso = System.currentTimeMillis();
+        scelte(this).edit().putLong("inviata", adesso).apply();
+        mostra("Quadrante aggiornato alle " + android.text.format.DateFormat.format("HH:mm", adesso));
+        Log.i(TAG, "Quadrante inviato: " + firma);
+        prova = false;
+        if (attivo(this)) avanza();
+        else spegni("Prova inviata alle " + android.text.format.DateFormat.format("HH:mm", adesso));
+    }
+
+    private void nonInviato(String messaggio) {
+        problema = messaggio;
+        registro.record("FOTO_NON_INVIATA", messaggio);
+        Log.w(TAG, "Quadrante non inviato: " + messaggio);
+        if (messaggio.startsWith("Spazio") || messaggio.startsWith("Troppi")) {
+            // Insistere riempirebbe la memoria dell'orologio.
+            scelte(this).edit().putBoolean("attivo", false).apply();
+            avvisa(messaggio + ". Quadrante dal vivo sospeso.");
+            spegni("Sospeso");
+        } else if (++inviiFalliti >= 3 && prova && !attivo(this)) {
+            spegni("Prova non riuscita");
+        } else if (filo.ready()) {
+            mostra("Invio non riuscito, riprovo");
+            riprova(inviiFalliti < 3 ? 15_000 : 5 * Archivio.MINUTO);
+        }
+    }
+
+    /** Alla scadenza della lettura l'immagine al polso va barrata anche se non arrivano altri dati. */
+    private void programmaScadenza(Dati d, long adesso) {
+        PendingIntent p = PendingIntent.getForegroundService(this, 3,
+                new Intent(this, ServizioOrologio.class).setAction(DATO), PendingIntent.FLAG_IMMUTABLE);
+        AlarmManager a = getSystemService(AlarmManager.class);
+        long quando = d.bgTempo + Stile.SCADENZA + 1_000;
+        if (quando > adesso) a.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, quando, p);
+        else a.cancel(p);
+        if (sveglia.isHeld()) sveglia.release();
+    }
+
+    private void spegni(String messaggio) {
+        prova = collegando = chiedeCodice = chiedeRiabbina = false;
+        inviata = "";
+        stato = messaggio;
+        filo.disconnect();
+        stopSelf();
+    }
+
+    private String mac() {
+        return scelte(this).getString("mac", "");
+    }
+
+    // ---- collegamento ----
+
+    @Override
+    public void onConnection(String codice, String dettaglio, boolean pronto, boolean inCorso, int riabbinamenti, long epoca) {
+        collegando = inCorso;
+        switch (codice) {
+            case "IDLE":
+                return;
+            case "AGREEMENT_CONFIRM":
+                // Dichiarerebbe all'orologio l'accettazione di condizioni Huawei: non spetta all'app.
+                filo.respondAgreements(epoca, false);
+                return;
+            case "CONNECTING":
+            case "SYSTEM_PAIRING":
+                mostra("Collegamento all'orologio…");
+                return;
+            case "PIN_INPUT":
+            case "REBIND_CONFIRM":
+                return;
+            case "FAILED":
+                fallito(dettaglio);
+                return;
+            default:
+                if (!pronto) mostra("Collegato, controllo le chiavi…");
+        }
+    }
+
+    private void fallito(String codice) {
+        problema = spiega(codice);
+        chiedeCodice = false;
+        Log.w(TAG, "Collegamento fallito: " + codice);
+        if (!attivo(this) && !prova) return;
+        if (!attivo(this) && falliti >= 2) {
+            spegni("Prova non riuscita");
+            return;
+        }
+        int attesa = ATTESE[Math.min(falliti++, ATTESE.length - 1)];
+        mostra("Orologio non collegato, riprovo");
+        riprova(attesa * 1000L);
+    }
+
+    @Override
+    public void onReady(long epoca, LinkCapabilities c) {
+        collegando = false;
+        falliti = 0;
+        problema = "";
+        registro.record("GALLERIA", "leggi=" + c.hasCommand(0x27, 8) + " scrivi=" + c.hasCommand(0x27, 9));
+        // Mentre il collegamento mancava, Huawei Health può aver cambiato quadrante o foto.
+        inviata = "";
+        avanza();
+    }
+
+    @Override
+    public void onPacket(long epoca, int servizio, int comando, byte[] corpo, boolean cifrato) {
+        if (servizio == 0x27 || servizio == 0x28) foto.ricevi(servizio, comando, corpo);
+    }
+
+    @Override
+    public boolean expectsClassicWatchfacePacket(long epoca, int servizio, int comando) {
+        return true;
+    }
+
+    @Override
+    public void onClosed(long epoca, String motivo) {
+        foto.interrotto("Collegamento interrotto");
+    }
+
+    @Override
+    public void onPin(boolean serve, String messaggio) {
+        chiedeCodice = serve;
+        if (serve) avvisa("Scrivi nell'app il codice mostrato dall'orologio");
+    }
+
+    @Override
+    public void onRebind(String messaggio) {
+        chiedeRiabbina = true;
+        collegando = false;
+        avvisa("L'orologio chiede un nuovo abbinamento: apri l'app");
+    }
+
+    private static String spiega(String codice) {
+        if (codice.startsWith("BLUETOOTH_DISABLED")) return "Il Bluetooth del telefono è spento";
+        if (codice.startsWith("BLUETOOTH_PERMISSION")) return "Manca il permesso Bluetooth";
+        if (codice.startsWith("RFCOMM_CONNECT") || codice.startsWith("CONNECTION_STAGE_TIMEOUT_CONNECTING"))
+            return "L'orologio non accetta il collegamento: di solito è ancora occupato da Huawei Health, oppure è lontano";
+        if (codice.startsWith("CONNECTION_STAGE_TIMEOUT"))
+            return "L'orologio non risponde: chiudi Huawei Health e riavvia l'orologio (" + codice.substring(25) + ")";
+        if (codice.startsWith("RFCOMM")) return "Collegamento interrotto";
+        if (codice.startsWith("SYSTEM_PAIRING")) return "Abbinamento Bluetooth non completato";
+        return "Collegamento rifiutato (" + codice + ")";
+    }
+
+    // ---- notifiche ----
+
+    private void mostra(String testo) {
+        if (testo.equals(stato)) return;
+        stato = testo;
+        getSystemService(NotificationManager.class).notify(2, notifica(testo));
+    }
+
+    private Notification notifica(String testo) {
+        getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel(CANALE,
+                "Quadrante dal vivo", NotificationManager.IMPORTANCE_LOW));
+        return new Notification.Builder(this, CANALE)
+                .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
+                .setContentTitle("Quadrante dal vivo")
+                .setContentText(testo)
+                .setContentIntent(apri())
+                .setOngoing(true)
+                .build();
+    }
+
+    private void avvisa(String testo) {
+        NotificationManager nm = getSystemService(NotificationManager.class);
+        nm.createNotificationChannel(new NotificationChannel(CANALE_AVVISI,
+                "Quadrante dal vivo: serve il tuo intervento", NotificationManager.IMPORTANCE_HIGH));
+        nm.notify(3, new Notification.Builder(this, CANALE_AVVISI)
+                .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
+                .setContentTitle("Quadrante dal vivo")
+                .setContentText(testo)
+                .setStyle(new Notification.BigTextStyle().bigText(testo))
+                .setContentIntent(apri())
+                .setAutoCancel(true)
+                .build());
+    }
+
+    private PendingIntent apri() {
+        return PendingIntent.getActivity(this, 0, new Intent(this, PaginaPrincipale.class), PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    /** Diario tecnico senza indirizzi, chiavi o glicemie, da condividere se qualcosa non va. */
+    public static String diagnosi(Context c) {
+        try {
+            java.io.File f = new java.io.File(c.getFilesDir(), "diagnostics/connection.log");
+            return "Ponte Quadrante, " + stato + " " + problema + "\n"
+                    + (f.exists() ? new String(java.nio.file.Files.readAllBytes(f.toPath()), "UTF-8") : "nessun collegamento");
+        } catch (IOException e) {
+            return "Diario illeggibile: " + e;
+        }
+    }
+}

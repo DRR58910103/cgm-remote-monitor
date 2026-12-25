@@ -2,9 +2,14 @@ package it.quadrante.comune;
 
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.view.MotionEvent;
 import android.view.View;
+
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
 
 /** Vista usata sia dall'orologio sia dall'anteprima sul telefono. */
 public final class VistaQuadrante extends View {
@@ -25,6 +30,8 @@ public final class VistaQuadrante extends View {
     private long scarto;
     private int finestra;
     private String avviso;
+    private boolean polso;
+    private final Paint pOra = new Paint(Paint.ANTI_ALIAS_FLAG);
     private float dx, dy, toccoX, toccoY;
 
     public VistaQuadrante(Context c) {
@@ -69,6 +76,12 @@ public final class VistaQuadrante extends View {
         invalidate();
     }
 
+    /** Anteprima dell'immagine per l'orologio, con l'ora dove la scriverà lui. */
+    public void polso(boolean si) {
+        polso = si;
+        invalidate();
+    }
+
     public int stile() {
         return indiceStile;
     }
@@ -109,6 +122,15 @@ public final class VistaQuadrante extends View {
     @Override
     protected void onDraw(Canvas c) {
         long ora = System.currentTimeMillis();
+        if (polso) {
+            float lato = Math.min(getWidth(), getHeight());
+            stile.disegnaPolso(c, lato, dati, ora + scarto, Stile.FINESTRE_ORE[finestra]);
+            pOra.setColor(0xFF9AA0AA);
+            pOra.setTextAlign(Paint.Align.CENTER);
+            pOra.setTextSize(lato * .19f);
+            c.drawText(new SimpleDateFormat("HH:mm", Locale.ITALY).format(new Date(ora)), lato / 2, lato * .285f, pOra);
+            return;
+        }
         c.translate(dx, dy);
         stile.disegna(c, Math.min(getWidth(), getHeight()), dati, ora, ora + scarto,
                 Stile.FINESTRE_ORE[finestra], avviso);

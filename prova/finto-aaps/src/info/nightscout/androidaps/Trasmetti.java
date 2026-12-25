@@ -12,7 +12,7 @@ public final class Trasmetti extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         int bg = getIntent().getIntExtra("bg", 118);
-        long ora = System.currentTimeMillis();
+        long ora = System.currentTimeMillis(), eta = getIntent().getIntExtra("eta", 1) * 1000L;
         StringBuilder t = new StringBuilder("[");
         for (int i = 1; i <= 30; i++) {
             if (i > 1) t.append(',');
@@ -24,7 +24,7 @@ public final class Trasmetti extends Activity {
         manda(new Intent("info.nightscout.client.NEW_FOOD").putExtra("treatments", t.append(']').toString()));
         Bundle s = new Bundle();
         s.putDouble("glucoseMgdl", bg);
-        s.putLong("glucoseTimeStamp", ora - 1000);
+        s.putLong("glucoseTimeStamp", ora - eta);
         s.putString("units", "mg/dl");
         s.putString("slopeArrow", bg < 72 ? "SingleDown" : "FortyFiveUp");
         s.putDouble("deltaMgdl", bg < 72 ? -7 : 4);

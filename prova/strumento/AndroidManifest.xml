@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Solo per le prove: gira dentro Ponte Quadrante e le mette davanti un orologio simulato. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="it.quadrante.finto"
+    android:versionCode="1"
+    android:versionName="1">
+
+    <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="34" />
+    <application android:label="Orologio finto" />
+    <instrumentation
+        android:name=".Prova"
+        android:targetPackage="it.quadrante.ponte" />
+</manifest>

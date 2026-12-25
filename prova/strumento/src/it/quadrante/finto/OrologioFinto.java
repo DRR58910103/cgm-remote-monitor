@@ -1,0 +1,345 @@
+package it.quadrante.finto;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+import io.github.escosis.hwtfaceswap.protocol.Core;
+import io.github.escosis.hwtfaceswap.protocol.CryptoSession;
+import io.github.escosis.hwtfaceswap.protocol.FrameCodec;
+import io.github.escosis.hwtfaceswap.protocol.HuaweiCrypto;
+import io.github.escosis.hwtfaceswap.protocol.TlvView;
+import io.github.escosis.hwtfaceswap.transport.LinkChannel;
+
+/**
+ * Orologio simulato: abbinamento con codice, sessione cifrata, quadrante Galleria e ricezione file.
+ * Segue la descrizione del protocollo usata dall'app: dimostra che l'app la rispetta, non che un
+ * GT 3 Pro vero si comporti così.
+ */
+public final class OrologioFinto implements LinkChannel {
+
+    /** Quello che l'orologio ricorda fra un collegamento e l'altro, e come si comporta. */
+    public static final class Memoria {
+        public final List<byte[]> immagini = Collections.synchronizedList(new ArrayList<>());
+        public final List<String> anomalie = Collections.synchronizedList(new ArrayList<>());
+        public volatile int collegamenti, tipoImmagine = 2, opzione = -1, erroreFile, unita = 3000, finestra = 40_000;
+        /** L'orologio vuole il file prima di confermare la nuova foto. */
+        public volatile boolean chiedePrima;
+        /** Dopo il .bin chiede anche la copia PNG. */
+        public volatile boolean chiedePng;
+        /** Cade una volta a metà del prossimo file. */
+        public volatile boolean cadeAMeta;
+        public volatile boolean senzaCifratura;
+        public volatile String fotoAttuale = "vecchia.png";
+        public volatile OrologioFinto attuale;
+    }
+
+    private final Memoria m;
+    private final long epoca;
+    private final Listener l;
+    private final ExecutorService filo = Executors.newSingleThreadExecutor();
+    private final FrameCodec.Decoder arrivo = new FrameCodec.Decoder();
+    private final SecureRandom caso = new SecureRandom();
+    private final byte[] nonce = new byte[16];
+    private final byte[] codice = "482913".getBytes(StandardCharsets.US_ASCII);
+    private byte[] chiaveScambio;
+    private CryptoSession sessione;
+    private volatile boolean chiuso;
+
+    private String nome;
+    private byte[] file, impronta;
+    private int ricevuti, fineFinestra, sequenza;
+    private boolean secondaCopia;
+
+    public OrologioFinto(Memoria m, long epoca, Listener l) {
+        this.m = m;
+        this.epoca = epoca;
+        this.l = l;
+        caso.nextBytes(nonce);
+    }
+
+    @Override
+    public void connect() {
+        m.collegamenti++;
+        m.attuale = this;
+        filo.execute(() -> l.onOpen(epoca, "HUAWEI WATCH GT 3 Pro-F1A"));
+    }
+
+    @Override
+    public void send(List<byte[]> pacchetti, int mtu, int intervallo) throws IOException {
+        if (chiuso) throw new IOException("TRANSPORT_CLOSED");
+        List<byte[]> copia = new ArrayList<>(pacchetti);
+        filo.execute(() -> {
+            for (byte[] b : copia) {
+                if (chiuso) return;
+                try {
+                    int errori = arrivo.errors();
+                    for (FrameCodec.Packet p : arrivo.receive(b, System.currentTimeMillis())) tratta(p.service, p.command, p.body());
+                    if (arrivo.errors() != errori) m.anomalie.add("pacchetto rovinato: " + arrivo.lastError());
+                } catch (Exception e) {
+                    m.anomalie.add("messaggio non valido: " + e);
+                }
+            }
+        });
+    }
+
+    @Override
+    public void close() {
+        chiuso = true;
+        filo.shutdown();
+    }
+
+    public void cade() {
+        if (chiuso) return;
+        chiuso = true;
+        l.onFailure(epoca, "RFCOMM_EOF phase=READ");
+    }
+
+    // ---- messaggi ----
+
+    private void tratta(int s, int c, byte[] corpo) throws Exception {
+        if (s == 0x28 && c == 0x06 && m.senzaCifratura) {
+            pezzo(corpo);
+            return;
+        }
+        if (sessione != null) {
+            if (!CryptoSession.wrapped(corpo)) {
+                m.anomalie.add(String.format("messaggio in chiaro %02X/%02X", s, c));
+                return;
+            }
+            corpo = sessione.open(corpo);
+        }
+        if (s == 0x28 && c == 0x06) {
+            pezzo(corpo);
+            return;
+        }
+        List<TlvView.Part> f = TlvView.decode(corpo);
+        if (s == 0x01) base(c, f);
+        else if (s == 0x27) quadranti(c, f);
+        else if (s == 0x28) file(c, f);
+        else if (s == 0x1A) m.anomalie.add("inviato un ID account");
+        else rispondi(s, c, ok());
+    }
+
+    private void base(int c, List<TlvView.Part> f) throws Exception {
+        switch (c) {
+            case 0x01:
+                rispondi(1, c, unisci(tlv(1, 1), tlv(2, due(4096)), tlv(3, due(990)), tlv(4, due(0)),
+                        tlv(5, unisci(due(3), nonce)), tlv(7, 1), tlv(8, 1), tlv(9, 0), tlv(0x0C, 1)));
+                break;
+            case 0x16:
+                rispondi(1, c, tlv(1, 1));
+                break;
+            case 0x33:
+                rispondi(1, c, unisci(tlv(1, 0), tlv(2, 1)));
+                break;
+            case 0x2C:
+                byte[] iv = new byte[16];
+                caso.nextBytes(iv);
+                rispondi(1, c, unisci(tlv(1, HuaweiCrypto.aesGcmEncrypt(HuaweiCrypto.pinMagic(3), iv, codice, null)), tlv(2, iv)));
+                break;
+            case 0x13:
+                byte[] v = valore(f, 2), n = unisci(nonce, Arrays.copyOfRange(v, 2, 18));
+                byte[] p = HuaweiCrypto.pinBase(codice), k = HuaweiCrypto.pinMagic(3), radice = new byte[16];
+                for (int i = 0; i < 16; i++) radice[i] = (byte) (p[i] ^ k[i]);
+                byte[] a = deriva(unisci(radice, new byte[]{1, 0}), n), b = deriva(unisci(radice, new byte[]{1, 16}), n);
+                if (!Arrays.equals(valore(f, 1), HuaweiCrypto.hmac(a, n))) throw new IOException("prova del codice errata");
+                chiaveScambio = Arrays.copyOf(a, 16);
+                rispondi(1, c, tlv(1, HuaweiCrypto.hmac(b, n)));
+                break;
+            case 0x0F:
+                rispondi(1, c, unisci(tlv(1, 0), tlv(9, quattro(7))));
+                break;
+            case 0x0E:
+                byte[] chiave = HuaweiCrypto.aesGcmDecrypt(chiaveScambio, valore(f, 7), valore(f, 6), null);
+                rispondi(1, c, ok());
+                sessione = new CryptoSession(chiave, 1, 1, 100, caso);
+                break;
+            case 0x02:
+                byte[] si = new byte[valore(f, 1).length];
+                Arrays.fill(si, (byte) 1);
+                rispondi(1, c, tlv(2, si));
+                break;
+            case 0x03:
+                ByteArrayOutputStream r = new ByteArrayOutputStream();
+                int servizio = 0;
+                for (TlvView.Part q : TlvView.decode(valore(f, 0x81))) {
+                    if (q.tag == 2) servizio = q.value[0];
+                    if (q.tag != 3) continue;
+                    byte[] tutti = new byte[q.value.length];
+                    Arrays.fill(tutti, (byte) 1);
+                    r.write(tlv(2, servizio));
+                    r.write(tlv(4, tutti));
+                }
+                rispondi(1, c, tlv(0x81, r.toByteArray()));
+                break;
+            case 0x37:
+                byte[] bit = new byte[32];
+                Arrays.fill(bit, (byte) 0xFF);
+                rispondi(1, c, tlv(1, bit));
+                break;
+            case 0x07:
+                rispondi(1, c, unisci(tlv(7, "4.0.0.120(C00M08)".getBytes()), tlv(9, "ABC123".getBytes()), tlv(0x0A, "FRG-B19".getBytes())));
+                break;
+            case 0x30:
+                m.anomalie.add("accettate condizioni a nome dell'utente");
+                break;
+            default:
+                rispondi(1, c, ok());
+        }
+    }
+
+    private void quadranti(int c, List<TlvView.Part> f) throws Exception {
+        if (c == 0x08) {
+            byte[] foto = unisci(tlv(6, 0), tlv(7, m.fotoAttuale.getBytes()), tlv(0x0C, 2), tlv(0x0D, 0), tlv(0x0E, 3),
+                    tlv(0x0F, "#FFFFFF".getBytes()), tlv(0x10, "#000000".getBytes()), tlv(0x29, 1));
+            byte[] r = unisci(tlv(1, 1), tlv(3, m.tipoImmagine), tlv(0x84, tlv(0x85, foto)), tlv(8, 1), tlv(9, 6), tlv(0x0A, 8));
+            rispondi(0x27, c, m.opzione < 0 ? r : unisci(r, tlv(0x0B, m.opzione)));
+        } else if (c == 0x09) {
+            List<TlvView.Part> foto = TlvView.decode(valore(TlvView.decode(valore(f, 0x82)), 0x83));
+            nome = new String(valore(foto, 5), StandardCharsets.UTF_8);
+            if (!nome.matches("[0-9]{17}\\.png")) m.anomalie.add("nome foto " + nome);
+            if (valore(foto, 0x0A)[0] != 1) m.anomalie.add("ora non in alto");
+            if (valore(f, 7)[0] == 6) m.anomalie.add("foto senza ora");
+            if (valore(f, 9)[0] != 8 || valore(foto, 0x0C)[0] != 3) m.anomalie.add("impostazioni dell'utente cambiate");
+            secondaCopia = false;
+            if (m.chiedePrima) chiedi(0);
+            rispondi(0x27, c, ok());
+            if (!m.chiedePrima) chiedi(0);
+        } else {
+            m.anomalie.add("comando imprevisto 27/" + c);
+        }
+    }
+
+    private void chiedi(int risorsa) throws IOException {
+        rispondi(0x28, 1, unisci(tlv(1, nome.getBytes()), tlv(2, 3), tlv(5, risorsa)));
+    }
+
+    private void file(int c, List<TlvView.Part> f) throws Exception {
+        switch (c) {
+            case 0x01:
+                if (!Arrays.equals(valore(f, 0x7F), quattro(100000))) m.anomalie.add("file rifiutato dal telefono");
+                break;
+            case 0x02:
+                if (!nome.equals(new String(valore(f, 1)))) m.anomalie.add("nome del file diverso");
+                if (valore(f, 3)[0] != 3) m.anomalie.add("tipo di file " + valore(f, 3)[0]);
+                if (m.erroreFile != 0) {
+                    rispondi(0x28, 2, tlv(0x7F, quattro(m.erroreFile)));
+                    break;
+                }
+                file = new byte[(int) Core.number(valore(f, 2))];
+                ricevuti = 0;
+                rispondi(0x28, 2, ok());
+                rispondi(0x28, 3, tlv(1, 9));
+                break;
+            case 0x03:
+                impronta = valore(f, 3);
+                byte[] r = unisci(tlv(1, 9), tlv(5, due(m.unita)));
+                rispondi(0x28, 4, m.senzaCifratura ? unisci(r, tlv(9, 1)) : r);
+                break;
+            case 0x04:
+                finestra();
+                break;
+            case 0x07:
+                if (!secondaCopia && m.chiedePng) {
+                    secondaCopia = true;
+                    chiedi(1);
+                }
+                break;
+            default:
+                m.anomalie.add("comando imprevisto 28/" + c);
+        }
+    }
+
+    private void finestra() throws IOException {
+        int n = Math.min(m.finestra, file.length - ricevuti);
+        fineFinestra = ricevuti + n;
+        sequenza = 0;
+        rispondi(0x28, 5, unisci(tlv(1, 9), tlv(2, quattro(ricevuti)), tlv(3, quattro(n))));
+    }
+
+    private void pezzo(byte[] b) throws Exception {
+        int da = (int) Core.number(Arrays.copyOfRange(b, 2, 6)), n = b.length - 6;
+        if (b[0] != 9 || (b[1] & 255) != (sequenza++ & 255) || da != ricevuti || n > m.unita || da + n > fineFinestra) {
+            m.anomalie.add("pezzo fuori posto: " + da + " invece di " + ricevuti);
+            return;
+        }
+        System.arraycopy(b, 6, file, da, n);
+        ricevuti += n;
+        if (m.cadeAMeta && ricevuti > file.length / 2) {
+            m.cadeAMeta = false;
+            cade();
+            return;
+        }
+        if (ricevuti < fineFinestra) return;
+        if (ricevuti < file.length) {
+            finestra();
+            return;
+        }
+        if (!Arrays.equals(MessageDigest.getInstance("SHA-256").digest(file), impronta)) m.anomalie.add("impronta diversa");
+        m.immagini.add(file);
+        m.fotoAttuale = nome;
+        rispondi(0x28, 7, unisci(tlv(1, 9), tlv(2, 1)));
+    }
+
+    private void rispondi(int s, int c, byte[] corpo) throws IOException {
+        if (chiuso) return;
+        byte[] b = sessione == null ? corpo : sessione.seal(corpo);
+        ByteArrayOutputStream o = new ByteArrayOutputStream();
+        for (byte[] p : FrameCodec.encode(s, c, b, 400)) o.write(p);
+        byte[] tutto = o.toByteArray();
+        // Consegna a bocconi di misura irregolare, come fa il Bluetooth.
+        for (int i = 0; i < tutto.length; ) {
+            int n = Math.min(1 + caso.nextInt(300), tutto.length - i);
+            l.onBytes(epoca, Arrays.copyOfRange(tutto, i, i + n));
+            i += n;
+        }
+    }
+
+    // ---- utilità ----
+
+    private static byte[] deriva(byte[] chiave, byte[] n) throws Exception {
+        char[] w = Core.hex(chiave).toUpperCase().toCharArray();
+        return javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(new javax.crypto.spec.PBEKeySpec(
+                w, Core.hex(n).toUpperCase().getBytes(StandardCharsets.UTF_8), 1000, 256)).getEncoded();
+    }
+
+    private static byte[] ok() throws IOException {
+        return tlv(0x7F, quattro(100000));
+    }
+
+    private static byte[] tlv(int t, int v) throws IOException {
+        return Core.tlv(t, new byte[]{(byte) v});
+    }
+
+    private static byte[] tlv(int t, byte[] v) throws IOException {
+        return Core.tlv(t, v);
+    }
+
+    private static byte[] due(int v) {
+        return new byte[]{(byte) (v >> 8), (byte) v};
+    }
+
+    private static byte[] quattro(int v) {
+        return new byte[]{(byte) (v >> 24), (byte) (v >> 16), (byte) (v >> 8), (byte) v};
+    }
+
+    private static byte[] valore(List<TlvView.Part> f, int t) {
+        TlvView.Part p = TlvView.first(f, t);
+        return p == null ? new byte[0] : p.value;
+    }
+
+    private static byte[] unisci(byte[]... parti) {
+        ByteArrayOutputStream o = new ByteArrayOutputStream();
+        for (byte[] p : parti) o.write(p, 0, p.length);
+        return o.toByteArray();
+    }
+}

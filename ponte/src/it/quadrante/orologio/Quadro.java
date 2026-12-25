@@ -1,0 +1,47 @@
+package it.quadrante.orologio;
+
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Typeface;
+
+import java.io.ByteArrayOutputStream;
+
+import it.quadrante.comune.Dati;
+import it.quadrante.comune.Stile;
+import it.quadrante.comune.Stili;
+
+/** Disegna il quadrante alla misura dell'orologio, con lo stesso codice dell'anteprima. */
+final class Quadro implements InvioFoto.Immagine {
+
+    static final int LATO = 466, ORE = 3;
+
+    private final Bitmap b;
+
+    Quadro(Context c, int stile, Dati d, long adesso) {
+        b = Bitmap.createBitmap(LATO, LATO, Bitmap.Config.ARGB_8888);
+        Stile s = Stili.crea(stile, f -> Typeface.createFromAsset(c.getAssets(), f));
+        s.disegnaPolso(new Canvas(b), LATO, d, adesso, ORE);
+    }
+
+    /** Cambia quando sull'orologio andrebbe mostrato altro. */
+    static String firma(Dati d, int stile, long adesso) {
+        boolean vecchio = Double.isNaN(d.bg) || adesso - d.bgTempo > Stile.SCADENZA;
+        long bolo = d.boli.length == 0 ? 0 : d.boli[d.boli.length - 1].t;
+        return stile + "|" + d.bgTempo + "|" + vecchio + (vecchio ? "" : "|" + bolo);
+    }
+
+    @Override
+    public byte[] bin(int formato) {
+        int[] px = new int[LATO * LATO];
+        b.getPixels(px, 0, LATO, 0, 0, LATO, LATO);
+        return InvioFoto.codifica(px, LATO, LATO, formato);
+    }
+
+    @Override
+    public byte[] png() {
+        ByteArrayOutputStream o = new ByteArrayOutputStream();
+        b.compress(Bitmap.CompressFormat.PNG, 100, o);
+        return o.toByteArray();
+    }
+}

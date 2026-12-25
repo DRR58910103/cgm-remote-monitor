@@ -23,6 +23,8 @@ public abstract class Stile {
     public static final float LATO = 466f;
     /** Oltre questa età la glicemia non è più attuale: viene ingrigita e barrata. */
     public static final long SCADENZA = 11 * Archivio.MINUTO;
+    /** Nella versione per l'orologio, altezza sotto la quale inizia il nostro disegno. */
+    public static final float SOTTO_ORA = 158;
     /** Finestre del grafico selezionabili con un tocco. */
     public static final int[] FINESTRE_ORE = {3, 6, 1};
 
@@ -61,11 +63,36 @@ public abstract class Stile {
     abstract void corpo(Canvas c);
 
     /**
+     * Versione da caricare sull'orologio come immagine: niente pulsanti, colori piatti (il file resta
+     * piccolo) e spazio libero in alto, fino a {@link #SOTTO_ORA}, dove l'orologio scrive l'ora.
+     */
+    abstract void corpoPolso(Canvas c);
+
+    /**
      * @param ora     ora da mostrare (orologio del dispositivo)
      * @param adesso  ora con cui calcolare l'età dei dati (orologio del telefono)
      * @param avviso  riga di stato quando la glicemia manca, oppure null
      */
     public final void disegna(Canvas c, float lato, Dati dati, long ora, long adesso, int ore, String avviso) {
+        prepara(dati, ora, adesso, ore, avviso);
+        c.drawColor(NERO);
+        c.save();
+        c.scale(lato / LATO, lato / LATO);
+        corpo(c);
+        c.restore();
+    }
+
+    /** Immagine per l'orologio. Non cambia finché non ne arriva un'altra: solo orari, mai "minuti fa". */
+    public final void disegnaPolso(Canvas c, float lato, Dati dati, long adesso, int ore) {
+        prepara(dati, adesso, adesso, ore, null);
+        c.drawColor(NERO);
+        c.save();
+        c.scale(lato / LATO, lato / LATO);
+        corpoPolso(c);
+        c.restore();
+    }
+
+    private void prepara(Dati dati, long ora, long adesso, int ore, String avviso) {
         this.d = dati;
         this.ora = ora;
         this.adesso = adesso;
@@ -100,12 +127,27 @@ public abstract class Stile {
             smbQuando = Formati.durata(adesso - b.t);
             if (dentro(b.t)) smbMax = Math.max(smbMax, b.u);
         }
+    }
 
-        c.drawColor(NERO);
-        c.save();
-        c.scale(lato / LATO, lato / LATO);
-        corpo(c);
-        c.restore();
+    /** Come {@link #glicemia}, ma in mmol/L alza un poco il numero: la virgola scende sotto la riga. */
+    final void glicemiaPolso(Canvas c, float base, float corpo, float largo, Typeface f, int colore) {
+        glicemia(c, C, d.mmol ? base - 8 : base, d.mmol ? corpo * .88f : corpo, largo, f, colore);
+    }
+
+    /** Orologio: stato, delta e ora della lettura. */
+    final String rigaPolso() {
+        if (assente) return "nessun dato";
+        String quando = fOra.format(new Date(d.bgTempo));
+        if (vecchio) return "scaduta, era delle " + quando;
+        String s = bassa ? "BASSA  " : alta ? "ALTA  " : "";
+        if (!Double.isNaN(d.delta)) s += Formati.variazione(d.delta, d.mmol) + "   ";
+        return s + "ore " + quando;
+    }
+
+    /** Orologio: fino a quando fidarsi del numero, da confrontare con l'ora mostrata sopra. */
+    final String validita() {
+        if (assente) return "apri AAPS sul telefono";
+        return vecchio ? "in attesa di dati" : "vale fino alle " + fOra.format(new Date(d.bgTempo + SCADENZA));
     }
 
     // ---- dati ----

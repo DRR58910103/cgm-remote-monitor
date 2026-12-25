@@ -1,19 +1,39 @@
 # Ponte Quadrante per Huawei Watch GT 3 Pro
 
-Porta al polso glicemia, freccia, delta, IOB e ultimo SMB come notifiche inoltrate da Huawei Health, e
-mostra sul telefono il quadrante completo in cinque stili. Percorso: BYODA, AAPS, Ponte Quadrante, Huawei
-Health, orologio. L'app non ha il permesso di rete.
+Mostra sul quadrante dell'orologio glicemia, freccia, delta, IOB e SMB con i loro grafici, in cinque stili.
+Percorso: BYODA, AAPS, Ponte Quadrante, Bluetooth, orologio. L'app non ha il permesso di rete.
 
-Il Watch GT 3 Pro non esegue app Android e i suoi quadranti accettano solo dati di sistema: per questo i
-grafici restano sul telefono.
+Il GT 3 Pro non esegue app Android e i suoi quadranti leggono solo dati di sistema. L'app disegna quindi il
+quadrante sul telefono e, a ogni lettura, sostituisce la foto del quadrante **Galleria**; l'ora la scrive
+l'orologio. Il protocollo non è documentato da Huawei e usarlo esclude Huawei Health finché l'app è collegata.
 
-1. Installa `Ponte-Quadrante.apk`, concedi le notifiche, togli le restrizioni batteria e, su Xiaomi o Poco,
-   attiva Avvio automatico.
+L'immagine non può scadere da sola se il telefono si allontana: riporta sempre l'ora della lettura e
+"vale fino alle", da confrontare con l'ora. Non sostituisce gli allarmi di AAPS e BYODA e non va usata per
+decidere le dosi.
+
+## Uso
+
+1. Installa `Ponte-Quadrante.apk` e concedi i permessi; su Xiaomi o Poco attiva Avvio automatico.
 2. In AAPS 4.x, Configurazione, Sincronizzazione: attiva *App companion esterne* e *xDrip+*; nella scheda
    xDrip+ lancia *Sincronizzazione completa*.
-3. In Huawei Health, nelle notifiche del tuo orologio, attiva Ponte Quadrante e usa il pulsante di prova.
+3. Nell'app scegli l'orologio, termina Huawei Health, tocca *Prova il quadrante*. Sull'orologio scegli Galleria.
+4. Se la prova è arrivata, *Attiva il quadrante dal vivo*.
 
-Una notifica arrivata al polso non si aggiorna: controlla sempre l'ora della lettura. Non sostituisce gli
-allarmi di AAPS e BYODA e non va usata per decidere le dosi.
+Per tornare a Huawei Health basta disattivare il quadrante dal vivo e riaprirla.
 
-GitHub compila a ogni caricamento nel ramo `quadrante` e mette l'APK nel ramo `quadrante-apk`.
+## Prove
+
+GitHub compila a ogni caricamento nel ramo `quadrante`, prova l'app su un emulatore Android 15 contro un
+orologio simulato (`prova/strumento`) e mette APK, registri e schermate nel ramo `quadrante-apk`.
+L'orologio simulato segue la stessa descrizione del protocollo usata dall'app: non è la prova che un
+GT 3 Pro vero si comporti così.
+
+## Licenze
+
+L'app è distribuita con licenza AGPL-3.0 (`LICENZA.txt`).
+
+- Quadrante Galleria: comandi e formato dell'immagine da
+  [HuaSideload](https://github.com/burak4arslan/huawei-watch-sideload-ios), AGPL-3.0, provato dall'autore su GT 3 SE.
+- `collegamento/`: collegamento Bluetooth da [WristMirror](https://github.com/Escosis/WristMirror),
+  Apache-2.0 (`collegamento/LICENZA-WristMirror.txt`), con modifiche segnalate da "Ponte Quadrante" nel codice.
+- Caratteri in `comune/assets`: SIL Open Font License.
