@@ -35,6 +35,7 @@ final class Spiegazioni {
             {"Quadrante"},
             {"I 15 stili", "Tocca una miniatura: dopo due secondi arriva sull'orologio. Dall'orologio non si cambia niente."},
             {"Passi in grande", "Se li vedi scritti due volte l'orologio non ha accettato di togliere i suoi: spegni questa voce."},
+            {"Posizione e aspetto dell'ora", "L'ora la scrive l'orologio, non l'app. I quadranti lasciano libero lo spazio in basso: cambia queste voci solo se l'ora finisce altrove."},
             {"Foto nella Galleria dell'orologio", "L'orologio non sostituisce il quadrante: ne aggiunge uno a ogni invio, fino a 20, e toccandolo mostra quelli vecchi. Con il tuo sì l'app lascia solo quello attuale e rilegge l'elenco per controllare."},
             {"Ore del grafico", "Quanto passato mostrano i grafici: 1, 3 o 6 ore."},
             {"Soglie e colori", "Tre soglie e quattro colori, uno per fascia. Cambiano solo il quadrante e il ritmo degli aggiornamenti: soglie, target e allarmi di AAPS restano come sono."},
@@ -57,7 +58,7 @@ final class Spiegazioni {
             {"Riconosci quando la apro", "Con questo permesso l'app non interrompe Huawei Health mentre la stai usando."},
 
             {"Avvisi"},
-            {"Avvisi di glicemia", "Una notifica silenziosa che Huawei Health porta al polso quando esci dalle soglie impostate in AAPS o ci rientri. Non sostituisce gli allarmi di AAPS e di BYODA."},
+            {"Avvisi di glicemia", "Una notifica che arriva al polso direttamente dall'app e, se la inoltra, anche da Huawei Health: può quindi arrivare doppia. Parte quando esci dalle soglie impostate in AAPS o ci rientri. Non sostituisce gli allarmi di AAPS e di BYODA."},
             {"Glicemia nel calendario", "Scrive l'ultima glicemia in un evento del telefono, per le app che portano il calendario sull'orologio. Le app che leggono il calendario la vedranno."},
 
             {"Registro"},

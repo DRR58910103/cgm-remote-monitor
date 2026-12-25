@@ -65,11 +65,17 @@ public final class Notifiche {
         if (!Messaggio.daInviare(d, prima, s.getInt("stato", 0), vivo ? -1 : cadenza(c))) return;
         if (vivo && prima == 0 && Messaggio.stato(d) == 0) return;
         invia(c, Messaggio.titolo(d), Messaggio.testo(d));
-        // Se Huawei Health è scollegata non può inoltrarla: la manda direttamente l'app.
-        if (ServizioOrologio.esclusivo(c))
+        // Huawei Health non la inoltra sempre: finché si aggiorna il quadrante la manda anche l'app. Meglio due che nessuna.
+        if (vivo)
             ServizioOrologio.notifica(c, Messaggio.titolo(d), "Ponte Quadrante", Messaggio.testo(d), c.getPackageName());
         s.edit().putLong("lettura", d.bgTempo).putInt("stato", Messaggio.stato(d))
                 .putLong("inviata", d.adesso).apply();
+    }
+
+    /** Due strade, due testi: così si sa quale funziona. */
+    static void prova(Context c) {
+        invia(c, "Prova Huawei Health", "Questa è passata da Huawei Health");
+        ServizioOrologio.notifica(c, "Prova diretta", "Ponte Quadrante", "Questa è arrivata direttamente dall'app", c.getPackageName());
     }
 
     static void invia(Context c, String titolo, String testo) {

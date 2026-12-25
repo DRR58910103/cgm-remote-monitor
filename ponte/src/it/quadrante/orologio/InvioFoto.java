@@ -22,9 +22,10 @@ import io.github.escosis.hwtfaceswap.protocol.TlvView;
  * Sequenza: lettura impostazioni (27/08), annuncio della nuova foto (27/09), richiesta del file da
  * parte dell'orologio (28/01), poi caricamento guidato dall'orologio (28/02…07).
  * Il GT 3 Pro aggiunge la foto a quelle che ha già, fino a 20, e toccandolo mostra le altre: glicemie vecchie.
- * Se però nel comando le impostazioni non sono tutte a zero, la foto nuova sostituisce le altre: così nel registro
- * del 25 dicembre 2026. Rimandare il nome di una foto già presente invece la aggiunge di nuovo: con 20 foto ha
- * superato lo spazio e rovinato le impostazioni dell'ora. Quindi si annunciano solo nomi nuovi, uno per volta.
+ * Con posizione e stile a zero l'annuncio aggiunge la foto e lascia l'ora dov'è; diversi da zero, sostituisce le altre
+ * foto e applica le impostazioni: è la lettura più coerente dei registri e della foto del 25 dicembre 2026. Quindi si
+ * mandano sempre gli stessi valori espliciti, con l'ora in basso. Mai rimandare il nome di una foto già presente: la
+ * aggiunge di nuovo, e con 20 foto ha rovinato le impostazioni.
  * Comandi e formato dell'immagine ricavati da HuaSideload (AGPL-3.0), provato dal suo autore su GT 3 SE;
  * elenco delle foto da joyofit (AGPL-3.0), che descrive Huawei Health con un Watch Fit 4 Pro.
  * Va usato da un solo thread. Non dipende da Android, così è verificabile con un orologio simulato.
@@ -57,11 +58,11 @@ public final class InvioFoto {
     private static final int TIPO_FOTO = 3;
     private static final long PAZIENZA = 45_000, PAZIENZA_PULIZIA = 4_000;
 
-    /**
-     * Modi di restare con un quadrante solo. SINGOLO: basta il dato sotto l'ora diverso da zero. DOPPIO: prima un invio
-     * con tutte le impostazioni diverse da zero, che sostituisce le altre foto, poi la stessa immagine con quelle giuste.
-     */
-    public static final int SINGOLO = 0, DOPPIO = 1, NESSUNO = 2;
+    /** Esito dell'ultimo invio: è rimasto un quadrante solo, oppure l'orologio tiene anche gli altri. */
+    public static final int SINGOLO = 0, NESSUNO = 1;
+    /** Posto dell'ora (1 in alto, 2 in basso, 3 in alto con il dato in basso) e suo aspetto. */
+    public static final int IN_BASSO = 2, STILE = 1;
+    public int posto = IN_BASSO, aspettoOra = STILE;
 
     /** Motivo già scritto per chi legge. */
     private static final class Rifiuto extends IOException {
@@ -81,7 +82,7 @@ public final class InvioFoto {
 
     // Pulizia della Galleria
     private List<String> elenco = new ArrayList<>();
-    private boolean pulisci, consegnata, sgombero, sgombrata;
+    private boolean pulisci, consegnata;
     private int modo;
     /** Foto rimaste nella Galleria dopo l'ultimo invio, -1 se l'orologio non l'ha detto. */
     public int inGalleria = -1;
@@ -137,7 +138,7 @@ public final class InvioFoto {
         galleria = "";
         richieste.clear();
         file = null;
-        caricata = consegnata = sgombero = sgombrata = false;
+        caricata = consegnata = false;
         conferma = "";
         try {
             leggi(Fase.LEGGO);
@@ -157,8 +158,7 @@ public final class InvioFoto {
 
     /** L'immagine già consegnata resta un invio riuscito, anche se la pulizia non è arrivata in fondo. */
     private void rinuncia(String motivo) {
-        if (sgombero) modo = NESSUNO; // non si insiste con qualcosa che l'orologio non regge
-        if (!consegnata || sgombero) {
+        if (!consegnata) {
             chiudi(false, motivo);
             return;
         }
@@ -208,8 +208,7 @@ public final class InvioFoto {
             coloreSfondo = valore(f, 0x10);
         }
         galleria = "";
-        boolean nostre = posizione == 1 && stileOra == 1 && valore == 1; // rimaste da uno sgombero interrotto
-        if (nostre || posizione > 9 || stileOra > 9 || valore > NIENTE) {
+        if (posizione > 9 || stileOra > 9 || valore > NIENTE) {
             galleria = "impostazioni " + posizione + "/" + stileOra + "/" + valore + " rimesse a zero, ";
             posizione = stileOra = valore = 0;
         }
@@ -220,7 +219,6 @@ public final class InvioFoto {
         elenco = foto(c);
         galleria += elenco.size() + " foto";
         if (elenco.size() > 1) galleria += " (da " + senzaPng(Collections.min(elenco)) + " a " + senzaPng(Collections.max(elenco)) + ")";
-        sgombero = pulisci && modo == DOPPIO && !elenco.isEmpty();
         annuncia();
     }
 
@@ -234,12 +232,13 @@ public final class InvioFoto {
     /** Annuncia una foto nuova con le impostazioni lette dall'orologio, o con quelle che gli fanno togliere le altre. */
     private void salva() throws IOException {
         byte[] foto = tlv(0x83, unisci(tlv(4, 0), tlv(5, nome.getBytes(StandardCharsets.UTF_8)),
-                tlv(0x0A, 1), // sul GT 3 Pro mette data, ora e dato in basso: vedi Stile.SOPRA_ORA
+                tlv(0x0A, pulisci ? posto : 1),
                 tlv(0x0B, 0), tlv(0x0C, coloreStile), tlv(0x0D, coloreOra), tlv(0x0E, coloreSfondo),
                 tlv(0x29, misuraOra), tlv(0x15, 0), tlv(0x16, 0), tlv(0x17, 0), tlv(0x1C, 0)));
-        int dato = senzaDato ? NIENTE : valore == NIENTE || valore == 0 && pulisci ? PASSI : valore;
-        filo.controllo(QUADRANTI, 0x09, unisci(tlv(1, 1), tlv(0x82, foto), tlv(6, sgombero ? 1 : posizione),
-                tlv(7, sgombero ? 1 : stileOra), tlv(9, sgombero ? 1 : dato), tlv(0x0F, 0), tlv(0x10, 0), tlv(0x1C, 0)));
+        int dato = !pulisci ? valore : senzaDato ? NIENTE : PASSI;
+        filo.controllo(QUADRANTI, 0x09, unisci(tlv(1, 1), tlv(0x82, foto), tlv(6, pulisci ? posto : posizione),
+                tlv(7, pulisci ? aspettoOra : stileOra), tlv(9, dato), tlv(0x0F, 0), tlv(0x10, 0), tlv(0x1C, 0)));
+        galleria += ", mando " + (pulisci ? posto + "/" + aspettoOra : posizione + "/" + stileOra) + "/" + dato;
     }
 
     private static List<String> foto(List<TlvView.Part> c) throws IOException {
@@ -261,22 +260,9 @@ public final class InvioFoto {
     private void conta(List<TlvView.Part> c) throws IOException {
         elenco = foto(c);
         int n = elenco.size();
-        galleria += (sgombero ? ", sgombero: " : ", poi ") + n;
-        if (sgombero) {
-            sgombero = false;
-            sgombrata = n == 1;
-            if (!sgombrata) modo = NESSUNO;
-            annuncia(); // la stessa immagine, con le impostazioni giuste
-            return;
-        }
-        // Dopo uno sgombero le foto possono essere due, ma è la stessa immagine: toccando non cambia niente.
-        inGalleria = sgombrata && n == 2 ? 1 : n;
-        if (inGalleria > 1 && pulisci && modo == SINGOLO) {
-            modo = DOPPIO;
-            sgombero = true;
-            annuncia();
-            return;
-        }
+        galleria += ", poi " + n + " foto e " + numero(c, 8, -1) + "/" + numero(c, 9, -1) + "/" + numero(c, 0x0A, -1);
+        inGalleria = n;
+        modo = pulisci && n > 1 ? NESSUNO : SINGOLO;
         chiudi(true, FATTO);
     }
 

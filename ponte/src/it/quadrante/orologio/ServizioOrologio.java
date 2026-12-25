@@ -73,7 +73,7 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
     private boolean passiPossibili, passiDaChiedere, aspettaPassi;
     private boolean prova, collegando, inAttesa, cedendo, rinnova, avvisato;
     private int falliti, interni, rinnovi, turno, numeroNotifica, segnali;
-    private long inizio;
+    private long inizio, ultimaNotifica;
     private final ArrayDeque<byte[]> daNotificare = new ArrayDeque<>();
     private String inviata = "", aspettoPolso = "";
     /** Dati dell'immagine che è sull'orologio, null se non si sa. */
@@ -177,7 +177,7 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
 
     /** Stile, pagina, ore, soglie e colori: se cambiano l'immagine va rifatta. */
     static String aspetto(Context c) {
-        return Notifiche.aspetto(c).firma();
+        return Notifiche.aspetto(c).firma() + "/" + Galleria.ora(c, true) + "/" + Galleria.ora(c, false);
     }
 
     // ---- ciclo di vita ----
@@ -328,13 +328,14 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
         long fino = prova ? 0 : pausa(this);
         String orario = fino == 0 ? null : DateFormat.format("HH:mm", fino).toString();
         String firma = fino > 0 ? "pausa " + fino : Quadro.firma(d, aspetto, adesso, !insieme(this));
-        boolean invariato = !prova && firma.equals(inviata);
+        if (adesso - ultimaNotifica > 10 * Archivio.MINUTO) daNotificare.clear(); // un avviso vecchio confonde
+        boolean invariato = !prova && daNotificare.isEmpty() && firma.equals(inviata);
         if (invariato && fino > 0) {
             mostra("In pausa fino alle " + orario);
             programma(fino, adesso);
             return;
         }
-        if (!prova && !invariato && fino == 0 && alPolso != null && aspetto.equals(aspettoPolso)) {
+        if (!prova && !invariato && daNotificare.isEmpty() && fino == 0 && alPolso != null && aspetto.equals(aspettoPolso)) {
             String motivo = Ritmo.motivo(d, alPolso, Notifiche.soglie(this), Consumo.ritmo(this), adesso, Calendar.getInstance().get(Calendar.HOUR_OF_DAY), Consumo.carica(this));
             if (motivo == null) {
                 Diario.scrivi(this, "Lettura saltata: glicemia ferma");
@@ -366,6 +367,8 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
         String pausa = fino > 0 ? "in pausa fino alle " + orario : null;
         Quadro q = new Quadro(this, a, d, adesso, pausa);
         foto.senzaDato = !a.passiOrologio;
+        foto.posto = Galleria.ora(this, true);
+        foto.aspettoOra = Galleria.ora(this, false);
         foto.invia(q, Galleria.pulisci(this), Galleria.modo(this), (riuscito, messaggio) -> {
             if (!riuscito) {
                 nonInviato(messaggio);
@@ -566,6 +569,7 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
         if (m == null) return;
         if (daNotificare.size() >= 10) daNotificare.poll();
         daNotificare.add(m);
+        ultimaNotifica = System.currentTimeMillis();
         if (filo.ready() && !foto.occupato()) smaltisci();
         else avanza();
     }
@@ -579,6 +583,7 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
                 return;
             }
             daNotificare.poll();
+            Diario.scrivi(this, "Notifica mandata direttamente all'orologio");
         }
     }
 

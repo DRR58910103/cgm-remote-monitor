@@ -78,7 +78,7 @@ public final class PaginaPrincipale extends Activity {
     private View punto, anteprima, pannello;
     private TextView titolo, testo, stato, primo, secondo, codice, nomeStile, notaRitmo;
     private final Mattoni.Riga[] soglie = new Mattoni.Riga[3], colori = new Mattoni.Riga[4];
-    private Mattoni.Riga codiceHuawei, galleria, passi, terapia, adesso, vivo, allenamento, carica, consumo, invii, glicemia, boli;
+    private Mattoni.Riga ora, aspettoOra, codiceHuawei, galleria, passi, terapia, adesso, vivo, allenamento, carica, consumo, invii, glicemia, boli;
     private Mattoni.Riga convivenza, turno, uso, avvisi, cadenza, ultimoAvviso, agenda, orologio, batteria;
 
     @Override
@@ -194,9 +194,11 @@ public final class PaginaPrincipale extends Activity {
             Notifiche.scelte(this).edit().putBoolean("passiOrologio", !Notifiche.scelte(this).getBoolean("passiOrologio", false)).apply();
             cambiato();
         });
+        ora = k.riga(s, "Posizione dell'ora", "", () -> scegliOra(true));
+        aspettoOra = k.riga(s, "Aspetto dell'ora", "", () -> scegliOra(false));
         galleria = k.riga(s, "Foto nella Galleria dell'orologio", "", this::galleria);
         k.nota(l, "Il quadrante si cambia solo da qui. Toccando l'orologio non cambia, se nella Galleria c'è una foto sola. "
-                + "Se vedi i passi scritti due volte, spegni Passi in grande.");
+                + "Se vedi i passi scritti due volte, spegni Passi in grande. Se l'ora copre il quadrante, cambia la sua posizione.");
         return l;
     }
 
@@ -238,6 +240,17 @@ public final class PaginaPrincipale extends Activity {
                     Notifiche.scelte(this).edit().putInt("soglia" + quale, da + 5 * p.getValue()).apply();
                     cambiato();
                 }).setNegativeButton("Annulla", null).show();
+    }
+
+    private static final String[] POSTI = {"in alto", "in basso", "terza"};
+
+    /** L'ora la scrive l'orologio: se copre il quadrante qui si prova un'altra delle sue disposizioni. */
+    private void scegliOra(boolean posto) {
+        String[] voci = posto ? new String[]{"In alto", "In basso (consigliata)", "Terza disposizione"} : new String[]{"1 (consigliato)", "2", "3", "4", "5"};
+        new AlertDialog.Builder(this).setTitle(posto ? "Posizione dell'ora" : "Aspetto dell'ora").setItems(voci, (x, i) -> {
+            Galleria.ora(this, posto, i + 1);
+            cambiato();
+        }).show();
     }
 
     private void scegliColore(int quale) {
@@ -313,7 +326,10 @@ public final class PaginaPrincipale extends Activity {
             aggiorna();
         });
         ultimoAvviso = k.riga(s, "Ultimo avviso", "", null);
-        k.riga(s, "Invia una notifica di prova", null, () -> Notifiche.invia(this, "Prova", "Se la leggi al polso, funziona"));
+        k.riga(s, "Invia una notifica di prova", null, () -> {
+            Notifiche.prova(this);
+            Toast.makeText(this, "Due prove in partenza: \"Prova diretta\" arriva in pochi secondi, l'altra passa da Huawei Health", Toast.LENGTH_LONG).show();
+        });
         agenda = k.interruttore(s, "Glicemia nel calendario", this::cambiaAgenda);
         k.nota(l, "Gli avvisi non sostituiscono gli allarmi di AAPS e di BYODA.");
     }
@@ -828,6 +844,8 @@ public final class PaginaPrincipale extends Activity {
             scrivi(colori[i].nome, fascia(i));
             k.pallino(colori[i], g.colori[i]);
         }
+        ora.valore(POSTI[Math.min(2, Galleria.ora(this, true) - 1)]);
+        aspettoOra.valore(String.valueOf(Galleria.ora(this, false)));
         passi.acceso(!Notifiche.scelte(this).getBoolean("passiOrologio", false));
 
         convivenza.acceso(insieme);
