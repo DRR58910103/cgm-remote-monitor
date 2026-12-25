@@ -282,7 +282,7 @@ public final class ServizioOrologio extends Service implements WatchConnection.L
             spegni(stato);
             return;
         }
-        if (chiedeCodice || cedendo) return;
+        if (chiedeCodice || cedendo || ceduto(this) && guardia.davanti) return;
         long adesso = System.currentTimeMillis();
         Dati d = Deposito.apri(this).istantanea(adesso);
         int stile = Notifiche.stile(this);

@@ -16,7 +16,7 @@ import it.quadrante.comune.Archivio;
 /** Un solo archivio per processo, salvato su file perché MIUI/HyperOS può chiudere l'app. */
 public final class Deposito {
 
-    static final String TAG = "PonteQuadrante";
+    public static final String TAG = "PonteQuadrante";
     private static Archivio archivio;
 
     private Deposito() { }
