@@ -25,7 +25,10 @@ tocca() { # testo del pulsante
 tocca "Invia una prova"; sleep 3; notifica | grep -q "android.title=String (Prova)"; esito $? "pulsante di prova"
 tocca "Invio:"; sleep 2; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml | grep -q "ogni 30 minuti"; esito $? "cambio cadenza"
 for i in 1 2 3; do adb shell input swipe 500 1500 500 300 300; done; sleep 2; adb exec-out screencap -p > $R/4-quadrante.png
-for s in 5 6 7 8; do tocca "Stile:"; sleep 2; adb exec-out screencap -p > $R/$s-stile.png; done
+for s in Espressivo Bento Matrice Ibrido Vetro; do
+  tocca "Stile:"; sleep 2; adb exec-out screencap -p > $R/stile-$s.png
+  adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml | grep -q "Stile: $s"; esito $? "stile $s"
+done
 adb logcat -d | tr -d '\r' > /tmp/log; grep -E "FintoHealth|FintoAaps|PonteQuadrante" /tmp/log | cut -c1-200
 for t in "118 ↗ +4 | ore" "BASSA 64 ↓ –7 | ore" "Prova |"; do grep -qF "AL POLSO $t" /tmp/log; esito $? "inoltro a un finto Huawei Health: $t"; done
 ! grep "AL POLSO 121" /tmp/log; esito $? "la lettura fuori cadenza non viene inoltrata"

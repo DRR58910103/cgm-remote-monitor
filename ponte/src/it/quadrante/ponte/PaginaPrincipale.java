@@ -76,6 +76,7 @@ public final class PaginaPrincipale extends Activity {
         });
         l.addView(vista, new LinearLayout.LayoutParams(-1, -2));
         Button stile = new Button(this);
+        stile.setAllCaps(false);
         stile.setText("Stile: " + vista.nomeStile());
         stile.setOnClickListener(v -> {
             vista.stile(vista.stile() + 1);
